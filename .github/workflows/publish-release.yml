@@ -1,0 +1,66 @@
+name: Publish release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "版本标签，例如 v1.2.0"
+        required: true
+        type: string
+      notes:
+        description: "本次修改内容（支持 Markdown）"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Package and publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Create ZIP archive
+        id: package
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          safe_tag="${RELEASE_TAG//\//-}"
+          archive="TheOneRing-CharacterCard-${safe_tag}.zip"
+
+          git archive \
+            --format=zip \
+            --prefix="TheOneRing-CharacterCard-${safe_tag}/" \
+            --output="$archive" \
+            "$GITHUB_SHA"
+
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+        run: |
+          set -euo pipefail
+
+          printf '%s\n' "$RELEASE_NOTES" > release-notes.md
+
+          gh release create "$RELEASE_TAG" "$ARCHIVE" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$RELEASE_TAG" \
+            --notes-file release-notes.md
