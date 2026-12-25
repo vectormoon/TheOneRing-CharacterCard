@@ -535,9 +535,9 @@ input[type="file"] {
 }
 
 .identity-group .info-item.char-name input[type="text"] {
-    font-weight: 700;
+    font-weight: 400;
     color: var(--ink-primary);
-    font-size: 14px;
+    font-size: 13.5px;
     border-bottom-color: rgba(158, 30, 36, 0.55);
 }
 
