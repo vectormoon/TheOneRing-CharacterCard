@@ -552,6 +552,13 @@ input[type="file"] {
     gap: 4px;
 }
 
+.header-info .info-row .info-item select {
+    font-size: 11.5px;
+    padding: 1px 16px 1px 2px;
+    background-position: right 3px center;
+    background-size: 8px 5px;
+}
+
 .header-info .info-row .info-item label {
     font-size: 11.5px;
     text-align: right;
@@ -1091,11 +1098,12 @@ input[type="file"] {
 #rewards_container select,
 #virtues_container select {
     font-size: 11.5px;
-    padding: 1px 16px 1px 3px;
+    padding: 1px 18px 1px 3px;
     height: 24px;
     border: none;
     border-bottom: 1px solid rgba(158, 30, 36, 0.45);
     background-color: transparent;
+    background-position: right 4px center;
 }
 
 #rewards_container select:has(option[value=""]:checked),
@@ -1130,6 +1138,8 @@ input[type="file"] {
 
 .gear-table {
     grid-column: span 1;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .gear-table-wide {
@@ -1383,6 +1393,12 @@ input[type="file"] {
 .portrait-box.has-portrait .portrait-frame:hover .portrait-remove,
 .portrait-box.has-portrait .portrait-frame:focus-within .portrait-remove {
     display: inline-flex;
+}
+
+@media (hover: none), (pointer: coarse) {
+    .portrait-box.has-portrait .portrait-remove {
+        display: inline-flex;
+    }
 }
 
 /* Official Flourish Labels in Right Column */
@@ -2284,6 +2300,11 @@ input[type="file"] {
    ========================================================================== */
 
 @media screen and (max-width: 1080px) {
+    html,
+    body {
+        overflow-x: clip;
+    }
+
     body {
         padding: 12px 10px 28px;
     }
@@ -2295,7 +2316,12 @@ input[type="file"] {
     }
 
     .grid-container {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .main-left,
+    .main-right {
+        min-width: 0;
     }
 
     .main-right {
@@ -2305,6 +2331,10 @@ input[type="file"] {
         padding-top: 14px;
     }
 
+    .gear-table {
+        overflow-x: auto;
+    }
+
     .header-right .travel-gear-item textarea {
         min-height: 120px;
     }
@@ -2312,7 +2342,8 @@ input[type="file"] {
 
 @media screen and (max-width: 820px) {
     .header-info {
-        grid-template-columns: 1fr;
+        grid-column: 1 / -1;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .identity-group,
@@ -2322,14 +2353,16 @@ input[type="file"] {
         grid-row: auto;
         border-right: none;
         padding: 4px 2px;
+        min-width: 0;
     }
 
     .header-info .attributes-section > div {
         grid-row: auto;
+        min-width: 0;
     }
 
     .main-left {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .skills-column,
@@ -2337,6 +2370,7 @@ input[type="file"] {
     .feature-box {
         border-right: none;
         padding: 4px 2px;
+        min-width: 0;
     }
 
     .attributes-section {
@@ -2344,16 +2378,40 @@ input[type="file"] {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 6px;
         grid-column: 1 / -1;
+        min-width: 0;
     }
 
     .gear-section {
         grid-column: 1 / -1;
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        min-width: 0;
     }
 
     .gear-table-wide,
     .gear-table {
         grid-column: 1 / -1;
+    }
+
+    .description-box {
+        width: min(268px, calc(100vw - 40px));
+        max-width: calc(100vw - 40px);
+    }
+
+    #personal_traits_section .description-box {
+        left: 0;
+        right: auto;
+    }
+
+    #rewards_container .info-item:nth-child(odd) .description-box,
+    #virtues_container .info-item:nth-child(odd) .description-box {
+        left: 0;
+        right: auto;
+    }
+
+    #rewards_container .info-item:nth-child(even) .description-box,
+    #virtues_container .info-item:nth-child(even) .description-box {
+        left: auto;
+        right: 0;
     }
 
     .masthead-en {
@@ -2369,13 +2427,18 @@ input[type="file"] {
     }
 }
 
-@media screen and (max-width: 540px) {
+@media screen and (max-width: 600px) {
     .attributes-section {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .header-info .info-row {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .header-info .info-row .info-item:first-child label,
+    .header-info .info-row .info-item:last-child label {
+        width: 72px;
     }
 
     .masthead-rule {

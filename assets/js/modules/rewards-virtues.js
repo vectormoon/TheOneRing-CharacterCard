@@ -6,6 +6,13 @@
     const customRewardDescriptionPlaceholder = '请填写自定义勋绩效果。';
     const customRewardEditKey = '__edit_custom_reward__';
     const customRewardOptionPrefix = '__custom_reward__::';
+    const MAX_FEATURE_SLOTS = 10;
+
+    function clampFeatureCount(rawValue) {
+        const parsed = parseInt(rawValue, 10);
+        if (Number.isNaN(parsed)) return 0;
+        return Math.max(0, Math.min(MAX_FEATURE_SLOTS, parsed));
+    }
 
     function updateRewardOptions() {
         const rewardSelects = app.elements.rewardsContainer.querySelectorAll('.reward-select');
@@ -105,9 +112,12 @@
             const customOptionValue = currentValue && currentValue.startsWith(customRewardOptionPrefix) ? customRewardKey : currentValue;
             if (customOptionValue && Array.from(select.options).some(option => option.value === customOptionValue)) {
                 select.value = customOptionValue;
+            } else {
+                select.value = '';
             }
-            if (slot && slot.id) {
-                select.value = customRewardKey;
+            if (select.value === customRewardKey && slot && slot.id && !getCustomRewardById(slot.id)) {
+                setSlotCustomReward(infoItem, null);
+                select.value = '';
             }
             updateCustomRewardDisplay(select);
         });
@@ -115,9 +125,10 @@
     }
 
     function generateRewardSelectors(count) {
+        const safeCount = clampFeatureCount(count);
         const { rewardsContainer } = app.elements;
         rewardsContainer.innerHTML = '';
-        for (let i = 1; i <= count; i++) {
+        for (let i = 1; i <= safeCount; i++) {
             const infoItem = document.createElement('div');
             infoItem.className = 'info-item';
 
@@ -321,6 +332,9 @@
             if (customRewardDescInput) customRewardDescInput.value = '';
         }
         renderCustomRewardList();
+        if (app.storage && app.storage.saveToLocalStorage) {
+            app.storage.saveToLocalStorage();
+        }
     }
 
     function syncCustomRewardsFromSlots() {
@@ -370,7 +384,10 @@
         if (!infoItem) return;
         const nameValue = customRewardNameInput ? customRewardNameInput.value.trim() : '';
         const descValue = customRewardDescInput ? customRewardDescInput.value.trim() : '';
-        if (!nameValue) return;
+        if (!nameValue) {
+            if (customRewardNameInput) customRewardNameInput.focus();
+            return;
+        }
         let rewardItem = activeCustomRewardId ? getCustomRewardById(activeCustomRewardId) : null;
         if (!rewardItem) {
             rewardItem = createCustomReward(nameValue, descValue);
@@ -378,9 +395,15 @@
             rewardItem.name = nameValue;
             rewardItem.description = descValue;
         }
+        activeCustomRewardId = rewardItem.id;
         setSlotCustomReward(infoItem, rewardItem);
+        activeCustomRewardSelect.value = customRewardKey;
+        activeCustomRewardSelect.dataset.prevValue = customRewardKey;
         updateCustomRewardDisplay(activeCustomRewardSelect);
         renderCustomRewardList();
+        if (app.storage && app.storage.saveToLocalStorage) {
+            app.storage.saveToLocalStorage();
+        }
     }
 
     function syncActiveCustomRewardDraft() {
@@ -498,6 +521,7 @@
     }
 
     function generateVirtueSelectors(count, culture) {
+        const safeCount = clampFeatureCount(count);
         const virtuesContainer = document.getElementById('virtues_container');
         virtuesContainer.innerHTML = '';
 
@@ -506,7 +530,7 @@
             Object.assign(allVirtues, cultureSpecificVirtuesData[culture]);
         }
 
-        for (let i = 1; i <= count; i++) {
+        for (let i = 1; i <= safeCount; i++) {
             const infoItem = document.createElement('div');
             infoItem.className = 'info-item';
 
@@ -561,20 +585,12 @@
                 }
             });
         }
-        if (customRewardNameInput) {
-            customRewardNameInput.addEventListener('input', () => {
-                syncActiveCustomRewardDraft();
-            });
-        }
-        if (customRewardDescInput) {
-            customRewardDescInput.addEventListener('input', () => {
-                syncActiveCustomRewardDraft();
-            });
-        }
         if (customRewardAddButton) {
             customRewardAddButton.addEventListener('click', () => {
-                const newReward = createCustomReward('', '');
-                selectCustomRewardById(newReward.id);
+                activeCustomRewardId = null;
+                if (customRewardNameInput) customRewardNameInput.value = '';
+                if (customRewardDescInput) customRewardDescInput.value = '';
+                renderCustomRewardList();
                 if (customRewardNameInput) customRewardNameInput.focus();
             });
         }
@@ -612,7 +628,7 @@
         }
 
         valourInput.addEventListener('input', () => {
-            const count = parseInt(valourInput.value, 10) || 0;
+            const count = clampFeatureCount(valourInput.value);
             const currentRewardValues = [];
             const currentCustomRewards = getCustomRewards();
             const currentCustomRewardSelections = getCustomRewardSelections();
@@ -628,15 +644,21 @@
             newRewardSelects.forEach((select, index) => {
                 if (currentRewardValues[index]) {
                     select.value = currentRewardValues[index];
-                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    select.dataset.prevValue = select.value;
+                    updateCustomRewardDisplay(select);
                 }
             });
 
             updateRewardOptions();
         });
+        valourInput.addEventListener('change', () => {
+            if (valourInput.value.trim() !== '') {
+                valourInput.value = String(clampFeatureCount(valourInput.value));
+            }
+        });
 
         wisdomInput.addEventListener('input', () => {
-            const count = parseInt(wisdomInput.value, 10) || 0;
+            const count = clampFeatureCount(wisdomInput.value);
             const currentCulture = heroicCultureSelect.value;
             const currentVirtueValues = [];
             document.querySelectorAll('.virtue-select').forEach(select => {
@@ -658,6 +680,11 @@
                 app.core.updateAttributes();
             }
         });
+        wisdomInput.addEventListener('change', () => {
+            if (wisdomInput.value.trim() !== '') {
+                wisdomInput.value = String(clampFeatureCount(wisdomInput.value));
+            }
+        });
 
         rewardsContainer.addEventListener('focusin', (e) => {
             if (e.target.matches('.reward-select')) {
@@ -667,7 +694,8 @@
 
         rewardsContainer.addEventListener('change', (e) => {
             if (!e.target.matches('.reward-select')) return;
-            if (e.target.value === customRewardEditKey && e.isTrusted) {
+            const infoItem = e.target.closest('.info-item');
+            if (e.target.value === customRewardEditKey && !app.state.isRestoring) {
                 const previousValue = e.target.dataset.prevValue || '';
                 e.target.value = previousValue;
                 updateCustomRewardDisplay(e.target);
@@ -676,8 +704,7 @@
                 return;
             }
             const selectedCustomId = parseCustomRewardOptionValue(e.target.value);
-            if (selectedCustomId && e.isTrusted) {
-                const infoItem = e.target.closest('.info-item');
+            if (selectedCustomId && !app.state.isRestoring) {
                 const rewardItem = getCustomRewardById(selectedCustomId);
                 if (infoItem && rewardItem) {
                     setSlotCustomReward(infoItem, rewardItem);
@@ -688,9 +715,12 @@
                     return;
                 }
             }
+            if (e.target.value !== customRewardKey && infoItem) {
+                setSlotCustomReward(infoItem, null);
+            }
             updateCustomRewardDisplay(e.target);
             updateRewardOptions();
-            if (e.target.value === customRewardKey && e.isTrusted) {
+            if (e.target.value === customRewardKey && !app.state.isRestoring && e.isTrusted) {
                 openCustomRewardModal(e.target);
             }
             e.target.dataset.prevValue = e.target.value;
@@ -714,7 +744,7 @@
                     }
                 }
                 updateVirtueOptions();
-                if (app.core && app.core.updateAttributes) {
+                if (!app.state.isRestoring && app.core && app.core.updateAttributes) {
                     app.core.updateAttributes();
                 }
             }

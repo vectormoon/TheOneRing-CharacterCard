@@ -31,9 +31,10 @@
     }
 
     function parseParryBonusFromValue(value) {
-        const text = (value || '').toString();
-        if (!text.includes('招架')) return 0;
-        const match = text.match(/-?\d+/);
+        const text = (value || '').toString().trim();
+        if (!text) return 0;
+        if (!text.includes('招架') && !/^[+-]?\d+$/.test(text)) return 0;
+        const match = text.match(/[+-]?\d+/);
         if (!match) return 0;
         const parsed = parseInt(match[0], 10);
         return Number.isNaN(parsed) ? 0 : parsed;
@@ -194,6 +195,9 @@
             combatGearModal.classList.add('hidden');
             app.state.currentCombatGearRow = null;
             updateTotalLoad();
+            if (app.storage && app.storage.saveToLocalStorage) {
+                app.storage.saveToLocalStorage();
+            }
         });
         clearCombatGearBtn.addEventListener('click', () => {
             if (app.state.currentCombatGearRow) {
@@ -201,6 +205,9 @@
                 app.state.currentCombatGearRow = null;
                 combatGearModal.classList.add('hidden');
                 updateTotalLoad();
+                if (app.storage && app.storage.saveToLocalStorage) {
+                    app.storage.saveToLocalStorage();
+                }
                 return;
             }
             combatGearForm.reset();
@@ -293,9 +300,7 @@
                 if (notesInput) notesInput.value = gearData.notes;
                 targetRow.dataset.notes = gearData.notes || '';
                 if (app.state.currentProtectiveSlot === 'shield') {
-                    const parsedBonus = parseParryBonusFromValue(gearData.value);
-                    const presetBonus = parseInt(protectiveGearForm.dataset.parryBonus, 10);
-                    const finalBonus = parsedBonus || (!Number.isNaN(presetBonus) ? presetBonus : 0);
+                    const finalBonus = parseParryBonusFromValue(gearData.value);
                     if (finalBonus) {
                         targetRow.dataset.parryBonus = finalBonus;
                     } else {
@@ -307,6 +312,9 @@
             app.state.currentProtectiveSlot = null;
             updateTotalLoad();
             if (app.core && app.core.updateAttributes) app.core.updateAttributes();
+            if (app.storage && app.storage.saveToLocalStorage) {
+                app.storage.saveToLocalStorage();
+            }
         });
         clearProtectiveGearBtn.addEventListener('click', () => {
             if (!app.state.currentProtectiveSlot) return;
@@ -326,6 +334,9 @@
             app.state.currentProtectiveSlot = null;
             updateTotalLoad();
             if (app.core && app.core.updateAttributes) app.core.updateAttributes();
+            if (app.storage && app.storage.saveToLocalStorage) {
+                app.storage.saveToLocalStorage();
+            }
         });
         cancelProtectiveGearBtn.addEventListener('click', () => {
             app.state.currentProtectiveSlot = null;

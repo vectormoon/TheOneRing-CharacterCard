@@ -17,8 +17,12 @@
     function buildCharacterData() {
         const charData = {};
         document.querySelectorAll('input, textarea, select').forEach(element => {
+            if (element.type === 'file') return;
+            if (element.closest('.gear-table') || element.closest('.modal-content') || element.closest('#rewards_container') || element.closest('.skill-ranks')) {
+                return;
+            }
             const key = element.id || element.name;
-            if (key && !element.closest('.gear-table') && !element.closest('.modal-content') && !element.closest('#rewards_container')) {
+            if (key) {
                 if (element.type === 'radio') {
                     if (element.checked) charData[key] = element.value;
                 } else if (element.type === 'checkbox') {
@@ -77,147 +81,216 @@
         return charData;
     }
 
-    function applyCharacterData(charData, isSilent = false) {
-        if (!charData || typeof charData !== 'object') {
-            if (!isSilent) alert('角色数据格式不正确。');
-            return;
-        }
-        app.state.isRestoring = true;
+    function resetSheetBeforeApply() {
+        const modeNormal = document.getElementById('mode_normal');
+        if (modeNormal) modeNormal.checked = true;
+        app.state.baseTN = 20;
 
-        if (charData.gameMode) {
-            const modeRadio = document.querySelector(`input[name="game_mode"][value="${charData.gameMode}"]`);
-            if (modeRadio) modeRadio.checked = true;
-        }
-        app.core.handleModeChange();
-
-        const zeroDefaults = new Set([
+        const defaultZeroIds = new Set([
+            'body_val',
+            'heart_val',
+            'wits_val',
+            'fatigue_val',
+            'shadow_scar_val',
+            'valour',
+            'wisdom',
             'adventure_points',
             'skill_points',
             'fellowship_points',
             'shadow_val'
         ]);
 
-        document.querySelectorAll('input, textarea, select').forEach(element => {
-            if (!element.closest('.gear-table') && !element.closest('.modal-content') && !element.closest('#rewards_container')) {
+        document.querySelectorAll('.character-sheet input, .character-sheet textarea, .character-sheet select').forEach(el => {
+            if (el.closest('.modal-content') || el.closest('#rewards_container') || el.closest('.gear-table')) return;
+            if (el.type === 'file' || ['button', 'submit', 'reset'].includes(el.type)) return;
+            if (el.type === 'checkbox' || el.type === 'radio') {
+                if (el.name !== 'game_mode') el.checked = false;
+            } else if (el.tagName === 'SELECT') {
+                el.selectedIndex = 0;
+            } else {
+                el.value = defaultZeroIds.has(el.id) ? '0' : '';
+            }
+        });
+
+        if (app.elements.rewardsContainer) {
+            app.elements.rewardsContainer.innerHTML = '';
+        }
+        const virtuesContainer = document.getElementById('virtues_container');
+        if (virtuesContainer) {
+            virtuesContainer.innerHTML = '';
+        }
+        app.state.customRewards = [];
+        app.state.customRewardNextId = 1;
+
+        const combatBody = document.getElementById('combat_gear_body');
+        if (combatBody) combatBody.innerHTML = '';
+
+        document.querySelectorAll('#protective_gear_body tr').forEach(row => {
+            row.querySelectorAll('input[data-key]').forEach(input => {
+                input.value = '';
+            });
+            row.dataset.notes = '';
+            delete row.dataset.parryBonus;
+        });
+
+        const defaultPortraitSrc = app.elements.portraitPreview ? app.elements.portraitPreview.dataset.defaultSrc : '';
+        if (defaultPortraitSrc && app.elements.portraitPreview) {
+            app.elements.portraitPreview.src = defaultPortraitSrc;
+        }
+        if (app.elements.portraitUploadInput) {
+            app.elements.portraitUploadInput.value = '';
+        }
+    }
+
+    function applyCharacterData(charData, isSilent = false) {
+        if (!charData || typeof charData !== 'object') {
+            if (!isSilent) alert('角色数据格式不正确。');
+            return;
+        }
+        app.state.isRestoring = true;
+        try {
+            resetSheetBeforeApply();
+
+            if (charData.gameMode) {
+                const modeRadio = document.querySelector(`input[name="game_mode"][value="${charData.gameMode}"]`);
+                if (modeRadio) modeRadio.checked = true;
+            }
+            const selectedMode = document.querySelector('input[name="game_mode"]:checked');
+            app.state.baseTN = selectedMode ? parseInt(selectedMode.value, 10) : 20;
+
+            const zeroDefaults = new Set([
+                'adventure_points',
+                'skill_points',
+                'fellowship_points',
+                'shadow_val'
+            ]);
+
+            document.querySelectorAll('input, textarea, select').forEach(element => {
+                if (element.type === 'file') return;
+                if (element.closest('.gear-table') || element.closest('.modal-content') || element.closest('#rewards_container') || element.closest('.skill-ranks')) {
+                    return;
+                }
                 const key = element.id || element.name;
                 if (Object.prototype.hasOwnProperty.call(charData, key)) {
                     if (element.type === 'radio') return;
                     if (element.id === 'trait1_select' || element.id === 'trait2_select') return;
-                    if (element.type === 'checkbox') { element.checked = charData[key]; }
-                    else {
+                    if (element.type === 'checkbox') {
+                        element.checked = Boolean(charData[key]);
+                    } else {
                         const rawValue = charData[key];
-                        element.value = (zeroDefaults.has(element.id) && (rawValue === '' || rawValue == null)) ? '0' : rawValue;
+                        element.value = (zeroDefaults.has(element.id) && (rawValue === '' || rawValue == null)) ? '0' : (rawValue ?? '');
+                    }
+                }
+            });
+
+            if (charData.heroic_culture) {
+                app.elements.heroicCultureSelect.value = charData.heroic_culture;
+            }
+            app.core.applyCultureSelection(app.elements.heroicCultureSelect.value, { clearTraits: false, clearCurrent: false });
+
+            if (charData.trait1_select) {
+                app.elements.trait1Select.value = charData.trait1_select;
+            }
+            if (charData.trait2_select) {
+                app.elements.trait2Select.value = charData.trait2_select;
+            }
+            app.core.updateTraitDescriptionsAndDuplicates();
+
+            if (app.rewards.applyCustomRewardLibraryData) {
+                app.rewards.applyCustomRewardLibraryData(Array.isArray(charData.customRewardsLibrary) ? charData.customRewardsLibrary : []);
+            }
+            const valor = parseInt(charData.valour, 10) || 0;
+            app.rewards.generateRewardSelectors(valor);
+            if (app.rewards.applyCustomRewardSelections) {
+                app.rewards.applyCustomRewardSelections(charData.customRewardSelections);
+            }
+            if (app.rewards.applyCustomRewards) {
+                app.rewards.applyCustomRewards(charData.customRewards);
+            }
+            const savedRewards = charData.rewards || [];
+            const rewardSelects = app.elements.rewardsContainer.querySelectorAll('.reward-select');
+            rewardSelects.forEach((select, index) => {
+                if (savedRewards[index]) {
+                    select.value = savedRewards[index];
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+            app.rewards.updateRewardOptions();
+
+            const savedVirtues = charData.virtues || [];
+            const virtueSelects = document.querySelectorAll('.virtue-select');
+            virtueSelects.forEach((select, index) => {
+                if (savedVirtues[index]) {
+                    select.value = savedVirtues[index];
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+            app.rewards.updateVirtueOptions();
+
+            document.querySelectorAll('.skill-ranks').forEach(container => {
+                const rawRank = charData[container.id];
+                let rankValue = 0;
+                if (Array.isArray(rawRank)) {
+                    const numericRanks = rawRank.map(value => parseInt(value, 10)).filter(value => !Number.isNaN(value));
+                    rankValue = numericRanks.length ? Math.max(...numericRanks) : 0;
+                } else if (rawRank != null && rawRank !== '') {
+                    const parsedRank = parseInt(rawRank, 10);
+                    rankValue = Number.isNaN(parsedRank) ? 0 : parsedRank;
+                }
+                app.core.setSkillRanks(container.id, rankValue);
+            });
+
+            if (app.creation) {
+                const cult = charData.heroic_culture || app.elements.heroicCultureSelect.value;
+                app.creation.snapshotBaseRanksFromCulture(cult);
+                app.creation.updateCreationPointsUI();
+            }
+
+            (charData.combatGear || []).forEach(rowData => app.gear.addCombatGearRow(rowData));
+
+            if (charData.protectiveGear) {
+                for (const slot in charData.protectiveGear) {
+                    const gearData = charData.protectiveGear[slot];
+                    const targetRow = document.getElementById(`${slot}_slot`);
+                    if (targetRow && gearData) {
+                        const notesInput = targetRow.querySelector('input[data-key="notes"]');
+                        targetRow.querySelector('input[data-key="name"]').value = gearData.name || '';
+                        targetRow.querySelector('input[data-key="value"]').value = gearData.value || '';
+                        targetRow.querySelector('input[data-key="load"]').value = gearData.load || '';
+                        if (notesInput) notesInput.value = gearData.notes || '';
+                        targetRow.dataset.notes = gearData.notes || '';
+                        const parryBonus = parseInt(gearData.parryBonus, 10);
+                        if (slot === 'shield' && !Number.isNaN(parryBonus)) {
+                            targetRow.dataset.parryBonus = parryBonus;
+                        } else if (slot === 'shield') {
+                            delete targetRow.dataset.parryBonus;
+                        }
                     }
                 }
             }
-        });
 
-        if (charData.heroic_culture) {
-            app.elements.heroicCultureSelect.value = charData.heroic_culture;
-        }
-        app.core.applyCultureSelection(app.elements.heroicCultureSelect.value, { clearTraits: false, clearCurrent: false });
-
-        if (charData.trait1_select) {
-            app.elements.trait1Select.value = charData.trait1_select;
-        }
-        if (charData.trait2_select) {
-            app.elements.trait2Select.value = charData.trait2_select;
-        }
-        app.core.updateTraitDescriptionsAndDuplicates();
-
-        const valor = parseInt(charData.valour, 10) || 0;
-        app.rewards.generateRewardSelectors(valor);
-        if (app.rewards.applyCustomRewardLibraryData) {
-            app.rewards.applyCustomRewardLibraryData(charData.customRewardsLibrary);
-        }
-        if (app.rewards.applyCustomRewardSelections) {
-            app.rewards.applyCustomRewardSelections(charData.customRewardSelections);
-        }
-        if (app.rewards.applyCustomRewards) {
-            app.rewards.applyCustomRewards(charData.customRewards);
-        }
-        const savedRewards = charData.rewards || [];
-        const rewardSelects = app.elements.rewardsContainer.querySelectorAll('.reward-select');
-        rewardSelects.forEach((select, index) => {
-            if (savedRewards[index]) {
-                select.value = savedRewards[index];
-                select.dispatchEvent(new Event('change', { bubbles: true }));
+            if (charData.portraitSrc && app.elements.portraitPreview) {
+                app.elements.portraitPreview.src = charData.portraitSrc;
             }
-        });
-        app.rewards.updateRewardOptions();
-
-        const savedVirtues = charData.virtues || [];
-        const virtueSelects = document.querySelectorAll('.virtue-select');
-        virtueSelects.forEach((select, index) => {
-            if (savedVirtues[index]) {
-                select.value = savedVirtues[index];
-                select.dispatchEvent(new Event('change', { bubbles: true }));
+            if (app.portrait && app.portrait.updatePortraitPlaceholder) {
+                app.portrait.updatePortraitPlaceholder();
             }
-        });
-        app.rewards.updateVirtueOptions();
 
-        document.querySelectorAll('.skill-ranks').forEach(container => {
-            const rawRank = charData[container.id];
-            let rankValue = 0;
-            if (Array.isArray(rawRank)) {
-                const numericRanks = rawRank.map(value => parseInt(value, 10)).filter(value => !Number.isNaN(value));
-                rankValue = numericRanks.length ? Math.max(...numericRanks) : 0;
-            } else if (rawRank != null && rawRank !== '') {
-                const parsedRank = parseInt(rawRank, 10);
-                rankValue = Number.isNaN(parsedRank) ? 0 : parsedRank;
-            }
-            app.core.setSkillRanks(container.id, rankValue);
-        });
-
-        if (app.creation) {
-            const cult = charData.heroic_culture || app.elements.heroicCultureSelect.value;
-            app.creation.snapshotBaseRanksFromCulture(cult);
-            app.creation.updateCreationPointsUI();
+            app.elements.callingSelect.dispatchEvent(new Event('change'));
+            app.core.updateAttributes();
+            app.king.updateKingOfMenUI();
+            app.gear.updateTotalLoad();
+        } finally {
+            app.state.isRestoring = false;
         }
+
         if (app.core && app.core.updateProficiencyOrHints) {
             app.core.updateProficiencyOrHints();
         }
-
-        document.getElementById('combat_gear_body').innerHTML = '';
-        (charData.combatGear || []).forEach(rowData => app.gear.addCombatGearRow(rowData));
-
-        if (charData.protectiveGear) {
-            document.querySelectorAll('#protective_gear_body tr').forEach(row => {
-                row.querySelectorAll('input[data-key]').forEach(input => {
-                    input.value = '';
-                });
-                row.dataset.notes = '';
-                delete row.dataset.parryBonus;
-            });
-            for (const slot in charData.protectiveGear) {
-                const gearData = charData.protectiveGear[slot];
-                const targetRow = document.getElementById(`${slot}_slot`);
-                if (targetRow && gearData) {
-                    const notesInput = targetRow.querySelector('input[data-key="notes"]');
-                    targetRow.querySelector('input[data-key="name"]').value = gearData.name || '';
-                    targetRow.querySelector('input[data-key="value"]').value = gearData.value || '';
-                    targetRow.querySelector('input[data-key="load"]').value = gearData.load || '';
-                    if (notesInput) notesInput.value = gearData.notes || '';
-                    targetRow.dataset.notes = gearData.notes || '';
-                    const parryBonus = parseInt(gearData.parryBonus, 10);
-                    if (slot === 'shield' && !Number.isNaN(parryBonus)) {
-                        targetRow.dataset.parryBonus = parryBonus;
-                    } else if (slot === 'shield') {
-                        delete targetRow.dataset.parryBonus;
-                    }
-                }
-            }
+        if (!isSilent) {
+            saveToLocalStorage();
+            alert('角色信息已读取。');
         }
-
-        if (charData.portraitSrc) { app.elements.portraitPreview.src = charData.portraitSrc; }
-
-        app.elements.callingSelect.dispatchEvent(new Event('change'));
-        app.core.updateAttributes();
-        app.king.updateKingOfMenUI();
-        app.gear.updateTotalLoad();
-
-        app.state.isRestoring = false;
-        if (!isSilent) alert('角色信息已读取。');
     }
 
     function getSafeExportBaseName(charName, heroicCulture, calling, valour, wisdom) {

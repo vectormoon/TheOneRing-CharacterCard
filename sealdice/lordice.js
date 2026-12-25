@@ -65,26 +65,51 @@ function selectD12Result(d12Rolls, mode, normalizer) {
 
 function parseLorCommand(cmdArgs, prefix) {
     const commandName = (cmdArgs.command || '').toLowerCase();
+    const rawArgs = (cmdArgs.rawArgs || '').trim();
+
     const advDisMatch = commandName.match(new RegExp(`^${prefix}(\\d+)?(adv|dis)$`, 'i'));
     if (advDisMatch) {
+        if (rawArgs) return null;
         return {
             count: advDisMatch[1] ? parseInt(advDisMatch[1], 10) : 0,
-            mode: advDisMatch[2]
+            mode: advDisMatch[2].toLowerCase()
         };
     }
 
     const suffixMatch = commandName.match(new RegExp(`^${prefix}(\\d+)$`, 'i'));
     if (suffixMatch) {
-        return { count: parseInt(suffixMatch[1], 10), mode: 'normal' };
+        if (!rawArgs) {
+            return { count: parseInt(suffixMatch[1], 10), mode: 'normal' };
+        }
+        if (/^(adv|dis)$/i.test(rawArgs)) {
+            return { count: parseInt(suffixMatch[1], 10), mode: rawArgs.toLowerCase() };
+        }
+        return null;
     }
 
-    const rawArgs = (cmdArgs.rawArgs || '').trim();
+    if (commandName !== prefix) {
+        return null;
+    }
+
     if (!rawArgs) {
         return { count: 0, mode: 'normal' };
     }
 
     if (/^\d+$/.test(rawArgs)) {
         return { count: parseInt(rawArgs, 10), mode: 'normal' };
+    }
+
+    const modeOnlyMatch = rawArgs.match(/^(adv|dis)$/i);
+    if (modeOnlyMatch) {
+        return { count: 0, mode: modeOnlyMatch[1].toLowerCase() };
+    }
+
+    const argsWithModeMatch = rawArgs.match(/^(\d+)\s*(adv|dis)$/i);
+    if (argsWithModeMatch) {
+        return {
+            count: parseInt(argsWithModeMatch[1], 10),
+            mode: argsWithModeMatch[2].toLowerCase()
+        };
     }
 
     return null;
@@ -143,10 +168,9 @@ cmdLor.solve = (ctx, msg, cmdArgs) => {
         return seal.ext.newCmdExecuteResult(false);
     }
 
-    let d12Roll = rollDie(12);
-    if (parsed.mode === 'adv' || parsed.mode === 'dis') {
-        d12Roll = [rollDie(12), rollDie(12)];
-    }
+    const d12Roll = (parsed.mode === 'adv' || parsed.mode === 'dis')
+        ? [rollDie(12), rollDie(12)]
+        : rollDie(12);
 
     const d6Rolls = [];
     for (let i = 0; i < parsed.count; i++) {
@@ -162,7 +186,7 @@ cmdLor.solve = (ctx, msg, cmdArgs) => {
 
 lorExt.cmdMap['lor'] = cmdLor;
 
-for (let i = 1; i <= MAX_D6_COUNT; i++) {
+for (let i = 0; i <= MAX_D6_COUNT; i++) {
     const alias = `lor${i}`;
     lorExt.cmdMap[alias] = cmdLor;
 }
@@ -170,7 +194,7 @@ for (let i = 1; i <= MAX_D6_COUNT; i++) {
 lorExt.cmdMap['loradv'] = cmdLor;
 lorExt.cmdMap['lordis'] = cmdLor;
 
-for (let i = 1; i <= MAX_D6_COUNT; i++) {
+for (let i = 0; i <= MAX_D6_COUNT; i++) {
     lorExt.cmdMap[`lor${i}adv`] = cmdLor;
     lorExt.cmdMap[`lor${i}dis`] = cmdLor;
 }
@@ -180,7 +204,7 @@ cmdLorm.name = 'lorm';
 cmdLorm.help = `.lorm [N] // roll 1d12, optionally add Nd6 (supports .lorm3 shorthand)
 .lorm[N]adv // advantage: roll 2d12 take highest, add Nd6 (N defaults to 0)
 .lorm[N]dis // disadvantage: roll 2d12 take lowest, add Nd6 (N defaults to 0)
-Note: d12 roll of 11 counts as 12, roll of 12 counts as 0.
+Note: d12 roll of 11 is Eye of Sauron (counts as 11), roll of 12 counts as 0.
 Examples:
   .lorm
   .lorm 3
@@ -200,10 +224,9 @@ cmdLorm.solve = (ctx, msg, cmdArgs) => {
         return seal.ext.newCmdExecuteResult(false);
     }
 
-    let d12Roll = rollDie(12);
-    if (parsed.mode === 'adv' || parsed.mode === 'dis') {
-        d12Roll = [rollDie(12), rollDie(12)];
-    }
+    const d12Roll = (parsed.mode === 'adv' || parsed.mode === 'dis')
+        ? [rollDie(12), rollDie(12)]
+        : rollDie(12);
 
     const d6Rolls = [];
     for (let i = 0; i < parsed.count; i++) {
@@ -219,7 +242,7 @@ cmdLorm.solve = (ctx, msg, cmdArgs) => {
 
 lorExt.cmdMap['lorm'] = cmdLorm;
 
-for (let i = 1; i <= MAX_D6_COUNT; i++) {
+for (let i = 0; i <= MAX_D6_COUNT; i++) {
     const alias = `lorm${i}`;
     lorExt.cmdMap[alias] = cmdLorm;
 }
@@ -227,7 +250,7 @@ for (let i = 1; i <= MAX_D6_COUNT; i++) {
 lorExt.cmdMap['lormadv'] = cmdLorm;
 lorExt.cmdMap['lormdis'] = cmdLorm;
 
-for (let i = 1; i <= MAX_D6_COUNT; i++) {
+for (let i = 0; i <= MAX_D6_COUNT; i++) {
     lorExt.cmdMap[`lorm${i}adv`] = cmdLorm;
     lorExt.cmdMap[`lorm${i}dis`] = cmdLorm;
 }

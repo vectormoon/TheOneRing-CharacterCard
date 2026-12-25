@@ -207,7 +207,11 @@ document.addEventListener('DOMContentLoaded', function() {
             updatePortraitPlaceholder();
 
             document.getElementById('combat_gear_body').innerHTML = '';
-            document.querySelectorAll('#protective_gear_body input[data-key]').forEach(input => { input.value = ''; });
+            document.querySelectorAll('#protective_gear_body tr').forEach(row => {
+                row.querySelectorAll('input[data-key]').forEach(input => { input.value = ''; });
+                row.dataset.notes = '';
+                delete row.dataset.parryBonus;
+            });
 
             app.king.removeKingOfMenBonus(true);
 

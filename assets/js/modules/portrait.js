@@ -26,18 +26,36 @@
         app.elements.portraitCropImage.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${scale})`;
     }
 
+    function updatePortraitPlaceholder() {
+        const portraitBox = document.querySelector('.portrait-box');
+        const preview = app.elements && app.elements.portraitPreview;
+        const defaultPortraitSrc = preview ? preview.dataset.defaultSrc : '';
+        const currentSrc = preview ? preview.src : '';
+        const hasPortrait = Boolean(currentSrc) && currentSrc !== defaultPortraitSrc;
+        if (portraitBox) portraitBox.classList.toggle('has-portrait', hasPortrait);
+    }
+
     function initializePortraitCrop() {
         const frame = getPortraitFrameSize();
-        const scaleX = frame.width / app.elements.portraitCropImage.naturalWidth;
-        const scaleY = frame.height / app.elements.portraitCropImage.naturalHeight;
-        app.state.portraitCropState.minScale = Math.max(scaleX, scaleY);
-        app.state.portraitCropState.scale = app.state.portraitCropState.minScale;
-        app.state.portraitCropState.offsetX = (frame.width - app.elements.portraitCropImage.naturalWidth * app.state.portraitCropState.scale) / 2;
-        app.state.portraitCropState.offsetY = (frame.height - app.elements.portraitCropImage.naturalHeight * app.state.portraitCropState.scale) / 2;
+        const naturalWidth = app.elements.portraitCropImage.naturalWidth;
+        const naturalHeight = app.elements.portraitCropImage.naturalHeight;
+        if (!frame.width || !frame.height || !naturalWidth || !naturalHeight) return;
 
-        app.elements.portraitZoomInput.min = app.state.portraitCropState.minScale.toFixed(2);
-        app.elements.portraitZoomInput.max = (app.state.portraitCropState.minScale * 3).toFixed(2);
-        app.elements.portraitZoomInput.value = app.state.portraitCropState.scale.toFixed(2);
+        const scaleX = frame.width / naturalWidth;
+        const scaleY = frame.height / naturalHeight;
+        const minScale = Math.max(scaleX, scaleY);
+        const maxScale = minScale * 3;
+        const step = Math.max((maxScale - minScale) / 200, 0.0001);
+
+        app.state.portraitCropState.minScale = minScale;
+        app.state.portraitCropState.scale = minScale;
+        app.state.portraitCropState.offsetX = (frame.width - naturalWidth * minScale) / 2;
+        app.state.portraitCropState.offsetY = (frame.height - naturalHeight * minScale) / 2;
+
+        app.elements.portraitZoomInput.min = String(minScale);
+        app.elements.portraitZoomInput.max = String(maxScale);
+        app.elements.portraitZoomInput.step = String(step);
+        app.elements.portraitZoomInput.value = String(minScale);
         applyPortraitTransform();
     }
 
@@ -98,7 +116,9 @@
 
         portraitCropImage.addEventListener('load', initializePortraitCrop);
         portraitZoomInput.addEventListener('input', () => {
-            app.state.portraitCropState.scale = parseFloat(portraitZoomInput.value) || app.state.portraitCropState.minScale;
+            const parsed = parseFloat(portraitZoomInput.value);
+            const minScale = app.state.portraitCropState.minScale;
+            app.state.portraitCropState.scale = Number.isNaN(parsed) ? minScale : Math.max(minScale, parsed);
             clampPortraitOffsets();
             applyPortraitTransform();
         });
@@ -142,6 +162,7 @@
     }
 
     app.portrait = {
+        updatePortraitPlaceholder,
         openPortraitCropModal,
         initializePortraitCrop,
         closePortraitCropModal,

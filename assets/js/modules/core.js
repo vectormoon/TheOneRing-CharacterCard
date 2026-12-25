@@ -78,7 +78,15 @@
     function applyCultureSkillRanks(selectedCulture) {
         if (app.state.isRestoring) return;
         const ranks = cultureSkillRanks[selectedCulture];
-        if (!ranks) return;
+        if (!ranks) {
+            skillRankContainers.forEach(containerId => setSkillRanks(containerId, 0));
+            proficiencyRankContainers.forEach((id) => setSkillRanks(id, 0));
+            if (app.creation && app.creation.snapshotBaseRanksAfterCulture) {
+                app.creation.snapshotBaseRanksAfterCulture();
+            }
+            updateProficiencyOrHints();
+            return;
+        }
         skillRankContainers.forEach(containerId => {
             const rank = Object.prototype.hasOwnProperty.call(ranks, containerId) ? ranks[containerId] : 0;
             setSkillRanks(containerId, rank);
@@ -134,7 +142,8 @@
         const currentEnduranceInput = document.getElementById('current_endurance');
         if (currentEnduranceInput) {
             const rawEndurance = currentEnduranceInput.value.trim();
-            const shouldAutoFillEndurance = rawEndurance === '' || (!app.state.isRestoring && rawEndurance === '0');
+            const shouldAutoFillEndurance = rawEndurance === ''
+                || (!app.state.isRestoring && rawEndurance === '0' && previousEnduranceMax === 0 && enduranceMax > 0);
             if (shouldAutoFillEndurance) {
                 currentEnduranceInput.value = enduranceMax;
             } else {
@@ -152,7 +161,8 @@
         const currentHopeInput = document.getElementById('current_hope');
         if (currentHopeInput) {
             const rawHope = currentHopeInput.value.trim();
-            const shouldAutoFillHope = rawHope === '' || (!app.state.isRestoring && rawHope === '0');
+            const shouldAutoFillHope = rawHope === ''
+                || (!app.state.isRestoring && rawHope === '0' && previousHopeMax === 0 && hopeMax > 0);
             if (shouldAutoFillHope) {
                 currentHopeInput.value = hopeMax;
             } else {
@@ -221,16 +231,19 @@
             app.elements.trait2Select.value = '';
         }
         populateTraitSelectors(data.traits);
-        updateAttributes();
-        if (app.king && app.king.updateKingOfMenUI) app.king.updateKingOfMenUI();
-        if (app.gear && app.gear.updateTotalLoad) app.gear.updateTotalLoad();
-        applyCultureSkillRanks(selectedCulture);
 
         const wisdomCount = parseInt(app.elements.wisdomInput.value, 10) || 0;
         if (app.rewards && app.rewards.generateVirtueSelectors) {
             app.rewards.generateVirtueSelectors(wisdomCount, selectedCulture);
             app.rewards.updateVirtueOptions();
         }
+
+        if (!app.state.isRestoring) {
+            updateAttributes();
+        }
+        if (app.king && app.king.updateKingOfMenUI) app.king.updateKingOfMenUI();
+        if (app.gear && app.gear.updateTotalLoad) app.gear.updateTotalLoad();
+        applyCultureSkillRanks(selectedCulture);
     }
 
     function init() {
