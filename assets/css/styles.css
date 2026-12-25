@@ -65,10 +65,7 @@
     --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
 
     /* Inline SVG Official Motifs */
-    --svg-flourish-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 12'%3E%3Cpath d='M22 6 L7 6 C3.5 6 1.5 4.2 2 2.2 C2.4 0.8 4.2 0.8 4.8 2 C5.2 2.8 4.6 3.7 3.8 3.6 M11 6 C11 8.8 8.8 10.6 6.8 10.2 C5.4 9.9 5.3 8.3 6.4 7.8' fill='none' stroke='%239e1e24' stroke-width='1.15' stroke-linecap='round'/%3E%3C/svg%3E");
-    --svg-flourish-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 12'%3E%3Cpath d='M0 6 L15 6 C18.5 6 20.5 4.2 20 2.2 C19.6 0.8 17.8 0.8 17.2 2 C16.8 2.8 17.4 3.7 18.2 3.6 M11 6 C11 8.8 13.2 10.6 15.2 10.2 C16.6 9.9 16.7 8.3 15.6 7.8' fill='none' stroke='%239e1e24' stroke-width='1.15' stroke-linecap='round'/%3E%3C/svg%3E");
     --svg-crimson-emblem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='9' y='9' width='46' height='46' fill='%23fcfaf3' stroke='%239e1e24' stroke-width='2.1'/%3E%3Crect x='13' y='13' width='38' height='38' fill='none' stroke='%239e1e24' stroke-width='0.95' opacity='0.82'/%3E%3Cpath d='M24 9 L32 2 L40 9 M27 9 L32 4.8 L37 9' fill='%23fcfaf3' stroke='%239e1e24' stroke-width='1.5' stroke-linejoin='miter'/%3E%3Cpath d='M24 55 L32 62 L40 55 M27 55 L32 59.2 L37 55' fill='%23fcfaf3' stroke='%239e1e24' stroke-width='1.5' stroke-linejoin='miter'/%3E%3Cpath d='M9 24 L2 32 L9 40 M9 27 L4.8 32 L9 37' fill='%23fcfaf3' stroke='%239e1e24' stroke-width='1.5' stroke-linejoin='miter'/%3E%3Cpath d='M55 24 L62 32 L55 40 M55 27 L59.2 32 L55 37' fill='%23fcfaf3' stroke='%239e1e24' stroke-width='1.5' stroke-linejoin='miter'/%3E%3C/svg%3E");
-    --svg-attr-wings: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 44'%3E%3Cpath d='M8 22 C 28 13, 52 13, 72 22 C 54 24, 34 31, 14 26 C 26 22, 46 19, 64 22' fill='%23cec2a8' opacity='0.68'/%3E%3Cpath d='M232 22 C 212 13, 188 13, 168 22 C 186 24, 206 31, 226 26 C 214 22, 194 19, 176 22' fill='%23cec2a8' opacity='0.68'/%3E%3Cpath d='M14 18 C 35 8, 54 10, 68 19 M226 18 C 205 8, 186 10, 172 19' fill='none' stroke='%23b5a78c' stroke-width='1' opacity='0.75'/%3E%3C/svg%3E");
 }
 
 @font-face {
@@ -248,20 +245,10 @@ h2:not(.feature-title-bar)::before,
 h2:not(.feature-title-bar)::after {
     content: '';
     flex: 1 1 18px;
-    height: 10px;
-    min-width: 18px;
-}
-
-h2:not(.feature-title-bar)::before {
-    background:
-        var(--svg-flourish-left) left center / 18px 10px no-repeat,
-        linear-gradient(var(--crimson), var(--crimson)) 15px center / calc(100% - 15px) 1.15px no-repeat;
-}
-
-h2:not(.feature-title-bar)::after {
-    background:
-        var(--svg-flourish-right) right center / 18px 10px no-repeat,
-        linear-gradient(var(--crimson), var(--crimson)) left center / calc(100% - 15px) 1.15px no-repeat;
+    height: 1.2px;
+    min-width: 14px;
+    background: var(--crimson);
+    opacity: 0.78;
 }
 
 /* ==========================================================================
@@ -548,7 +535,6 @@ input[type="file"] {
 .header-info .attributes-section > div {
     grid-row: 2;
     position: relative;
-    background: var(--svg-attr-wings) center 54% / 215px 40px no-repeat;
 }
 
 /* ==========================================================================
@@ -801,20 +787,10 @@ input[type="file"] {
 .skills-col-header::after {
     content: '';
     flex: 1 1 16px;
-    height: 10px;
+    height: 1.2px;
     min-width: 14px;
-}
-
-.skills-col-header::before {
-    background:
-        var(--svg-flourish-left) left center / 16px 9px no-repeat,
-        linear-gradient(var(--crimson), var(--crimson)) 13px center / calc(100% - 13px) 1.1px no-repeat;
-}
-
-.skills-col-header::after {
-    background:
-        var(--svg-flourish-right) right center / 16px 9px no-repeat,
-        linear-gradient(var(--crimson), var(--crimson)) left center / calc(100% - 13px) 1.1px no-repeat;
+    background: var(--crimson);
+    opacity: 0.78;
 }
 
 .skills-col-en {
@@ -1002,20 +978,10 @@ input[type="file"] {
 .feature-title-text::after {
     content: '';
     flex: 1 1 16px;
-    height: 10px;
+    height: 1.2px;
     min-width: 14px;
-}
-
-.feature-title-text::before {
-    background:
-        var(--svg-flourish-left) left center / 16px 9px no-repeat,
-        linear-gradient(var(--crimson), var(--crimson)) 13px center / calc(100% - 13px) 1.1px no-repeat;
-}
-
-.feature-title-text::after {
-    background:
-        var(--svg-flourish-right) right center / 16px 9px no-repeat,
-        linear-gradient(var(--crimson), var(--crimson)) left center / calc(100% - 13px) 1.1px no-repeat;
+    background: var(--crimson);
+    opacity: 0.78;
 }
 
 .feature-title-input {
@@ -1379,24 +1345,10 @@ input[type="file"] {
 .header-right .travel-gear-item label::after {
     content: '';
     flex: 1 1 16px;
-    height: 10px;
+    height: 1.2px;
     min-width: 14px;
-}
-
-.header-right .info-item.game-mode > label::before,
-.header-right .info-item.status-checks > label::before,
-.header-right .travel-gear-item label::before {
-    background:
-        var(--svg-flourish-left) left center / 16px 9px no-repeat,
-        linear-gradient(var(--crimson), var(--crimson)) 13px center / calc(100% - 13px) 1.1px no-repeat;
-}
-
-.header-right .info-item.game-mode > label::after,
-.header-right .info-item.status-checks > label::after,
-.header-right .travel-gear-item label::after {
-    background:
-        var(--svg-flourish-right) right center / 16px 9px no-repeat,
-        linear-gradient(var(--crimson), var(--crimson)) left center / calc(100% - 13px) 1.1px no-repeat;
+    background: var(--crimson);
+    opacity: 0.78;
 }
 
 /* Game Mode Radio Control (Clean Unboxed Manuscript Style) */
