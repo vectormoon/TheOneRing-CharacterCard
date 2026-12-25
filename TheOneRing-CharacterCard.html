@@ -1,14 +1,65 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>魔戒TRPG - 自动人物卡生成器</title>
-        <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body>
 
 <div class="character-sheet">
+    <!-- Decorative Illuminated Manuscript Corner Filigree -->
+    <svg class="sheet-corner corner-tl" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M3 45V12C3 7 7 3 12 3H45" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M8 40V14C8 10.5 10.5 8 14 8H40" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.7"/>
+        <path d="M12 12L17 14L14 17Z" fill="currentColor"/>
+        <circle cx="8" cy="8" r="2.2" fill="currentColor"/>
+    </svg>
+    <svg class="sheet-corner corner-tr" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M3 45V12C3 7 7 3 12 3H45" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M8 40V14C8 10.5 10.5 8 14 8H40" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.7"/>
+        <path d="M12 12L17 14L14 17Z" fill="currentColor"/>
+        <circle cx="8" cy="8" r="2.2" fill="currentColor"/>
+    </svg>
+    <svg class="sheet-corner corner-bl" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M3 45V12C3 7 7 3 12 3H45" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M8 40V14C8 10.5 10.5 8 14 8H40" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.7"/>
+        <path d="M12 12L17 14L14 17Z" fill="currentColor"/>
+        <circle cx="8" cy="8" r="2.2" fill="currentColor"/>
+    </svg>
+    <svg class="sheet-corner corner-br" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M3 45V12C3 7 7 3 12 3H45" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M8 40V14C8 10.5 10.5 8 14 8H40" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.7"/>
+        <path d="M12 12L17 14L14 17Z" fill="currentColor"/>
+        <circle cx="8" cy="8" r="2.2" fill="currentColor"/>
+    </svg>
+
+    <header class="sheet-masthead">
+        <div class="masthead-rule masthead-rule-left" aria-hidden="true">
+            <span class="rule-diamond"></span>
+        </div>
+        <div class="masthead-emblem">
+            <svg class="masthead-ring-icon" viewBox="0 0 36 36" aria-hidden="true">
+                <circle cx="18" cy="18" r="11.5" fill="none" stroke="currentColor" stroke-width="2.1"/>
+                <circle cx="18" cy="18" r="8.2" fill="none" stroke="currentColor" stroke-width="0.85" opacity="0.7"/>
+                <path d="M18 2L20 7.5L18 9.5L16 7.5Z M18 34L20 28.5L18 26.5L16 28.5Z M2 18L7.5 16L9.5 18L7.5 20Z M34 18L28.5 16L26.5 18L28.5 20Z" fill="currentColor"/>
+                <circle cx="18" cy="18" r="2.2" fill="currentColor" opacity="0.85"/>
+            </svg>
+            <div class="masthead-titles">
+                <span class="masthead-en">THE ONE RING</span>
+                <span class="masthead-sep" aria-hidden="true">◆</span>
+                <span class="masthead-zh">魔戒角色卡</span>
+            </div>
+        </div>
+        <div class="masthead-rule masthead-rule-right" aria-hidden="true">
+            <span class="rule-diamond"></span>
+        </div>
+    </header>
+
     <div class="grid-container">
         <div class="main-left">
             <div class="header-info">
@@ -38,7 +89,7 @@
                         <div class="info-item calling">
                             <label for="calling">呼召</label>
                             <select id="calling" name="calling">
-                                <option value="">--请选择呼召--</option>
+                                <option value="">--请选择--</option>
                                 <option value="领袖">领袖</option>
                                 <option value="勇士">勇士</option>
                                 <option value="信使">信使</option>
@@ -54,7 +105,7 @@
                         <div class="info-item char-living-standard">
                             <label for="char_living_standard">生活水平</label>
                             <select id="char_living_standard" name="char_living_standard">
-                                <option value="">--请选择生活水平--</option>
+                                <option value="">--请选择--</option>
                                 <option value="贫穷">贫穷</option>
                                 <option value="节俭">节俭</option>
                                 <option value="普通">普通</option>
@@ -98,7 +149,7 @@
                                 <div class="attr-title">体魄</div>
                                 <div class="attr-tn"><label for="body_tn">TN</label><input type="number" id="body_tn" name="body_tn" min="0" max="20"></div>
                                 <div class="attr-val"><label for="body_val">数值</label><input type="number" id="body_val" name="body_val" min="0" max="20" value="0"></div>
-                                <div class="attr-derived">耐力上限: <span id="endurance_val">0</span></div>
+                                <div class="attr-derived">耐力上限<span id="endurance_val">0</span></div>
                             </div>
                         </div>
                     </div>
@@ -109,7 +160,7 @@
                                 <div class="attr-title">心志</div>
                                 <div class="attr-tn"><label for="heart_tn">TN</label><input type="number" id="heart_tn" name="heart_tn" min="0" max="20"></div>
                                 <div class="attr-val"><label for="heart_val">数值</label><input type="number" id="heart_val" name="heart_val" min="0" max="20" value="0"></div>
-                                <div class="attr-derived">希望上限: <span id="hope_val">0</span></div>
+                                <div class="attr-derived">希望上限<span id="hope_val">0</span></div>
                             </div>
                         </div>
                     </div>
@@ -120,7 +171,7 @@
                                 <div class="attr-title">才智</div>
                                 <div class="attr-tn"><label for="wits_tn">TN</label><input type="number" id="wits_tn" name="wits_tn" min="0" max="20"></div>
                                 <div class="attr-val"><label for="wits_val">数值</label><input type="number" id="wits_val" name="wits_val" min="0" max="20" value="0"></div>
-                                <div class="attr-derived">招架: <span id="parry_val">0</span></div>
+                                <div class="attr-derived">招架<span id="parry_val">0</span></div>
                             </div>
                         </div>
                     </div>
@@ -129,6 +180,7 @@
 
         <div class="skills-section">
             <div class="skills-column">
+                <div class="skills-col-header"><span>体魄技艺</span><span class="skills-col-en">STRENGTH</span></div>
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_awe" name="spec_awe"><label for="spec_awe"></label></div><label class="skill-name-label">威慑</label><div class="skill-ranks" id="skill_awe"></div></div>
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_athletics" name="spec_athletics"><label for="spec_athletics"></label></div><label class="skill-name-label">运动</label><div class="skill-ranks" id="skill_athletics"></div></div>
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_awareness" name="spec_awareness"><label for="spec_awareness"></label></div><label class="skill-name-label">觉察</label><div class="skill-ranks" id="skill_awareness"></div></div>
@@ -137,6 +189,7 @@
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_craft" name="spec_craft"><label for="spec_craft"></label></div><label class="skill-name-label">手艺</label><div class="skill-ranks" id="skill_craft"></div></div>
             </div>
             <div class="skills-column">
+                <div class="skills-col-header"><span>心志技艺</span><span class="skills-col-en">HEART</span></div>
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_enhearten" name="spec_enhearten"><label for="spec_enhearten"></label></div><label class="skill-name-label">鼓舞</label><div class="skill-ranks" id="skill_enhearten"></div></div>
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_travel" name="spec_travel"><label for="spec_travel"></label></div><label class="skill-name-label">旅行</label><div class="skill-ranks" id="skill_travel"></div></div>
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_insight" name="spec_insight"><label for="spec_insight"></label></div><label class="skill-name-label">洞悉</label><div class="skill-ranks" id="skill_insight"></div></div>
@@ -145,6 +198,7 @@
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_battle" name="spec_battle"><label for="spec_battle"></label></div><label class="skill-name-label">作战</label><div class="skill-ranks" id="skill_battle"></div></div>
             </div>
             <div class="skills-column">
+                <div class="skills-col-header"><span>才智技艺</span><span class="skills-col-en">WITS</span></div>
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_persuade" name="spec_persuade"><label for="spec_persuade"></label></div><label class="skill-name-label">说服</label><div class="skill-ranks" id="skill_persuade"></div></div>
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_stealth" name="spec_stealth"><label for="spec_stealth"></label></div><label class="skill-name-label">潜行</label><div class="skill-ranks" id="skill_stealth"></div></div>
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_search" name="spec_search"><label for="spec_search"></label></div><label class="skill-name-label">搜索</label><div class="skill-ranks" id="skill_search"></div></div>
@@ -231,6 +285,11 @@
                     <div class="portrait-frame" id="portrait_frame">
                         <img id="portrait_preview" data-default-src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="人物形象预览">
                         <div class="portrait-placeholder">
+                            <svg class="portrait-emblem" viewBox="0 0 48 48" aria-hidden="true">
+                                <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 3" opacity="0.55"/>
+                                <path d="M24 9L26.5 18.5L36 21L26.5 23.5L24 33L21.5 23.5L12 21L21.5 18.5Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                                <circle cx="24" cy="21" r="2.2" fill="currentColor" opacity="0.7"/>
+                            </svg>
                             <strong>角色头像</strong>
                             <span>点击上传</span>
                         </div>
@@ -251,13 +310,6 @@
                     <div class="info-item adventure-points"><label for="adventure_points">冒险点</label><input type="number" id="adventure_points" name="adventure_points" value="0"></div>
                     <div class="info-item skill-points"><label for="skill_points">技能点</label><input type="number" id="skill_points" name="skill_points" value="0"></div>
                     <div class="info-item fellowship-points"><label for="fellowship_points">同盟点</label><input type="number" id="fellowship_points" name="fellowship_points" value="0"></div>
-                </div>
-
-                <div class="points-row creation-points-row" id="creation_points_row">
-                    <div class="info-item creation-points-status">
-                        <span class="creation-points-label">创建点数</span>
-                        <span class="creation-points-figures">剩余 <span id="creation_points_remaining">10</span> / 10（已用 <span id="creation_points_spent">0</span>）</span>
-                    </div>
                 </div>
 
                 <div class="header-extra">
@@ -295,10 +347,22 @@
         </div>
 
         <div class="buttons-section">
-            <button id="save-btn">导出角色信息</button>
-            <button id="export-btn">导出为PDF/打印</button>
-            <button id="load-btn">读取角色信息</button>
-            <button id="reset-btn">重置人物卡</button>
+            <button type="button" id="save-btn" class="btn-secondary">
+                <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0l-3.5-3.5M10 12l3.5-3.5M4 14.5v1.5a1 1 0 001 1h10a1 1 0 001-1v-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>导出角色信息</span>
+            </button>
+            <button type="button" id="export-btn" class="btn-primary">
+                <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 7V3.5h8V7M5 13H4a1.5 1.5 0 01-1.5-1.5v-3A1.5 1.5 0 014 7h12a1.5 1.5 0 011.5 1.5v3A1.5 1.5 0 0116 13h-1M6 11.5h8V17H6v-5.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>导出为PDF / 打印</span>
+            </button>
+            <button type="button" id="load-btn" class="btn-secondary">
+                <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12V3m0 0L6.5 6.5M10 3l3.5 3.5M4 14.5v1.5a1 1 0 001 1h10a1 1 0 001-1v-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>读取角色信息</span>
+            </button>
+            <button type="button" id="reset-btn" class="btn-danger">
+                <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10a5.5 5.5 0 101.6-3.9L4 8m0-3.5V8h3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>重置人物卡</span>
+            </button>
         </div>
     </div>
 </div>
