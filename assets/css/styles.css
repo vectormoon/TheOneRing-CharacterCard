@@ -1,68 +1,74 @@
-/* ==========================================================================
-   The One Ring TRPG - Illuminated Middle-earth Character Sheet Theme
-   Inspired by The Red Book of Westmarch & The One Ring 2nd Edition
+﻿/* ==========================================================================
+   The One Ring 2nd Edition — Official Manuscript Parchment Theme
+   Two-Ink Aesthetic: Rubric Crimson (#9e1e24) & Warm Sepia-Charcoal (#2b241d)
+   on Luminous Aged Vellum (#f7f2e5)
    ========================================================================== */
 
 :root {
     /* Typography */
-    --font-display: 'Ringbearer', 'Cinzel', 'STZhongsong', 'Noto Serif SC', 'Songti SC', 'SimSun', Georgia, serif;
-    --font-body: 'Noto Serif SC', 'Source Han Serif SC', 'STSong', 'Songti SC', 'FangSong', 'SimSun', 'Microsoft YaHei', Georgia, serif;
-    --font-num: 'Ringbearer', 'Cinzel', Georgia, serif;
+    --font-display: 'Ringbearer', 'Cinzel', 'STZhongsong', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+    --font-body: 'Noto Serif SC', 'Source Han Serif SC', 'STSong', 'Songti SC', 'SimSun', Georgia, serif;
+    --font-num: 'Cinzel', 'Ringbearer', Georgia, serif;
     --main-font: var(--font-body);
 
-    /* Surface & Desk Palette */
-    --desk-bg-dark: #19130f;
-    --desk-bg-mid: #2a2018;
-    --desk-bg-glow: #3b2d21;
+    /* Desk Backdrop (Screen Only) */
+    --desk-bg-dark: #171411;
+    --desk-bg-mid: #27221d;
 
-    --parchment-base: #f5eedb;
-    --parchment-light: #fbf7ec;
-    --parchment-panel: rgba(251, 246, 234, 0.72);
-    --parchment-deep: #eadec4;
-    --parchment-hover: #e5d5b5;
-    --parchment-readonly: #eee4cf;
+    /* Luminous Aged Vellum Surfaces */
+    --parchment-center: #fcfaf3;
+    --parchment-base: #f7f2e5;
+    --parchment-edge: #eae1cb;
+    --parchment-light: #fdfbf5;
+    --parchment-deep: #ece4d0;
+    --parchment-hover: rgba(158, 30, 36, 0.055);
+    --parchment-readonly: rgba(214, 203, 181, 0.28);
 
-    /* Ink & Text (WCAG AA+ >= 4.5:1 on parchment) */
-    --ink-primary: #241b13;
-    --ink-secondary: #4e3d2d;
-    --ink-muted: #6e5a46;
+    /* Ink & Text Palette (WCAG AA+ >= 4.5:1 on Parchment) */
+    --ink-primary: #2b241d;
+    --ink-secondary: #53483c;
+    --ink-stone: #6b6154;
+    --ink-muted: #766c5d;
 
-    /* Middle-earth Rubrication & Heraldic Accents */
-    --crimson: #962824;
-    --crimson-dark: #6f1a17;
-    --crimson-light: #b53a34;
-    --crimson-soft: rgba(150, 40, 36, 0.10);
-    --crimson-edge: rgba(150, 40, 36, 0.38);
+    /* Official 2e Rubric Crimson Ink */
+    --crimson: #9e1e24;
+    --crimson-dark: #781318;
+    --crimson-light: #b62b31;
+    --crimson-soft: rgba(158, 30, 36, 0.08);
+    --crimson-edge: rgba(158, 30, 36, 0.42);
+    --crimson-rule: rgba(158, 30, 36, 0.52);
 
-    --gold: #8c6626;
-    --gold-bright: #c2994c;
-    --gold-soft: rgba(194, 153, 76, 0.16);
+    /* Subtle Woodland Accent (Creation Points Active State) */
+    --forest: #355240;
+    --forest-soft: rgba(53, 82, 64, 0.09);
 
-    --forest: #2e4e3b;
-    --forest-soft: rgba(46, 78, 59, 0.11);
-
-    /* Borders & Elevation */
-    --border-hairline: #d4c2a1;
-    --border-medium: #b6986a;
+    /* Manuscript Rules & Hairlines */
+    --rule-line: #dad1bd;
+    --rule-line-strong: #c2b69e;
+    --border-hairline: #dad1bd;
+    --border-medium: #bdb199;
     --border-color: var(--crimson);
     --text-color: var(--ink-primary);
     --background-color: var(--parchment-base);
-    --input-bg: rgba(255, 252, 244, 0.82);
-    --header-bg: #ebe0c7;
-    --input-underline-color: #c5ad85;
+    --input-bg: transparent;
     --prof-or-hint-bg: var(--crimson-soft);
     --prof-or-hint-edge: var(--crimson-edge);
 
-    --box-shadow: 0 2px 6px rgba(36, 27, 19, 0.14);
-    --shadow-sheet: 0 24px 64px rgba(0, 0, 0, 0.58), 0 6px 20px rgba(0, 0, 0, 0.36);
-    --shadow-popover: 0 10px 26px rgba(24, 16, 10, 0.24), 0 2px 6px rgba(24, 16, 10, 0.14);
-    --shadow-modal: 0 22px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(194, 153, 76, 0.35);
+    /* Elevation */
+    --shadow-sheet: 0 22px 58px rgba(0, 0, 0, 0.56), 0 4px 16px rgba(0, 0, 0, 0.32);
+    --shadow-popover: 0 10px 26px rgba(27, 21, 15, 0.22), 0 2px 6px rgba(27, 21, 15, 0.12);
+    --shadow-modal: 0 22px 58px rgba(0, 0, 0, 0.55);
 
-    --focus-ring: 0 0 0 2px var(--parchment-light), 0 0 0 4px var(--crimson);
-    --radius-xs: 3px;
-    --radius-sm: 5px;
-    --radius-md: 8px;
+    --focus-ring: 0 0 0 2px var(--parchment-center), 0 0 0 3.5px var(--crimson);
+    --radius-xs: 2px;
+    --radius-sm: 4px;
     --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Inline SVG Official Motifs */
+    --svg-flourish-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 12'%3E%3Cpath d='M22 6 L7 6 C3.5 6 1.5 4.2 2 2.2 C2.4 0.8 4.2 0.8 4.8 2 C5.2 2.8 4.6 3.7 3.8 3.6 M11 6 C11 8.8 8.8 10.6 6.8 10.2 C5.4 9.9 5.3 8.3 6.4 7.8' fill='none' stroke='%239e1e24' stroke-width='1.15' stroke-linecap='round'/%3E%3C/svg%3E");
+    --svg-flourish-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 12'%3E%3Cpath d='M0 6 L15 6 C18.5 6 20.5 4.2 20 2.2 C19.6 0.8 17.8 0.8 17.2 2 C16.8 2.8 17.4 3.7 18.2 3.6 M11 6 C11 8.8 13.2 10.6 15.2 10.2 C16.6 9.9 16.7 8.3 15.6 7.8' fill='none' stroke='%239e1e24' stroke-width='1.15' stroke-linecap='round'/%3E%3C/svg%3E");
+    --svg-crimson-emblem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='9' y='9' width='46' height='46' fill='%23fcfaf3' stroke='%239e1e24' stroke-width='2.1'/%3E%3Crect x='13' y='13' width='38' height='38' fill='none' stroke='%239e1e24' stroke-width='0.95' opacity='0.82'/%3E%3Cpath d='M24 9 L32 2 L40 9 M27 9 L32 4.8 L37 9' fill='%23fcfaf3' stroke='%239e1e24' stroke-width='1.5' stroke-linejoin='miter'/%3E%3Cpath d='M24 55 L32 62 L40 55 M27 55 L32 59.2 L37 55' fill='%23fcfaf3' stroke='%239e1e24' stroke-width='1.5' stroke-linejoin='miter'/%3E%3Cpath d='M9 24 L2 32 L9 40 M9 27 L4.8 32 L9 37' fill='%23fcfaf3' stroke='%239e1e24' stroke-width='1.5' stroke-linejoin='miter'/%3E%3Cpath d='M55 24 L62 32 L55 40 M55 27 L59.2 32 L55 37' fill='%23fcfaf3' stroke='%239e1e24' stroke-width='1.5' stroke-linejoin='miter'/%3E%3C/svg%3E");
+    --svg-attr-wings: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 44'%3E%3Cpath d='M8 22 C 28 13, 52 13, 72 22 C 54 24, 34 31, 14 26 C 26 22, 46 19, 64 22' fill='%23cec2a8' opacity='0.68'/%3E%3Cpath d='M232 22 C 212 13, 188 13, 168 22 C 186 24, 206 31, 226 26 C 214 22, 194 19, 176 22' fill='%23cec2a8' opacity='0.68'/%3E%3Cpath d='M14 18 C 35 8, 54 10, 68 19 M226 18 C 205 8, 186 10, 172 19' fill='none' stroke='%23b5a78c' stroke-width='1' opacity='0.75'/%3E%3C/svg%3E");
 }
 
 @font-face {
@@ -81,32 +87,24 @@ body {
     font-family: var(--font-body);
     color: var(--ink-primary);
     margin: 0;
-    padding: 24px 20px 36px;
+    padding: 22px 18px 34px;
     font-size: 13.5px;
     line-height: 1.45;
     min-height: 100vh;
     background-color: var(--desk-bg-dark);
     background-image:
-        radial-gradient(ellipse 85% 65% at 50% 18%, rgba(194, 153, 76, 0.13) 0%, transparent 62%),
-        radial-gradient(ellipse at 50% 50%, var(--desk-bg-mid) 0%, var(--desk-bg-dark) 88%),
-        repeating-linear-gradient(
-            90deg,
-            rgba(255, 240, 210, 0.015) 0px,
-            rgba(255, 240, 210, 0.015) 1px,
-            transparent 1px,
-            transparent 14px
-        );
+        radial-gradient(ellipse 80% 60% at 50% 24%, rgba(235, 224, 200, 0.08) 0%, transparent 65%),
+        radial-gradient(ellipse at 50% 50%, var(--desk-bg-mid) 0%, var(--desk-bg-dark) 88%);
     -webkit-font-smoothing: antialiased;
 }
 
-/* Accessible focus rings */
 :focus-visible {
     outline: none;
     box-shadow: var(--focus-ring);
 }
 
 /* ==========================================================================
-   Illuminated Parchment Sheet Container (A4 Landscape: 297mm × 210mm)
+   Official Parchment Sheet Container (A4 Landscape: 297mm × 210mm)
    ========================================================================== */
 
 .character-sheet {
@@ -115,98 +113,88 @@ body {
     min-height: 210mm;
     height: auto;
     margin: 0 auto;
-    padding: 13px 18px 14px;
+    padding: 13px 20px 14px;
     position: relative;
-    border-radius: 3px;
+    border-radius: 2px;
     background-color: var(--parchment-base);
     background-image:
-        radial-gradient(ellipse 95% 85% at 50% 45%, rgba(255, 252, 244, 0.72) 0%, rgba(245, 238, 219, 0.25) 62%, rgba(212, 191, 154, 0.45) 100%),
-        linear-gradient(180deg, rgba(255, 252, 242, 0.5) 0%, transparent 18%, transparent 82%, rgba(186, 156, 110, 0.18) 100%);
-    border: 2px solid var(--crimson);
+        radial-gradient(ellipse 92% 84% at 50% 48%, var(--parchment-center) 0%, rgba(247, 242, 229, 0.65) 60%, var(--parchment-edge) 100%),
+        radial-gradient(circle at 14% 22%, rgba(214, 201, 173, 0.24) 0%, transparent 42%),
+        radial-gradient(circle at 86% 78%, rgba(209, 194, 164, 0.28) 0%, transparent 44%),
+        radial-gradient(circle at 78% 18%, rgba(220, 208, 184, 0.18) 0%, transparent 36%);
     box-shadow:
         var(--shadow-sheet),
-        inset 0 0 0 4px var(--parchment-base),
-        inset 0 0 0 5px rgba(194, 153, 76, 0.72),
-        inset 0 0 42px rgba(138, 102, 54, 0.16);
+        inset 0 0 46px rgba(164, 146, 114, 0.22);
+    overflow: visible;
 }
 
-/* Subtle organic vellum grain overlay (offline inline SVG data URI) */
+/* Delicate organic vellum paper grain (inline SVG noise) */
 .character-sheet::before {
     content: '';
     position: absolute;
-    inset: 6px;
+    inset: 0;
     pointer-events: none;
     z-index: 0;
-    opacity: 0.045;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.032;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
 }
-
-/* Corner Filigree Ornaments */
-.sheet-corner {
-    position: absolute;
-    width: 30px;
-    height: 30px;
-    color: var(--crimson);
-    pointer-events: none;
-    z-index: 2;
-    opacity: 0.85;
-}
-.sheet-corner.corner-tl { top: 5px; left: 5px; }
-.sheet-corner.corner-tr { top: 5px; right: 5px; transform: scaleX(-1); }
-.sheet-corner.corner-bl { bottom: 5px; left: 5px; transform: scaleY(-1); }
-.sheet-corner.corner-br { bottom: 5px; right: 5px; transform: scale(-1, -1); }
 
 /* ==========================================================================
-   Compact Middle-earth Masthead
+   Clean Manuscript Crimson Rule Masthead
    ========================================================================== */
 
 .sheet-masthead {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    margin: 0 22px 8px;
-    padding-bottom: 5px;
-    border-bottom: 1px solid rgba(194, 153, 76, 0.5);
+    gap: 14px;
+    margin: 0 2px 9px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(158, 30, 36, 0.26);
+    color: var(--crimson);
 }
 
 .masthead-rule {
     flex: 1 1 auto;
-    height: 2px;
+    height: 1.5px;
     position: relative;
     display: flex;
     align-items: center;
 }
+
 .masthead-rule-left {
-    background: linear-gradient(90deg, transparent 0%, var(--gold-bright) 35%, var(--crimson) 100%);
+    background: linear-gradient(90deg, transparent 0%, rgba(158, 30, 36, 0.42) 22%, var(--crimson) 100%);
     justify-content: flex-end;
 }
+
 .masthead-rule-right {
-    background: linear-gradient(270deg, transparent 0%, var(--gold-bright) 35%, var(--crimson) 100%);
+    background: linear-gradient(270deg, transparent 0%, rgba(158, 30, 36, 0.42) 22%, var(--crimson) 100%);
     justify-content: flex-start;
 }
+
 .masthead-rule .rule-diamond {
     width: 6px;
     height: 6px;
     background: var(--crimson);
     transform: rotate(45deg);
-    box-shadow: 0 0 0 1.5px var(--parchment-base);
+    box-shadow: 0 0 0 2px var(--parchment-center);
 }
 
 .masthead-emblem {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
     flex-shrink: 0;
 }
 
 .masthead-ring-icon {
-    width: 24px;
-    height: 24px;
-    color: var(--gold);
-    filter: drop-shadow(0 1px 1px rgba(36, 27, 19, 0.18));
+    width: 22px;
+    height: 22px;
+    color: var(--crimson);
+    flex-shrink: 0;
 }
 
 .masthead-titles {
@@ -222,12 +210,12 @@ body {
     font-weight: 700;
     letter-spacing: 0.14em;
     color: var(--crimson);
-    text-shadow: 0 1px 0 rgba(255, 250, 238, 0.9);
 }
 
 .masthead-sep {
-    font-size: 8px;
-    color: var(--gold);
+    font-size: 7.5px;
+    color: var(--crimson);
+    opacity: 0.75;
     transform: translateY(-2px);
 }
 
@@ -235,37 +223,49 @@ body {
     font-family: var(--font-body);
     font-size: 14px;
     font-weight: 700;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.2em;
     color: var(--ink-primary);
 }
 
 /* ==========================================================================
-   Headings & Typography
+   Headings — Official Crimson Scrollwork Flourish Headers (~─── TITLE ───~)
    ========================================================================== */
 
 h1, h2, legend {
     font-family: var(--font-body);
     color: var(--crimson);
-    border-bottom: 1.5px solid var(--crimson);
-    padding-bottom: 3px;
-    margin: 0 0 7px;
+    margin: 0 0 6px;
+    padding: 0;
+    border: none;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    position: relative;
+    letter-spacing: 0.1em;
+    display: flex;
+    align-items: center;
+    gap: 7px;
 }
 
-h2::after {
+h2:not(.feature-title-bar)::before,
+h2:not(.feature-title-bar)::after {
     content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -4px;
-    height: 1px;
-    background: linear-gradient(90deg, var(--gold-bright), rgba(194, 153, 76, 0.25));
+    flex: 1 1 18px;
+    height: 10px;
+    min-width: 18px;
+}
+
+h2:not(.feature-title-bar)::before {
+    background:
+        var(--svg-flourish-left) left center / 18px 10px no-repeat,
+        linear-gradient(var(--crimson), var(--crimson)) 15px center / calc(100% - 15px) 1.15px no-repeat;
+}
+
+h2:not(.feature-title-bar)::after {
+    background:
+        var(--svg-flourish-right) right center / 18px 10px no-repeat,
+        linear-gradient(var(--crimson), var(--crimson)) left center / calc(100% - 15px) 1.15px no-repeat;
 }
 
 /* ==========================================================================
-   Main Sheet Layout Grid
+   Main Sheet Layout Grid (Exact Original Proportions & Content Positions)
    ========================================================================== */
 
 .grid-container {
@@ -273,13 +273,13 @@ h2::after {
     grid-template-columns: 3.1fr 1fr;
     gap: 14px;
     position: relative;
-    z-index: 1;
+    z-index: 2;
 }
 
 .main-left {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px 11px;
+    gap: 8px 12px;
     align-content: start;
 }
 
@@ -287,20 +287,9 @@ h2::after {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    border-left: 1px solid var(--border-hairline);
+    border-left: 1px solid var(--crimson-rule);
     padding-left: 13px;
     position: relative;
-}
-
-.main-right::before {
-    content: '';
-    position: absolute;
-    left: 2px;
-    top: 8px;
-    bottom: 8px;
-    width: 1px;
-    background: linear-gradient(180deg, transparent, rgba(194, 153, 76, 0.55) 15%, rgba(194, 153, 76, 0.55) 85%, transparent);
-    pointer-events: none;
 }
 
 .attributes-section,
@@ -310,7 +299,7 @@ h2::after {
 }
 
 /* ==========================================================================
-   Form Controls — Illuminated Ledger Style
+   Form Controls — Official Ruled-Line Manuscript Style
    ========================================================================== */
 
 input[type="text"],
@@ -318,12 +307,12 @@ input[type="number"],
 textarea,
 select {
     width: 100%;
-    padding: 4px 8px;
-    border: 1px solid var(--border-medium);
-    border-bottom: 1.5px solid var(--gold);
-    background-color: var(--input-bg);
+    padding: 3px 6px;
+    border: none;
+    border-bottom: 1px solid var(--rule-line-strong);
+    background-color: transparent;
     color: var(--ink-primary);
-    border-radius: var(--radius-xs);
+    border-radius: 0;
     font-family: var(--font-body);
     font-size: 13px;
     transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
@@ -335,7 +324,7 @@ input[type="number"] {
 }
 
 select {
-    padding: 2px 6px;
+    padding: 1px 4px;
     cursor: pointer;
     white-space: nowrap;
     overflow: hidden;
@@ -343,17 +332,17 @@ select {
 }
 
 select:disabled {
-    opacity: 0.62;
+    opacity: 0.56;
     cursor: not-allowed;
-    background-color: var(--parchment-readonly);
+    color: var(--ink-muted);
 }
 
 input[type="text"]:hover:not([readonly]):not(:disabled),
 input[type="number"]:hover:not([readonly]):not(:disabled),
 textarea:hover:not([readonly]):not(:disabled),
 select:hover:not(:disabled) {
-    border-color: var(--crimson-light);
-    background-color: var(--parchment-light);
+    border-bottom-color: var(--crimson);
+    background-color: var(--parchment-hover);
 }
 
 input[type="text"]:focus,
@@ -361,17 +350,16 @@ input[type="number"]:focus,
 textarea:focus,
 select:focus {
     outline: none;
-    border-color: var(--crimson);
-    background-color: #fffdf8;
-    box-shadow: 0 0 0 2px rgba(150, 40, 36, 0.16);
+    border-bottom-color: var(--crimson);
+    background-color: rgba(252, 250, 243, 0.85);
+    box-shadow: 0 2px 0 -1px var(--crimson);
 }
 
 input[readonly],
 input.readonly {
-    background-color: var(--parchment-readonly);
-    border-color: var(--border-hairline);
-    border-bottom-color: var(--border-medium);
-    color: var(--ink-secondary);
+    background-color: rgba(220, 210, 188, 0.16);
+    border-bottom: 1px dashed var(--rule-line-strong);
+    color: var(--ink-primary);
     cursor: default;
 }
 
@@ -384,7 +372,7 @@ input[type="file"] {
     display: none;
 }
 
-/* Strip spin buttons for clean tabular stat inputs */
+/* Strip spin buttons for clean tabular stat numerals */
 .header-right .points-row input[type="number"],
 #body_tn, #body_val, #heart_tn, #heart_val, #wits_tn, #wits_val,
 .secondary-stats-container input[type="number"],
@@ -413,14 +401,14 @@ input[type="file"] {
 }
 
 /* ==========================================================================
-   Header Info: Identity, Calling & Personal Traits
+   Header Info: Identity, Calling & Personal Traits (Unboxed Manuscript Ledger)
    ========================================================================== */
 
 .header-info {
     grid-column: span 3;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px 11px;
+    gap: 6px 12px;
     align-items: start;
 }
 
@@ -434,8 +422,8 @@ input[type="file"] {
 .info-item label {
     font-size: 12px;
     font-weight: 600;
-    color: var(--ink-secondary);
-    margin-bottom: 3px;
+    color: var(--ink-primary);
+    margin-bottom: 2px;
 }
 
 .header-info .info-item,
@@ -450,10 +438,10 @@ input[type="file"] {
 .header-info .trait-box label {
     margin-bottom: 0;
     white-space: nowrap;
-    line-height: 1.1;
+    line-height: 1.15;
     font-size: 12px;
-    font-weight: 600;
-    color: var(--ink-secondary);
+    font-weight: 700;
+    color: var(--ink-primary);
     flex-shrink: 0;
 }
 
@@ -465,35 +453,50 @@ input[type="file"] {
     flex: 1 1 0;
     min-width: 0;
     width: auto;
-    height: 26px;
-    padding: 2px 6px;
+    height: 25px;
+    padding: 2px 5px;
     font-size: 12.5px;
     line-height: 1.2;
 }
 
 .header-info .info-item select,
 .header-info .trait-box select {
-    padding: 1px 4px;
+    padding: 1px 3px;
 }
 
-/* Subtle ledger panel framing for top 3 identity/trait groups */
+/* Clean airy parchment ledger groups separated by delicate crimson-tinted vertical rules */
 .identity-group,
 .second-column-group,
 .header-info #personal_traits_section {
     display: flex;
     flex-direction: column;
     gap: 5px;
-    padding: 6px 8px;
-    background: var(--parchment-panel);
-    border: 1px solid var(--border-hairline);
-    border-top: 2px solid var(--gold-bright);
-    border-radius: var(--radius-xs);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    padding: 4px 6px 6px;
+    background: transparent;
+    border: none;
+    position: relative;
 }
 
-.identity-group { grid-column: 1; grid-row: 1; }
-.second-column-group { grid-column: 2; grid-row: 1; }
-.header-info #personal_traits_section { grid-column: 3; grid-row: 1; }
+.identity-group {
+    grid-column: 1;
+    grid-row: 1;
+    padding-left: 2px;
+    padding-right: 10px;
+    border-right: 1px solid rgba(158, 30, 36, 0.24);
+}
+
+.second-column-group {
+    grid-column: 2;
+    grid-row: 1;
+    padding-right: 10px;
+    border-right: 1px solid rgba(158, 30, 36, 0.24);
+}
+
+.header-info #personal_traits_section {
+    grid-column: 3;
+    grid-row: 1;
+    padding-right: 2px;
+}
 
 .identity-group .info-item label {
     width: 72px;
@@ -502,8 +505,9 @@ input[type="file"] {
 
 .identity-group .info-item.char-name input[type="text"] {
     font-weight: 700;
-    color: var(--crimson-dark);
-    font-size: 13.5px;
+    color: var(--crimson);
+    font-size: 14px;
+    border-bottom-color: rgba(158, 30, 36, 0.55);
 }
 
 .header-info .info-row {
@@ -514,7 +518,7 @@ input[type="file"] {
 
 .header-info .info-row .info-item {
     min-width: 0;
-    gap: 5px;
+    gap: 4px;
 }
 
 .header-info .info-row .info-item label {
@@ -543,6 +547,8 @@ input[type="file"] {
 
 .header-info .attributes-section > div {
     grid-row: 2;
+    position: relative;
+    background: var(--svg-attr-wings) center 54% / 215px 40px no-repeat;
 }
 
 /* ==========================================================================
@@ -555,14 +561,14 @@ input[type="file"] {
     top: calc(100% + 6px);
     width: 268px;
     max-width: min(320px, 82vw);
-    padding: 9px 11px;
+    padding: 9px 12px;
     font-size: 12.5px;
     line-height: 1.55;
     color: var(--ink-primary);
-    background: var(--parchment-light);
-    border: 1px solid var(--gold-bright);
-    border-top: 3px solid var(--crimson);
-    border-radius: var(--radius-sm);
+    background: var(--parchment-center);
+    border: 1px solid var(--crimson-edge);
+    border-top: 2.5px solid var(--crimson);
+    border-radius: var(--radius-xs);
     white-space: pre-wrap;
     box-shadow: var(--shadow-popover);
     display: none;
@@ -581,7 +587,6 @@ input[type="file"] {
     display: block;
 }
 
-/* Keep right-side trait tooltips from overflowing sheet edge */
 #personal_traits_section .description-box {
     left: auto;
     right: 0;
@@ -590,7 +595,7 @@ input[type="file"] {
 #king_of_men_bonus {
     margin-top: 6px;
     padding: 5px;
-    background-color: var(--parchment-light);
+    background-color: var(--parchment-center);
     border: 1px solid var(--crimson);
     border-radius: var(--radius-xs);
 }
@@ -610,45 +615,46 @@ input[type="file"] {
 }
 
 /* ==========================================================================
-   Iconic Attribute Diamonds (体魄 · 心志 · 才智)
+   Official Crimson Double-Border Attribute Diamonds (体魄 · 心志 · 才智)
    ========================================================================== */
 
 .diamond-box {
     position: relative;
-    border: 2px solid var(--crimson);
-    background: linear-gradient(135deg, #fdfaf1 0%, #f3e8d0 100%);
+    border: 1.9px solid var(--crimson);
+    background: var(--parchment-center);
     box-shadow:
-        0 4px 12px rgba(42, 29, 17, 0.14),
-        inset 0 0 0 3px var(--parchment-base),
-        inset 0 0 0 4px var(--gold-bright);
+        inset 0 0 0 3px var(--parchment-center),
+        inset 0 0 0 4.2px var(--crimson);
 }
 
 .diamond-box:not(.diamond-box-small) {
     width: 118px;
     height: 118px;
-    margin: 22px auto 20px;
+    margin: 22px auto 19px;
     transform: rotate(45deg);
-    border-radius: 3px;
+    border-radius: 1px;
 }
 
-/* Subtle four-corner gold diamond pips on main attributes */
+/* Cardinal Crimson Spear-Point Finials at Top/Bottom Points */
 .diamond-box:not(.diamond-box-small)::before,
 .diamond-box:not(.diamond-box-small)::after {
     content: '';
     position: absolute;
-    width: 6px;
-    height: 6px;
-    background: var(--crimson);
-    border: 1px solid var(--gold-bright);
+    width: 7px;
+    height: 7px;
+    background: var(--parchment-center);
+    border: 1.5px solid var(--crimson);
     pointer-events: none;
 }
+
 .diamond-box:not(.diamond-box-small)::before {
-    top: -4px;
-    left: -4px;
+    top: -4.5px;
+    left: -4.5px;
 }
+
 .diamond-box:not(.diamond-box-small)::after {
-    bottom: -4px;
-    right: -4px;
+    bottom: -4.5px;
+    right: -4.5px;
 }
 
 .diamond-box:not(.diamond-box-small) .diamond-content {
@@ -665,16 +671,15 @@ input[type="file"] {
 
 .diamond-box .attr-title {
     position: absolute;
-    top: 25px;
+    top: 24px;
     left: 0;
     right: 0;
     text-align: center;
     font-family: var(--font-body);
     font-weight: 700;
-    font-size: 13px;
-    letter-spacing: 0.14em;
+    font-size: 13.5px;
+    letter-spacing: 0.16em;
     color: var(--crimson);
-    text-shadow: 0 1px 0 rgba(255, 253, 246, 0.9);
 }
 
 .diamond-box .attr-tn,
@@ -701,7 +706,7 @@ input[type="file"] {
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.04em;
-    color: var(--ink-secondary);
+    color: var(--ink-stone);
     line-height: 1;
 }
 
@@ -715,16 +720,21 @@ input[type="file"] {
     font-size: 14px;
     font-weight: 700;
     color: var(--ink-primary);
-    background: #fffdf7;
-    border: 1.5px solid var(--crimson);
-    border-radius: 3px;
-    box-shadow: inset 0 1px 3px rgba(36, 27, 19, 0.12);
+    background: var(--parchment-center);
+    border: 1.4px solid var(--crimson);
+    border-radius: 1px;
+    box-shadow: inset 0 0 0 1.5px var(--parchment-center), inset 0 0 0 2.2px rgba(158, 30, 36, 0.25);
 }
 
 .diamond-box:not(.diamond-box-small) .attr-tn input {
-    color: var(--crimson-dark);
-    border-color: var(--gold);
-    background: #fcf6e6;
+    color: var(--crimson);
+    border-color: var(--crimson);
+}
+
+.diamond-box .attr-tn input:focus,
+.diamond-box .attr-val input:focus {
+    box-shadow: 0 0 0 2px rgba(158, 30, 36, 0.22);
+    background: #ffffff;
 }
 
 .diamond-box:not(.diamond-box-small) .attr-derived {
@@ -732,9 +742,9 @@ input[type="file"] {
     top: 94px;
     left: 50%;
     transform: translateX(-50%);
-    width: 68px;
+    width: 72px;
     padding-top: 4px;
-    border-top: 1px solid rgba(194, 153, 76, 0.6);
+    border-top: 1px solid rgba(158, 30, 36, 0.42);
     text-align: center;
     font-size: 10px;
     font-weight: 700;
@@ -756,39 +766,63 @@ input[type="file"] {
 }
 
 /* ==========================================================================
-   Skills Section (3 Columns Paired Under Strength / Heart / Wits)
+   Skills Section (Official Unboxed 3 Columns with Crimson Vertical Rules)
    ========================================================================== */
 
 .skills-column {
     grid-column: span 1;
-    padding: 5px 9px 5px;
+    padding: 2px 10px 4px 4px;
     position: relative;
     z-index: 2;
-    background: var(--parchment-panel);
-    border: 1px solid var(--border-hairline);
-    border-top: 2px solid var(--crimson);
-    border-radius: var(--radius-xs);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--crimson-rule);
+}
+
+.skills-column:last-child {
+    border-right: none;
+    padding-right: 2px;
 }
 
 .skills-col-header {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding-bottom: 3px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding-bottom: 4px;
     margin-bottom: 3px;
-    border-bottom: 1px solid rgba(194, 153, 76, 0.5);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--crimson);
     letter-spacing: 0.08em;
 }
 
+.skills-col-header::before,
+.skills-col-header::after {
+    content: '';
+    flex: 1 1 16px;
+    height: 10px;
+    min-width: 14px;
+}
+
+.skills-col-header::before {
+    background:
+        var(--svg-flourish-left) left center / 16px 9px no-repeat,
+        linear-gradient(var(--crimson), var(--crimson)) 13px center / calc(100% - 13px) 1.1px no-repeat;
+}
+
+.skills-col-header::after {
+    background:
+        var(--svg-flourish-right) right center / 16px 9px no-repeat,
+        linear-gradient(var(--crimson), var(--crimson)) left center / calc(100% - 13px) 1.1px no-repeat;
+}
+
 .skills-col-en {
     font-family: var(--font-display);
     font-size: 9.5px;
-    letter-spacing: 0.14em;
-    color: var(--gold);
+    letter-spacing: 0.12em;
+    color: var(--crimson);
+    opacity: 0.82;
     font-weight: 600;
 }
 
@@ -796,10 +830,9 @@ input[type="file"] {
     display: flex;
     align-items: center;
     gap: 7px;
-    padding: 1.5px 3px;
+    padding: 2px 3px;
     margin-bottom: 1px;
-    border-bottom: 1px dotted rgba(154, 115, 45, 0.28);
-    border-radius: 2px;
+    border-bottom: 1px solid rgba(218, 209, 189, 0.55);
     font-size: 12.5px;
     transition: background-color var(--transition-fast);
 }
@@ -810,7 +843,7 @@ input[type="file"] {
 }
 
 .skill-item:hover {
-    background-color: rgba(194, 153, 76, 0.12);
+    background-color: var(--parchment-hover);
 }
 
 .skill-item > .skill-name-label,
@@ -822,13 +855,13 @@ input[type="file"] {
     letter-spacing: 0.04em;
 }
 
-/* Favored Skill Diamond Checkbox (spec_*) */
+/* Official Favoured Skill Hollow Crimson Square (spec_*) */
 .specialization-container {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 16px;
-    height: 16px;
+    width: 14px;
+    height: 14px;
     flex-shrink: 0;
 }
 
@@ -843,81 +876,78 @@ input[type="file"] {
     height: 11px;
     margin: 0;
     cursor: pointer;
-    border: 1.5px solid var(--gold);
-    background: var(--parchment-light);
-    transform: rotate(45deg);
+    border: 1.5px solid var(--crimson);
+    border-radius: 1px;
+    background: var(--parchment-center);
     position: relative;
     transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .specialization-container input[type="checkbox"]:hover {
-    border-color: var(--crimson);
-    transform: rotate(45deg) scale(1.12);
+    background: var(--crimson-soft);
+    transform: scale(1.1);
 }
 
 .specialization-container input[type="checkbox"]::after {
     content: '';
     position: absolute;
-    inset: 1.5px;
+    inset: 1.8px;
     background: var(--crimson);
-    transform: scale(0);
-    transition: transform var(--transition-fast);
+    transform: rotate(45deg) scale(0);
+    transition: transform 140ms cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 .specialization-container input[type="checkbox"]:checked {
-    border-color: var(--crimson);
-    background: var(--gold-bright);
+    border-color: var(--crimson-dark);
+    background: var(--parchment-center);
 }
 
 .specialization-container input[type="checkbox"]:checked::after {
-    transform: scale(1);
+    transform: rotate(45deg) scale(1);
 }
 
-/* 5 Skill Rank Pips */
+/* Official 5 Hollow Crimson-Bordered Skill Rank Squares */
 .skill-ranks {
     display: flex;
     align-items: center;
-    gap: 3px;
+    gap: 3.5px;
 }
 
 .skill-ranks input[type="checkbox"] {
     -webkit-appearance: none;
     appearance: none;
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
     margin: 0;
     cursor: pointer;
-    border: 1.4px solid var(--border-medium);
-    border-radius: 2px;
-    background: var(--parchment-light);
+    border: 1.5px solid var(--crimson);
+    border-radius: 1px;
+    background: rgba(252, 250, 243, 0.85);
     position: relative;
     transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
 }
 
 .skill-ranks input[type="checkbox"]:hover {
-    border-color: var(--crimson);
-    background: rgba(150, 40, 36, 0.08);
+    background: var(--crimson-soft);
+    transform: scale(1.06);
 }
 
 .skill-ranks input[type="checkbox"]::before {
     content: '';
     position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 8px;
-    height: 8px;
-    background: linear-gradient(135deg, var(--crimson-light) 0%, var(--crimson-dark) 100%);
-    transform: translate(-50%, -50%) rotate(45deg) scale(0);
-    transition: transform 160ms cubic-bezier(0.34, 1.4, 0.64, 1);
+    inset: 2px;
+    background: var(--crimson);
+    transform: scale(0);
+    transition: transform 140ms cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 .skill-ranks input[type="checkbox"]:checked {
     border-color: var(--crimson);
-    background: rgba(194, 153, 76, 0.16);
+    background: var(--parchment-center);
 }
 
 .skill-ranks input[type="checkbox"]:checked::before {
-    transform: translate(-50%, -50%) rotate(45deg) scale(1);
+    transform: scale(1);
 }
 
 /* Cultural OR Proficiency Highlight */
@@ -930,54 +960,88 @@ input[type="file"] {
 }
 
 /* ==========================================================================
-   Combat Proficiencies, Valour & Wisdom
+   Combat Proficiencies, Valour (英勇) & Wisdom (智慧)
    ========================================================================== */
 
 .combat-proficiencies,
 .feature-box {
     grid-column: span 1;
-    padding: 6px 9px 7px;
-    background: var(--parchment-panel);
-    border: 1px solid var(--border-hairline);
-    border-top: 2px solid var(--gold-bright);
-    border-radius: var(--radius-xs);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    padding: 4px 10px 4px 4px;
+    background: transparent;
+    border: none;
+    border-right: 1px solid var(--crimson-rule);
+}
+
+.feature-box:last-child {
+    border-right: none;
+    padding-right: 2px;
 }
 
 .combat-proficiencies h2,
 .feature-box h2 {
-    font-size: 13px;
-    margin-bottom: 6px;
+    font-size: 12.5px;
+    margin-bottom: 5px;
 }
 
+/* Feature Title Bar (Valour / Wisdom with Official 4-Pointed Crimson Emblem) */
 .feature-title-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 7px;
 }
 
 .feature-title-text {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     flex: 1 1 auto;
+}
+
+.feature-title-text::before,
+.feature-title-text::after {
+    content: '';
+    flex: 1 1 16px;
+    height: 10px;
+    min-width: 14px;
+}
+
+.feature-title-text::before {
+    background:
+        var(--svg-flourish-left) left center / 16px 9px no-repeat,
+        linear-gradient(var(--crimson), var(--crimson)) 13px center / calc(100% - 13px) 1.1px no-repeat;
+}
+
+.feature-title-text::after {
+    background:
+        var(--svg-flourish-right) right center / 16px 9px no-repeat,
+        linear-gradient(var(--crimson), var(--crimson)) left center / calc(100% - 13px) 1.1px no-repeat;
 }
 
 .feature-title-input {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
 }
 
 .feature-title-input input[type="number"] {
-    width: 44px;
-    height: 22px;
-    padding: 1px 4px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
     text-align: center;
     font-family: var(--font-num);
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
-    color: var(--crimson-dark);
-    background: #fffdf7;
-    border: 1.5px solid var(--gold);
-    border-radius: 12px;
+    color: var(--crimson);
+    border: none;
+    background: var(--svg-crimson-emblem) center / contain no-repeat;
+    border-radius: 0;
+}
+
+.feature-title-input input[type="number"]:hover,
+.feature-title-input input[type="number"]:focus {
+    background: var(--svg-crimson-emblem) center / contain no-repeat;
+    box-shadow: var(--focus-ring);
 }
 
 .visually-hidden {
@@ -996,7 +1060,7 @@ input[type="file"] {
 #virtues_container {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px 6px;
+    gap: 5px 8px;
 }
 
 #rewards_container .info-item,
@@ -1007,8 +1071,11 @@ input[type="file"] {
 #rewards_container select,
 #virtues_container select {
     font-size: 11.5px;
-    padding: 1px 4px;
-    height: 25px;
+    padding: 1px 3px;
+    height: 24px;
+    border: none;
+    border-bottom: 1px solid var(--rule-line-strong);
+    background-color: transparent;
 }
 
 #rewards_container .description-box,
@@ -1022,15 +1089,18 @@ input[type="file"] {
 }
 
 /* ==========================================================================
-   Gear Ledger Tables (作战装备 & 护具)
+   Gear Ledger Tables (Official Open-Line WAR GEAR & ARMOUR Style)
    ========================================================================== */
 
 .gear-section {
     grid-column: span 3;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 11px;
+    gap: 12px;
     align-items: start;
+    padding-top: 5px;
+    border-top: 1px solid var(--crimson-rule);
+    position: relative;
 }
 
 .gear-table {
@@ -1043,40 +1113,33 @@ input[type="file"] {
 
 .gear-table table {
     width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
-    background: var(--parchment-panel);
-    border: 1px solid var(--border-medium);
-    border-top: 2px solid var(--crimson);
-    border-radius: var(--radius-xs);
-    overflow: hidden;
+    border-collapse: collapse;
+    background: transparent;
+    border: none;
 }
 
 .gear-table th,
 .gear-table td {
-    border-right: 1px solid var(--border-hairline);
-    border-bottom: 1px solid var(--border-hairline);
-    padding: 4px 5px;
+    border: none;
+    border-bottom: 1px solid var(--rule-line);
+    padding: 3.5px 5px;
     text-align: center;
     font-size: 12px;
 }
 
-.gear-table th:last-child,
-.gear-table td:last-child {
-    border-right: none;
-}
-
-.gear-table tbody tr:last-child td {
-    border-bottom: none;
-}
-
 .gear-table th {
-    background: linear-gradient(180deg, #efe4cc 0%, #e6d7b9 100%);
-    color: var(--crimson);
+    background: transparent;
+    color: var(--ink-stone);
     font-weight: 700;
     letter-spacing: 0.06em;
-    border-bottom: 1.5px solid var(--gold);
-    padding: 5px 5px;
+    border-bottom: 1.4px solid var(--crimson);
+    padding: 3px 5px 5px;
+}
+
+.gear-table th:first-child {
+    color: var(--crimson);
+    text-align: left;
+    padding-left: 4px;
 }
 
 .gear-table tbody tr {
@@ -1092,21 +1155,25 @@ input[type="file"] {
     text-align: center;
     font-size: 12px;
     padding: 2px 4px;
-    height: 24px;
-    border: 1px solid transparent;
+    height: 23px;
+    border: none;
     background: transparent;
     color: var(--ink-primary);
     cursor: pointer;
 }
 
+.gear-table td:first-child input {
+    text-align: left;
+}
+
 .gear-table input[readonly] {
     background: transparent;
-    border-color: transparent;
+    border: none;
     color: var(--ink-primary);
 }
 
 .gear-table input::placeholder {
-    color: var(--ink-muted);
+    color: #63594b;
     font-style: italic;
     font-size: 11.5px;
 }
@@ -1135,24 +1202,24 @@ input[type="file"] {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 28px;
-    height: 24px;
-    padding: 0 10px;
-    background: linear-gradient(180deg, var(--crimson-light) 0%, var(--crimson) 100%);
-    color: #fffaf0;
-    border: 1px solid var(--crimson-dark);
+    min-width: 26px;
+    height: 23px;
+    padding: 0 9px;
+    background: var(--parchment-center);
+    color: var(--crimson);
+    border: 1.4px solid var(--crimson);
     border-radius: var(--radius-xs);
     font-family: var(--font-body);
     font-size: 14px;
     font-weight: 700;
     line-height: 1;
     cursor: pointer;
-    box-shadow: 0 1px 3px rgba(36, 27, 19, 0.22);
-    transition: transform var(--transition-fast), filter var(--transition-fast);
+    transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
 }
 
 .gear-controls button:hover {
-    filter: brightness(1.08);
+    background: var(--crimson);
+    color: #fffaf2;
     transform: translateY(-1px);
 }
 
@@ -1161,18 +1228,18 @@ input[type="file"] {
 }
 
 /* ==========================================================================
-   Right Column: Portrait Medallion, Vitals, Conditions & Travel Journal
+   Right Column: Official Octagram Portrait, Points, Vitals & Conditions
    ========================================================================== */
 
 .header-right {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     align-items: stretch;
     height: 100%;
 }
 
-/* Arch-Top Elven Portrait Medallion */
+/* Official 2e Crimson Square + Octagram Star Portrait Frame */
 .portrait-box {
     text-align: center;
     align-self: center;
@@ -1180,58 +1247,67 @@ input[type="file"] {
 
 .portrait-frame {
     position: relative;
-    width: 128px;
-    height: 128px;
+    width: 138px;
+    height: 138px;
     margin: 0 auto;
-    padding: 4px;
-    border-radius: 64px 64px 8px 8px;
-    border: 1px solid var(--crimson);
-    background: linear-gradient(145deg, var(--gold-bright) 0%, #8a6427 45%, var(--crimson) 100%);
-    box-shadow:
-        0 6px 16px rgba(36, 27, 19, 0.22),
-        inset 0 0 0 1px rgba(255, 248, 232, 0.6);
-    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    padding: 20px;
+    background: transparent;
+    border: none;
+    transition: transform var(--transition-fast), filter var(--transition-fast);
+}
+
+.portrait-ornament {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: var(--crimson);
+    pointer-events: none;
+    z-index: 3;
 }
 
 #portrait_preview {
+    position: relative;
+    z-index: 1;
     width: 100%;
     height: 100%;
-    border: 1.5px solid var(--parchment-light);
-    background: radial-gradient(circle at 50% 38%, #fdfaf0 0%, #ece0c7 100%);
+    border: none;
+    background: var(--parchment-center);
     object-fit: cover;
-    border-radius: 66px 66px 5px 5px;
+    border-radius: 0;
     display: block;
 }
 
 .portrait-placeholder {
     position: absolute;
-    inset: 6px;
-    border-radius: 64px 64px 4px 4px;
+    inset: 22px;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 1px;
     color: var(--ink-muted);
-    font-size: 12px;
+    font-size: 11.5px;
     pointer-events: none;
 }
 
 .portrait-emblem {
-    width: 38px;
-    height: 38px;
-    color: var(--gold);
-    margin-bottom: 2px;
+    width: 34px;
+    height: 34px;
+    color: var(--crimson);
+    opacity: 0.45;
+    margin-bottom: 1px;
 }
 
 .portrait-placeholder strong {
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--ink-secondary);
     letter-spacing: 0.08em;
 }
 
 .portrait-placeholder span {
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--ink-muted);
 }
 
@@ -1245,29 +1321,28 @@ input[type="file"] {
 
 .portrait-box:not(.has-portrait) .portrait-frame:hover {
     transform: translateY(-1px);
-    box-shadow:
-        0 8px 20px rgba(150, 40, 36, 0.25),
-        0 0 0 2px rgba(194, 153, 76, 0.55);
+    filter: drop-shadow(0 4px 10px rgba(158, 30, 36, 0.2));
 }
 
 .portrait-remove {
     position: absolute;
-    top: 4px;
-    right: 4px;
-    width: 24px;
-    height: 24px;
-    border: 1.5px solid var(--parchment-light);
+    top: 14px;
+    right: 14px;
+    z-index: 5;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--parchment-center);
     border-radius: 50%;
     background: var(--crimson);
-    color: #fffaf0;
-    font-size: 15px;
+    color: #fffaf2;
+    font-size: 14px;
     line-height: 1;
     padding: 0;
     cursor: pointer;
     display: none;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
     transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
@@ -1281,17 +1356,14 @@ input[type="file"] {
     display: inline-flex;
 }
 
-/* Game Mode Segmented Control */
-.header-right .info-item.game-mode {
-    text-align: center;
-    padding: 5px 8px 6px;
-    background: var(--parchment-panel);
-    border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-xs);
-}
-
+/* Official Flourish Labels in Right Column */
 .header-right .info-item.game-mode > label,
-.header-right .info-item.status-checks > label {
+.header-right .info-item.status-checks > label,
+.header-right .travel-gear-item label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -1299,10 +1371,46 @@ input[type="file"] {
     margin-bottom: 4px;
 }
 
+.header-right .info-item.game-mode > label::before,
+.header-right .info-item.game-mode > label::after,
+.header-right .info-item.status-checks > label::before,
+.header-right .info-item.status-checks > label::after,
+.header-right .travel-gear-item label::before,
+.header-right .travel-gear-item label::after {
+    content: '';
+    flex: 1 1 16px;
+    height: 10px;
+    min-width: 14px;
+}
+
+.header-right .info-item.game-mode > label::before,
+.header-right .info-item.status-checks > label::before,
+.header-right .travel-gear-item label::before {
+    background:
+        var(--svg-flourish-left) left center / 16px 9px no-repeat,
+        linear-gradient(var(--crimson), var(--crimson)) 13px center / calc(100% - 13px) 1.1px no-repeat;
+}
+
+.header-right .info-item.game-mode > label::after,
+.header-right .info-item.status-checks > label::after,
+.header-right .travel-gear-item label::after {
+    background:
+        var(--svg-flourish-right) right center / 16px 9px no-repeat,
+        linear-gradient(var(--crimson), var(--crimson)) left center / calc(100% - 13px) 1.1px no-repeat;
+}
+
+/* Game Mode Radio Control (Clean Unboxed Manuscript Style) */
+.header-right .info-item.game-mode {
+    text-align: center;
+    padding: 0 2px 2px;
+    background: transparent;
+    border: none;
+}
+
 .game-mode-group {
     display: flex;
     justify-content: center;
-    gap: 8px;
+    gap: 10px;
 }
 
 .game-mode-group > div {
@@ -1310,17 +1418,16 @@ input[type="file"] {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding: 3px 6px;
-    border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-xs);
-    background: var(--input-bg);
+    gap: 5px;
+    padding: 2px 6px;
+    border-bottom: 1px solid var(--rule-line);
+    background: transparent;
     transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .game-mode-group > div:has(input:checked) {
     background: var(--crimson-soft);
-    border-color: var(--crimson);
+    border-bottom-color: var(--crimson);
 }
 
 .game-mode-group input[type="radio"] {
@@ -1337,22 +1444,20 @@ input[type="file"] {
     color: var(--ink-primary);
 }
 
-/* Adventure / Skill / Fellowship Points */
+/* Official 4-Pointed Crimson Emblems for Adventure / Skill / Fellowship Points */
 .header-right .points-row {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    gap: 4px;
 }
 
 .header-right .points-row:not(.creation-points-row) .info-item {
     flex-direction: column;
     align-items: center;
-    gap: 3px;
-    padding: 4px 5px 5px;
-    background: var(--parchment-panel);
-    border: 1px solid var(--border-hairline);
-    border-top: 2px solid var(--gold-bright);
-    border-radius: var(--radius-xs);
+    gap: 2px;
+    padding: 2px 2px;
+    background: transparent;
+    border: none;
 }
 
 .header-right .points-row:not(.creation-points-row) .info-item label {
@@ -1360,19 +1465,28 @@ input[type="file"] {
     white-space: nowrap;
     font-size: 11px;
     font-weight: 700;
-    color: var(--ink-secondary);
+    color: var(--ink-primary);
+    order: 2;
 }
 
 .header-right .points-row:not(.creation-points-row) .info-item input[type="number"] {
-    width: 100%;
-    max-width: 52px;
-    height: 25px;
-    padding: 1px 4px;
+    order: 1;
+    width: 44px;
+    height: 44px;
+    padding: 0;
     text-align: center;
     font-family: var(--font-num);
     font-size: 14px;
     font-weight: 700;
-    color: var(--crimson-dark);
+    color: var(--crimson);
+    border: none;
+    background: var(--svg-crimson-emblem) center / contain no-repeat;
+}
+
+.header-right .points-row:not(.creation-points-row) .info-item input[type="number"]:hover,
+.header-right .points-row:not(.creation-points-row) .info-item input[type="number"]:focus {
+    background: var(--svg-crimson-emblem) center / contain no-repeat;
+    box-shadow: var(--focus-ring);
 }
 
 /* Creation Points Ribbon */
@@ -1390,7 +1504,7 @@ input[type="file"] {
     font-size: 11.5px;
     line-height: 1.3;
     background: var(--forest-soft);
-    border: 1px solid rgba(46, 78, 59, 0.35);
+    border: 1px solid rgba(53, 82, 64, 0.32);
     border-left: 3px solid var(--forest);
     border-radius: var(--radius-xs);
     color: var(--ink-primary);
@@ -1423,11 +1537,12 @@ input[type="file"] {
     display: none;
 }
 
-/* Secondary Stats Cards (Load/Fatigue/Endurance & Shadow/Scars/Hope) */
+/* Secondary Stats (Official Stone-Sepia Squares for Load/Fatigue/Shadow/Scars
+   + Official Double-Ringed Circles for Current Endurance & Current Hope) */
 .header-right .header-extra {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
     align-items: stretch;
     flex: 1 1 auto;
     min-height: 0;
@@ -1436,24 +1551,23 @@ input[type="file"] {
 .secondary-stats-container {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 7px;
-    padding-top: 0;
+    gap: 6px;
+    padding-top: 2px;
 }
 
 .diamond-box-small.square-box-small {
     width: 100%;
     height: auto;
-    min-height: 106px;
+    min-height: 102px;
     margin: 0;
     transform: none;
-    border-radius: var(--radius-sm);
-    border: 1.5px solid var(--crimson);
-    background: linear-gradient(180deg, #fdfaf1 0%, #f1e5cd 100%);
-    box-shadow:
-        0 2px 6px rgba(36, 27, 19, 0.1),
-        inset 0 0 0 2.5px var(--parchment-base),
-        inset 0 0 0 3.5px rgba(194, 153, 76, 0.72);
-    padding: 8px 6px 7px;
+    border-radius: 0;
+    border: none;
+    border-top: 1.2px solid var(--crimson-rule);
+    border-bottom: 1px solid var(--rule-line-strong);
+    background: transparent;
+    box-shadow: none;
+    padding: 6px 3px 6px;
 }
 
 .square-box-small .diamond-content {
@@ -1481,27 +1595,41 @@ input[type="file"] {
 
 .square-box-small .attr-tn label,
 .square-box-small .attr-val label {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
-    color: var(--ink-secondary);
+    color: var(--ink-stone);
 }
 
+/* Official Warm Stone-Sepia Double-Bordered Squares (Load, Fatigue, Shadow, Scars) */
 .secondary-stats-container #load_val,
 .secondary-stats-container #fatigue_val,
 .secondary-stats-container #shadow_val,
 .secondary-stats-container #shadow_scar_val {
-    width: 38px;
-    height: 30px;
-    font-size: 14px;
+    width: 34px;
+    height: 32px;
+    padding: 0;
+    font-size: 13.5px;
     font-weight: 700;
-    border: 1px solid var(--gold);
-    border-radius: var(--radius-xs);
-    background: #fffdf7;
+    color: var(--ink-primary);
+    border: 1.5px solid var(--ink-stone);
+    border-radius: 1px;
+    background: var(--parchment-center);
+    box-shadow:
+        inset 0 0 0 2px var(--parchment-center),
+        inset 0 0 0 3px rgba(107, 97, 84, 0.72);
 }
 
 .secondary-stats-container #load_val {
-    background: var(--parchment-readonly);
-    border-color: var(--border-medium);
+    background: rgba(236, 228, 208, 0.65);
+    color: var(--ink-secondary);
+}
+
+.secondary-stats-container #load_val:focus,
+.secondary-stats-container #fatigue_val:focus,
+.secondary-stats-container #shadow_val:focus,
+.secondary-stats-container #shadow_scar_val:focus {
+    border-color: var(--crimson);
+    box-shadow: var(--focus-ring);
 }
 
 .square-box-small .attr-derived {
@@ -1511,140 +1639,208 @@ input[type="file"] {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding-top: 5px;
-    border-top: 1px dashed rgba(154, 115, 45, 0.45);
+    gap: 5px;
+    padding-top: 3px;
+    border-top: none;
     font-size: 11px;
     font-weight: 700;
-    color: var(--crimson);
+    color: var(--ink-primary);
     white-space: nowrap;
 }
 
+/* Official Double-Ringed Circle for Current Endurance & Current Hope */
 .current-stat-input-diamond {
-    width: 38px !important;
-    height: 25px !important;
-    padding: 1px 2px !important;
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
     text-align: center;
     font-family: var(--font-num) !important;
-    font-size: 14px !important;
+    font-size: 13.5px !important;
     font-weight: 700;
     color: var(--crimson-dark);
-    border: 1.5px solid var(--crimson) !important;
-    background: #fffdf8 !important;
-    border-radius: var(--radius-xs);
+    border: 1.6px solid var(--ink-stone) !important;
+    background: var(--parchment-center) !important;
+    border-radius: 50% !important;
+    box-shadow:
+        inset 0 0 0 2px var(--parchment-center),
+        inset 0 0 0 3.2px rgba(107, 97, 84, 0.78);
     display: inline-block;
     vertical-align: middle;
 }
 
-/* Status Conditions (疲惫 / 痛苦 / 重伤) */
+.current-stat-input-diamond:focus {
+    border-color: var(--crimson) !important;
+    box-shadow: var(--focus-ring) !important;
+}
+
+/* Official Status Conditions (疲惫 / 痛苦 / 重伤 — Hollow Crimson Squares) */
 .header-right .info-item.status-checks {
     text-align: center;
-    padding: 5px 6px 6px;
-    background: var(--parchment-panel);
-    border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-xs);
+    padding: 0 2px;
+    background: transparent;
+    border: none;
 }
 
 .status-checkbox-group {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
+    gap: 4px;
 }
 
 .status-checkbox-group > div {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding: 3px 4px;
-    border: 1px solid var(--border-hairline);
+    gap: 3px;
+    padding: 3px 2px;
+    border: none;
     border-radius: var(--radius-xs);
-    background: var(--input-bg);
-    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    background: transparent;
+    transition: background-color var(--transition-fast);
 }
 
 .status-checkbox-group > div:has(input:checked) {
     background: var(--crimson-soft);
-    border-color: var(--crimson);
 }
 
 .status-checkbox-group input[type="checkbox"] {
-    accent-color: var(--crimson);
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
     margin: 0;
     cursor: pointer;
+    border: 1.5px solid var(--crimson);
+    border-radius: 1px;
+    background: var(--parchment-center);
+    position: relative;
+    transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.status-checkbox-group input[type="checkbox"]:hover {
+    background: var(--crimson-soft);
+    transform: scale(1.08);
+}
+
+.status-checkbox-group input[type="checkbox"]::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    background: var(--crimson);
+    transform: scale(0);
+    transition: transform 140ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.status-checkbox-group input[type="checkbox"]:checked::after {
+    transform: scale(1);
 }
 
 .status-checkbox-group label {
     margin-bottom: 0;
     cursor: pointer;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     color: var(--ink-primary);
 }
 
-/* Wound Severity */
+/* Official Crimson-Bordered Injury Box (受伤程度) */
 .header-right .wound-severity {
     flex-direction: row;
     align-items: center;
     gap: 6px;
-    padding: 5px 8px;
-    background: var(--parchment-panel);
-    border: 1px solid var(--border-hairline);
-    border-radius: var(--radius-xs);
+    padding: 4px 7px;
+    background: var(--parchment-center);
+    border: 1.4px solid var(--crimson);
+    border-radius: 1px;
 }
 
 .header-right .wound-severity label {
     margin-bottom: 0;
     white-space: nowrap;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
-    color: var(--ink-secondary);
+    color: var(--crimson);
 }
 
 .header-right .wound-severity input {
-    height: 26px;
-    padding: 2px 7px;
+    height: 24px;
+    padding: 1px 4px;
+    border: none;
+    background: transparent;
 }
 
-/* Travel Gear — Lined Manuscript Journal */
+.header-right .wound-severity input:focus {
+    box-shadow: none;
+    background: rgba(158, 30, 36, 0.04);
+}
+
+/* Official Ruled Manuscript Travel Gear (旅行装备) */
 .header-right .travel-gear-item {
     flex-direction: column;
     align-items: stretch;
     flex: 1 1 auto;
     min-height: 0;
-    padding: 6px 8px 8px;
-    background: var(--parchment-panel);
-    border: 1px solid var(--border-hairline);
-    border-top: 2px solid var(--crimson);
-    border-radius: var(--radius-xs);
-}
-
-.header-right .travel-gear-item label {
-    margin-bottom: 6px;
-    font-size: 12.5px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--crimson);
-    border-bottom: 1px solid rgba(194, 153, 76, 0.55);
-    padding-bottom: 3px;
+    padding: 2px 2px 0;
+    background: transparent;
+    border: none;
 }
 
 .header-right .travel-gear-item textarea {
     flex: 1 1 auto;
-    min-height: 148px;
+    min-height: 138px;
     resize: none;
     line-height: 22px;
-    padding: 4px 8px;
-    border: 1px solid var(--border-hairline);
-    background-color: #fdfaf0;
+    padding: 2px 6px;
+    border: none;
+    background-color: transparent;
     background-image: repeating-linear-gradient(
         to bottom,
         transparent 0px,
         transparent 21px,
-        rgba(182, 152, 106, 0.34) 21px,
-        rgba(182, 152, 106, 0.34) 22px
+        var(--rule-line) 21px,
+        var(--rule-line) 22px
     );
     background-attachment: local;
+}
+
+.header-right .travel-gear-item textarea:focus {
+    background-color: rgba(252, 250, 243, 0.55);
+    box-shadow: inset 0 0 0 1px rgba(158, 30, 36, 0.35);
+}
+
+/* ==========================================================================
+   Clean Bottom Crimson Rule & Center Compass Emblem
+   ========================================================================== */
+
+.sheet-footer-ornament {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 4px 2px 0;
+    color: var(--crimson);
+    pointer-events: none;
+}
+
+.footer-rule {
+    flex: 1 1 0;
+    height: 1.4px;
+}
+
+.footer-rule-left {
+    background: linear-gradient(90deg, transparent 0%, rgba(158, 30, 36, 0.4) 18%, var(--crimson) 100%);
+}
+
+.footer-rule-right {
+    background: linear-gradient(270deg, transparent 0%, rgba(158, 30, 36, 0.4) 18%, var(--crimson) 100%);
+}
+
+.footer-compass {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
 }
 
 /* ==========================================================================
@@ -1658,20 +1854,9 @@ input[type="file"] {
     justify-content: center;
     align-items: center;
     gap: 10px;
-    margin-top: 4px;
-    padding-top: 11px;
-    border-top: 1px solid var(--border-hairline);
-    position: relative;
-}
-
-.buttons-section::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    left: 20%;
-    right: 20%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
+    margin-top: 2px;
+    padding-top: 8px;
+    border-top: none;
 }
 
 .buttons-section button {
@@ -1680,14 +1865,14 @@ input[type="file"] {
     justify-content: center;
     gap: 7px;
     min-height: 36px;
-    padding: 7px 16px;
+    padding: 6px 16px;
     font-family: var(--font-body);
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.06em;
     border-radius: var(--radius-xs);
     cursor: pointer;
-    transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), filter var(--transition-fast);
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .btn-icon {
@@ -1698,36 +1883,30 @@ input[type="file"] {
 
 /* Primary CTA: Export PDF / Print */
 .buttons-section .btn-primary {
-    background: linear-gradient(180deg, #ab312c 0%, var(--crimson) 55%, var(--crimson-dark) 100%);
-    color: #fffaf0;
-    border: 1px solid var(--crimson-dark);
-    box-shadow:
-        0 3px 10px rgba(111, 26, 23, 0.32),
-        inset 0 1px 0 rgba(255, 224, 178, 0.35);
+    background: var(--crimson);
+    color: #fffaf2;
+    border: 1.5px solid var(--crimson-dark);
+    box-shadow: 0 2px 8px rgba(120, 19, 24, 0.28);
 }
 
 .buttons-section .btn-primary:hover {
-    filter: brightness(1.07);
+    background: var(--crimson-light);
     transform: translateY(-1px);
-    box-shadow:
-        0 5px 14px rgba(111, 26, 23, 0.4),
-        inset 0 1px 0 rgba(255, 224, 178, 0.45);
+    box-shadow: 0 4px 12px rgba(120, 19, 24, 0.34);
 }
 
 /* Secondary Actions: Save / Load JSON */
 .buttons-section .btn-secondary {
-    background: linear-gradient(180deg, #faf3e2 0%, #eadbc0 100%);
+    background: var(--parchment-center);
     color: var(--ink-primary);
-    border: 1px solid var(--gold);
-    box-shadow:
-        0 2px 5px rgba(36, 27, 19, 0.14),
-        inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    border: 1.4px solid var(--ink-stone);
+    box-shadow: 0 1px 4px rgba(43, 36, 29, 0.1);
 }
 
 .buttons-section .btn-secondary:hover {
-    background: linear-gradient(180deg, #fffaf0 0%, #e4d1ae 100%);
     border-color: var(--crimson);
-    color: var(--crimson-dark);
+    color: var(--crimson);
+    background: #ffffff;
     transform: translateY(-1px);
 }
 
@@ -1736,7 +1915,7 @@ input[type="file"] {
     margin-left: 8px;
     background: transparent;
     color: var(--crimson);
-    border: 1px solid rgba(150, 40, 36, 0.55);
+    border: 1.2px solid var(--crimson-edge);
 }
 
 .buttons-section .btn-danger:hover {
@@ -1754,31 +1933,31 @@ input[type="file"] {
     text-align: center;
     margin: 14px auto 0;
     font-size: 12px;
-    color: rgba(235, 222, 198, 0.72);
+    color: rgba(235, 226, 206, 0.72);
     letter-spacing: 0.04em;
 }
 
 .project-link a {
-    color: var(--gold-bright);
+    color: #e6d7b8;
     text-decoration: none;
-    border-bottom: 1px solid rgba(194, 153, 76, 0.35);
+    border-bottom: 1px solid rgba(230, 215, 184, 0.4);
     padding-bottom: 1px;
     transition: color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .project-link a:hover {
-    color: #e6c67e;
-    border-bottom-color: #e6c67e;
+    color: #fffaf0;
+    border-bottom-color: #fffaf0;
 }
 
 /* ==========================================================================
-   Illuminated Ledger Modals
+   Official Manuscript Modals (Two-Ink Vellum & Rubric Crimson)
    ========================================================================== */
 
 .modal-overlay {
     position: fixed;
     inset: 0;
-    background-color: rgba(18, 13, 9, 0.74);
+    background-color: rgba(20, 16, 12, 0.72);
     backdrop-filter: blur(4px);
     -webkit-backdrop-filter: blur(4px);
     display: flex;
@@ -1794,34 +1973,35 @@ input[type="file"] {
 }
 
 .modal-content {
-    background-color: var(--parchment-base);
-    background-image: radial-gradient(ellipse at 50% 0%, rgba(255, 252, 244, 0.85) 0%, transparent 72%);
+    background-color: #f7f2e5;
+    background-image: radial-gradient(ellipse at 50% 0%, #fcfaf3 0%, #f5eedd 100%);
     padding: 22px 24px;
-    border-radius: var(--radius-sm);
-    border: 2px solid var(--crimson);
+    border-radius: var(--radius-xs);
+    border: 1.8px solid var(--crimson);
     box-shadow:
         var(--shadow-modal),
-        inset 0 0 0 3px var(--parchment-base),
-        inset 0 0 0 4px rgba(194, 153, 76, 0.65);
+        inset 0 0 0 3px #f7f2e5,
+        inset 0 0 0 4px rgba(158, 30, 36, 0.45);
     width: 100%;
     max-width: 480px;
     max-height: 90vh;
     overflow-y: auto;
+    position: relative;
+    z-index: 1001;
     animation: modalLiftIn 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .modal-content h2 {
     margin: 0 0 14px;
-    text-align: center;
-    font-size: 16px;
+    justify-content: center;
+    font-size: 15.5px;
     letter-spacing: 0.14em;
-    padding-bottom: 6px;
 }
 
 .modal-content hr {
     border: none;
     height: 1px;
-    background: linear-gradient(90deg, transparent, var(--border-medium), transparent);
+    background: linear-gradient(90deg, transparent, var(--rule-line-strong), transparent);
     margin: 12px 0;
 }
 
@@ -1843,6 +2023,18 @@ input[type="file"] {
 .modal-form-item textarea {
     padding: 7px 10px;
     font-size: 13.5px;
+    border: 1px solid var(--rule-line-strong);
+    border-bottom: 1.4px solid var(--ink-stone);
+    background: var(--parchment-center);
+    border-radius: var(--radius-xs);
+}
+
+.modal-form-item input[type="text"]:focus,
+.modal-form-item input[type="number"]:focus,
+.modal-form-item select:focus,
+.modal-form-item textarea:focus {
+    border-color: var(--crimson);
+    box-shadow: 0 0 0 2px rgba(158, 30, 36, 0.16);
 }
 
 .modal-buttons {
@@ -1851,7 +2043,7 @@ input[type="file"] {
     gap: 8px;
     margin-top: 18px;
     padding-top: 12px;
-    border-top: 1px solid var(--border-hairline);
+    border-top: 1px solid var(--rule-line);
 }
 
 .modal-buttons button {
@@ -1863,38 +2055,46 @@ input[type="file"] {
     letter-spacing: 0.05em;
     border-radius: var(--radius-xs);
     cursor: pointer;
-    transition: transform var(--transition-fast), filter var(--transition-fast), background-color var(--transition-fast);
+    transition: transform var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .modal-buttons button[type="submit"],
 #portrait_crop_confirm {
-    background: linear-gradient(180deg, var(--crimson-light) 0%, var(--crimson) 100%);
-    color: #fffaf0;
-    border: 1px solid var(--crimson-dark);
+    background: var(--crimson);
+    color: #fffaf2;
+    border: 1.4px solid var(--crimson-dark);
+}
+
+.modal-buttons button[type="submit"]:hover,
+#portrait_crop_confirm:hover {
+    background: var(--crimson-light);
+    transform: translateY(-1px);
 }
 
 .modal-buttons button[type="button"] {
-    background: var(--parchment-deep);
+    background: var(--parchment-center);
     color: var(--ink-primary);
-    border: 1px solid var(--border-medium);
+    border: 1.3px solid var(--ink-stone);
+}
+
+.modal-buttons button[type="button"]:hover {
+    border-color: var(--crimson);
+    color: var(--crimson);
+    transform: translateY(-1px);
 }
 
 #clear_combat_gear_btn,
 #clear_protective_gear_btn {
     background: transparent;
     color: var(--crimson);
-    border: 1px solid rgba(150, 40, 36, 0.55);
+    border: 1.2px solid var(--crimson-edge);
     margin-right: auto;
 }
 
 #clear_combat_gear_btn:hover,
 #clear_protective_gear_btn:hover {
     background: var(--crimson-soft);
-}
-
-.modal-buttons button:hover {
-    filter: brightness(1.06);
-    transform: translateY(-1px);
+    border-color: var(--crimson);
 }
 
 /* Custom Reward Library Modal */
@@ -1913,33 +2113,38 @@ input[type="file"] {
 .custom-reward-list-actions button {
     padding: 6px 12px;
     border-radius: var(--radius-xs);
-    border: 1px solid transparent;
+    border: 1.3px solid transparent;
     cursor: pointer;
     font-family: var(--font-body);
     font-size: 12.5px;
     font-weight: 700;
-    transition: filter var(--transition-fast);
-}
-
-.custom-reward-list-actions button:hover {
-    filter: brightness(1.08);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 #custom_reward_add {
-    background: linear-gradient(180deg, #9d7532 0%, var(--gold) 100%);
-    color: #fffaf0;
-    border-color: #70501b;
+    background: var(--parchment-center);
+    color: var(--ink-primary);
+    border-color: var(--ink-stone);
+}
+
+#custom_reward_add:hover {
+    border-color: var(--crimson);
+    color: var(--crimson);
 }
 
 #custom_reward_delete {
-    background: linear-gradient(180deg, var(--crimson-light) 0%, var(--crimson) 100%);
-    color: #fffaf0;
+    background: var(--crimson);
+    color: #fffaf2;
     border-color: var(--crimson-dark);
+}
+
+#custom_reward_delete:hover {
+    background: var(--crimson-light);
 }
 
 .custom-reward-divider {
     border: none;
-    border-top: 1px solid var(--border-hairline);
+    border-top: 1px solid var(--rule-line);
     margin: 10px 0 8px;
 }
 
@@ -1951,8 +2156,8 @@ input[type="file"] {
 }
 
 .custom-reward-list button {
-    border: 1px solid var(--gold);
-    background-color: var(--parchment-light);
+    border: 1.2px solid var(--ink-stone);
+    background-color: var(--parchment-center);
     color: var(--ink-primary);
     border-radius: var(--radius-xs);
     padding: 4px 10px;
@@ -1965,13 +2170,13 @@ input[type="file"] {
 
 .custom-reward-list button:hover {
     border-color: var(--crimson);
-    background-color: var(--gold-soft);
+    background-color: var(--crimson-soft);
 }
 
 .custom-reward-list button.active {
     background-color: var(--crimson);
     border-color: var(--crimson-dark);
-    color: #fffaf0;
+    color: #fffaf2;
 }
 
 .custom-reward-list-empty {
@@ -1981,7 +2186,7 @@ input[type="file"] {
     padding: 4px 0;
 }
 
-/* Portrait Crop Modal (strictly keeps 220×220 square for portrait.js math) */
+/* Portrait Crop Modal (strictly preserves 220×220 square for portrait.js math) */
 .portrait-crop-modal {
     max-width: 520px;
 }
@@ -1995,9 +2200,9 @@ input[type="file"] {
 .portrait-crop-frame {
     width: 220px;
     height: 220px;
-    border: 2px dashed var(--crimson);
-    box-shadow: 0 0 0 4px var(--parchment-deep), inset 0 0 14px rgba(36, 27, 19, 0.14);
-    background: #fffdf8;
+    border: 1.8px dashed var(--crimson);
+    box-shadow: 0 0 0 4px var(--parchment-deep), inset 0 0 12px rgba(43, 36, 29, 0.12);
+    background: var(--parchment-center);
     position: relative;
     overflow: hidden;
     cursor: grab;
@@ -2071,7 +2276,7 @@ input[type="file"] {
     .character-sheet {
         width: 100%;
         min-height: auto;
-        padding: 14px 12px;
+        padding: 12px 14px 14px;
     }
 
     .grid-container {
@@ -2080,13 +2285,9 @@ input[type="file"] {
 
     .main-right {
         border-left: none;
-        border-top: 1px solid var(--border-hairline);
+        border-top: 1px solid var(--crimson-rule);
         padding-left: 0;
         padding-top: 14px;
-    }
-
-    .main-right::before {
-        display: none;
     }
 
     .header-right .travel-gear-item textarea {
@@ -2104,6 +2305,8 @@ input[type="file"] {
     .header-info #personal_traits_section {
         grid-column: 1;
         grid-row: auto;
+        border-right: none;
+        padding: 4px 2px;
     }
 
     .header-info .attributes-section > div {
@@ -2112,6 +2315,13 @@ input[type="file"] {
 
     .main-left {
         grid-template-columns: 1fr;
+    }
+
+    .skills-column,
+    .combat-proficiencies,
+    .feature-box {
+        border-right: none;
+        padding: 4px 2px;
     }
 
     .attributes-section {
@@ -2136,7 +2346,7 @@ input[type="file"] {
     }
 
     .masthead-zh {
-        font-size: 13px;
+        font-size: 12.5px;
     }
 
     .buttons-section .btn-danger {
@@ -2151,10 +2361,6 @@ input[type="file"] {
 
     .header-info .info-row {
         grid-template-columns: 1fr;
-    }
-
-    .sheet-masthead {
-        margin: 0 14px 8px;
     }
 
     .masthead-rule {
@@ -2178,7 +2384,7 @@ input[type="file"] {
         height: 210mm;
         padding: 0;
         margin: 0;
-        background: #f5eedb !important;
+        background: var(--parchment-base) !important;
         overflow: hidden;
     }
 
@@ -2193,12 +2399,10 @@ input[type="file"] {
         min-height: 210mm;
         max-height: 210mm;
         margin: 0;
-        padding: 10px 15px 9px;
+        padding: 9px 18px 8px;
         border-radius: 0;
         overflow: hidden;
-        box-shadow:
-            inset 0 0 0 4px var(--parchment-base),
-            inset 0 0 0 5px rgba(194, 153, 76, 0.72) !important;
+        box-shadow: inset 0 0 36px rgba(164, 146, 114, 0.2) !important;
     }
 
     .character-sheet::before {
@@ -2206,24 +2410,34 @@ input[type="file"] {
     }
 
     .sheet-masthead {
-        margin-bottom: 5px;
-        padding-bottom: 3px;
+        margin: 0 0 6px;
+        padding-bottom: 4px;
+    }
+
+    .sheet-footer-ornament {
+        margin: 2px 0 0;
     }
 
     .main-left {
-        gap: 6px 10px;
+        gap: 6px 11px;
     }
 
     .diamond-box:not(.diamond-box-small) {
-        margin: 19px auto 17px;
+        margin: 18px auto 16px;
+    }
+
+    .portrait-frame {
+        width: 130px;
+        height: 130px;
+        padding: 19px;
     }
 
     .header-right {
-        gap: 6px;
+        gap: 5px;
     }
 
     .header-right .travel-gear-item textarea {
-        min-height: 120px;
+        min-height: 112px;
     }
 
     .buttons-section,
@@ -2237,6 +2451,6 @@ input[type="file"] {
     }
 
     .portrait-box:not(.has-portrait) .portrait-placeholder {
-        opacity: 0.35;
+        opacity: 0.3;
     }
 }
