@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <!-- Primary forged gold metallic gradient -->
+    <linearGradient id="ring-gold" x1="12%" y1="10%" x2="88%" y2="90%">
+      <stop offset="0%" stop-color="#fff4b8"/>
+      <stop offset="22%" stop-color="#f5c64c"/>
+      <stop offset="52%" stop-color="#cc8b1a"/>
+      <stop offset="78%" stop-color="#8f530a"/>
+      <stop offset="100%" stop-color="#eab438"/>
+    </linearGradient>
+
+    <!-- Soft radial sheen across the rounded gold band -->
+    <radialGradient id="ring-sheen" cx="32%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#fffbe0" stop-opacity="0.72"/>
+      <stop offset="40%" stop-color="#f7c84e" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#5a2e04" stop-opacity="0.38"/>
+    </radialGradient>
+
+    <!-- Inner cavity bevel gradient (reversed lighting for 3D depth) -->
+    <linearGradient id="inner-bevel" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#5c2f05"/>
+      <stop offset="45%" stop-color="#9e5e10"/>
+      <stop offset="82%" stop-color="#f3c146"/>
+      <stop offset="100%" stop-color="#fff1a6"/>
+    </linearGradient>
+
+    <!-- Subtle fiery glow for the engraved inscription -->
+    <filter id="fire-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="0.9" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Main gold ring body (outer r=27, inner r=15.5) -->
+  <path
+    fill="url(#ring-gold)"
+    fill-rule="evenodd"
+    d="M32 5 A27 27 0 1 0 32 59 A27 27 0 1 0 32 5 Z M32 16.5 A15.5 15.5 0 1 1 32 47.5 A15.5 15.5 0 1 1 32 16.5 Z"
+  />
+
+  <!-- 3D rounded surface sheen -->
+  <path
+    fill="url(#ring-sheen)"
+    fill-rule="evenodd"
+    d="M32 5 A27 27 0 1 0 32 59 A27 27 0 1 0 32 5 Z M32 16.5 A15.5 15.5 0 1 1 32 47.5 A15.5 15.5 0 1 1 32 16.5 Z"
+  />
+
+  <!-- Inner rim 3D bevel ring -->
+  <circle cx="32" cy="32" r="16.4" fill="none" stroke="url(#inner-bevel)" stroke-width="2.2"/>
+
+  <!-- Outer crown specular arc (top-left) -->
+  <path
+    d="M12.5 23.5 A21.5 21.5 0 0 1 37 10.8"
+    fill="none"
+    stroke="#fff9d9"
+    stroke-width="2.1"
+    stroke-linecap="round"
+    opacity="0.82"
+  />
+
+  <!-- Outer rim crisp dark bronze border for contrast on both light & dark tabs -->
+  <circle cx="32" cy="32" r="27" fill="none" stroke="#4a2604" stroke-width="2"/>
+  <circle cx="32" cy="32" r="15.4" fill="none" stroke="#4a2604" stroke-width="1.4" opacity="0.85"/>
+
+  <!-- Stylized fiery Tengwar-inspired inscription along the band -->
+  <g filter="url(#fire-glow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Glow under-stroke (rubric crimson-orange) -->
+    <g stroke="#c42812" stroke-width="2.4" opacity="0.85">
+      <!-- Top-right calligraphic strokes -->
+      <path d="M36 10.6 C39 10.8 41.2 12.6 42.6 14.2 M39.4 10.2 L38.2 13.8"/>
+      <path d="M46.2 16.5 C48.8 18.6 50.6 21.6 51.6 24.8 M48.8 19.2 L46.2 21.4"/>
+      <path d="M52.8 29.2 C53.1 32.8 52.5 36.2 51.2 39.2 M52.6 33.4 L49.6 34.4"/>
+      <!-- Bottom-left calligraphic strokes -->
+      <path d="M46.8 46.5 C44.2 49.1 40.8 51.2 37.2 52.2 M43.4 49.4 L41.8 46.8"/>
+      <path d="M31.8 53.2 C28.1 53.2 24.6 52.3 21.6 50.8 M27.4 53.2 L28.2 50.1"/>
+      <path d="M16.8 46.8 C14.2 44.1 12.2 40.8 11.2 37.1 M13.8 43.1 L16.5 41.4"/>
+      <path d="M10.8 31.6 C11.1 28.4 12.1 25.4 13.5 22.8"/>
+    </g>
+    <!-- Bright fiery core -->
+    <g stroke="#ff9a2e" stroke-width="1.05" opacity="0.95">
+      <path d="M36 10.6 C39 10.8 41.2 12.6 42.6 14.2 M39.4 10.2 L38.2 13.8"/>
+      <path d="M46.2 16.5 C48.8 18.6 50.6 21.6 51.6 24.8 M48.8 19.2 L46.2 21.4"/>
+      <path d="M52.8 29.2 C53.1 32.8 52.5 36.2 51.2 39.2 M52.6 33.4 L49.6 34.4"/>
+      <path d="M46.8 46.5 C44.2 49.1 40.8 51.2 37.2 52.2 M43.4 49.4 L41.8 46.8"/>
+      <path d="M31.8 53.2 C28.1 53.2 24.6 52.3 21.6 50.8 M27.4 53.2 L28.2 50.1"/>
+      <path d="M16.8 46.8 C14.2 44.1 12.2 40.8 11.2 37.1 M13.8 43.1 L16.5 41.4"/>
+      <path d="M10.8 31.6 C11.1 28.4 12.1 25.4 13.5 22.8"/>
+    </g>
+  </g>
+
+  <!-- Subtle 4-point specular glint on the upper-left shoulder -->
+  <path
+    d="M17.5 11.2 L18.5 14.2 L21.5 15.2 L18.5 16.2 L17.5 19.2 L16.5 16.2 L13.5 15.2 L16.5 14.2 Z"
+    fill="#fffdf0"
+    opacity="0.95"
+  />
+</svg>
