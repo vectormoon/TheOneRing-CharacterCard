@@ -646,15 +646,16 @@ input[type="file"] {
 
 /* ==========================================================================
    Official Crimson Double-Border Attribute Diamonds (体魄 · 心志 · 才智)
+   Bold outer border + crisp thin inner hairline hierarchy
    ========================================================================== */
 
 .diamond-box {
     position: relative;
-    border: 1.9px solid var(--crimson);
+    border: 2.6px solid var(--crimson);
     background: var(--parchment-center);
     box-shadow:
-        inset 0 0 0 3px var(--parchment-center),
-        inset 0 0 0 4.2px var(--crimson);
+        inset 0 0 0 3.2px var(--parchment-center),
+        inset 0 0 0 4.3px rgba(158, 30, 36, 0.88);
 }
 
 .diamond-box:not(.diamond-box-small) {
@@ -673,18 +674,18 @@ input[type="file"] {
     width: 7px;
     height: 7px;
     background: var(--parchment-center);
-    border: 1.5px solid var(--crimson);
+    border: 1.6px solid var(--crimson);
     pointer-events: none;
 }
 
 .diamond-box:not(.diamond-box-small)::before {
-    top: -4.5px;
-    left: -4.5px;
+    top: -4.8px;
+    left: -4.8px;
 }
 
 .diamond-box:not(.diamond-box-small)::after {
-    bottom: -4.5px;
-    right: -4.5px;
+    bottom: -4.8px;
+    right: -4.8px;
 }
 
 .diamond-box:not(.diamond-box-small) .diamond-content {
@@ -751,9 +752,9 @@ input[type="file"] {
     font-weight: 700;
     color: var(--ink-primary);
     background: var(--parchment-center);
-    border: 1.4px solid var(--crimson);
+    border: 1.5px solid var(--crimson);
     border-radius: 1px;
-    box-shadow: inset 0 0 0 1.5px var(--parchment-center), inset 0 0 0 2.2px rgba(158, 30, 36, 0.25);
+    box-shadow: inset 0 0 0 1.5px var(--parchment-center), inset 0 0 0 2.2px rgba(158, 30, 36, 0.28);
 }
 
 .diamond-box:not(.diamond-box-small) .attr-tn input {
@@ -823,8 +824,15 @@ input[type="file"] {
     margin-bottom: 3px;
     font-size: 12px;
     font-weight: 700;
+    line-height: 1.15;
     color: var(--crimson);
     letter-spacing: 0.08em;
+}
+
+.skills-col-header > span {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1.15;
 }
 
 .skills-col-header::before,
@@ -838,12 +846,13 @@ input[type="file"] {
 }
 
 .skills-col-en {
-    font-family: var(--font-display);
-    font-size: 9.5px;
-    letter-spacing: 0.12em;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
     color: var(--crimson);
     opacity: 0.82;
     font-weight: 600;
+    transform: translateY(0.5px);
 }
 
 .skill-item {
