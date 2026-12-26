@@ -2271,6 +2271,80 @@ input[type="file"] {
     cursor: pointer;
 }
 
+.storage-notice {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 4px 0 2px;
+    padding: 8px 12px;
+    border: 1.2px solid var(--crimson);
+    border-radius: var(--radius-xs);
+    background-color: var(--crimson-soft);
+    color: var(--ink-primary);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.storage-notice.hidden {
+    display: none;
+}
+
+.storage-notice-text {
+    flex: 1 1 auto;
+    font-weight: 600;
+}
+
+.storage-notice-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.storage-notice-btn {
+    border: 1px solid var(--crimson);
+    background-color: var(--parchment-center);
+    color: var(--crimson-dark);
+    border-radius: var(--radius-xs);
+    padding: 3px 9px;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.storage-notice-btn:hover {
+    background-color: var(--crimson);
+    color: #fffaf2;
+}
+
+.storage-notice-btn-primary {
+    background-color: var(--crimson);
+    color: #fffaf2;
+}
+
+.storage-notice-btn-primary:hover {
+    background-color: var(--crimson-dark);
+}
+
+.storage-notice-btn-dismiss {
+    border-color: transparent;
+    background: transparent;
+    color: var(--ink-secondary);
+    padding: 2px 6px;
+    font-size: 15px;
+    line-height: 1;
+}
+
+.storage-notice-btn-dismiss:hover {
+    background-color: rgba(139, 38, 29, 0.12);
+    color: var(--crimson-dark);
+}
+
 /* ==========================================================================
    Animations & Reduced Motion
    ========================================================================== */
@@ -2519,6 +2593,7 @@ input[type="file"] {
     }
 
     .buttons-section,
+    .storage-notice,
     .project-link,
     .gear-controls,
     .creation-points-row,

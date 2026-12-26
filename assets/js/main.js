@@ -7,6 +7,11 @@ document.addEventListener('DOMContentLoaded', function() {
         creationBaseRanks: {},
         baseTN: 20,
         isRestoring: false,
+        isDirty: false,
+        storageVersion: 0,
+        storageUpdatedAt: 0,
+        storageConflict: false,
+        tabId: `tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         autoSaveKey: 'tor_character_autosave',
         autoSaveTimer: null,
         portraitCropState: {
@@ -162,87 +167,131 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     document.getElementById('reset-btn').addEventListener('click', () => {
         if (confirm('确定要重置所有数据吗？此操作不可撤销。')) {
-            const modeNormal = document.getElementById('mode_normal');
-            if (modeNormal) modeNormal.checked = true;
-            app.state.baseTN = 20;
+            app.storage.cancelPendingAutoSave();
+            app.state.isRestoring = true;
+            try {
+                const modeNormal = document.getElementById('mode_normal');
+                if (modeNormal) modeNormal.checked = true;
+                app.state.baseTN = 20;
 
-            const defaultZeroIds = [
-                'body_val',
-                'heart_val',
-                'wits_val',
-                'fatigue_val',
-                'shadow_scar_val',
-                'valour',
-                'wisdom',
-                'adventure_points',
-                'skill_points',
-                'fellowship_points',
-                'shadow_val'
-            ];
+                const defaultZeroIds = [
+                    'body_val',
+                    'heart_val',
+                    'wits_val',
+                    'fatigue_val',
+                    'shadow_scar_val',
+                    'valour',
+                    'wisdom',
+                    'adventure_points',
+                    'skill_points',
+                    'fellowship_points',
+                    'shadow_val'
+                ];
 
-            document.querySelectorAll('.character-sheet input, .character-sheet textarea, .character-sheet select').forEach(el => {
-                if (el.closest('.modal-content') || el.closest('#rewards_container')) return;
+                document.querySelectorAll('.character-sheet input, .character-sheet textarea, .character-sheet select').forEach(el => {
+                    if (el.closest('.modal-content') || el.closest('#rewards_container')) return;
 
-                if (el.type === 'checkbox' || el.type === 'radio') {
-                    if (el.name !== 'game_mode') el.checked = false;
-                } else if (el.tagName === 'SELECT') {
-                    el.selectedIndex = 0;
-                } else if (!['button', 'submit', 'reset', 'file'].includes(el.type)) {
-                    if (defaultZeroIds.includes(el.id)) {
-                        el.value = '0';
-                    } else {
-                        el.value = '';
+                    if (el.type === 'checkbox' || el.type === 'radio') {
+                        if (el.name !== 'game_mode') el.checked = false;
+                    } else if (el.tagName === 'SELECT') {
+                        el.selectedIndex = 0;
+                    } else if (!['button', 'submit', 'reset', 'file'].includes(el.type)) {
+                        if (defaultZeroIds.includes(el.id)) {
+                            el.value = '0';
+                        } else {
+                            el.value = '';
+                        }
                     }
+                });
+
+                app.elements.rewardsContainer.innerHTML = '';
+                const virtuesContainer = document.getElementById('virtues_container');
+                if (virtuesContainer) virtuesContainer.innerHTML = '';
+                app.state.customRewards = [];
+                app.state.customRewardNextId = 1;
+                if (app.rewards && app.rewards.syncFeatureCounts) {
+                    app.rewards.syncFeatureCounts();
                 }
-            });
 
-            app.elements.rewardsContainer.innerHTML = '';
-            app.state.customRewards = [];
-            app.state.customRewardNextId = 1;
+                if (defaultPortraitSrc) {
+                    app.elements.portraitPreview.src = defaultPortraitSrc;
+                }
+                app.elements.portraitUploadInput.value = '';
+                updatePortraitPlaceholder();
 
-            if (defaultPortraitSrc) {
-                app.elements.portraitPreview.src = defaultPortraitSrc;
+                document.getElementById('combat_gear_body').innerHTML = '';
+                document.querySelectorAll('#protective_gear_body tr').forEach(row => {
+                    row.querySelectorAll('input[data-key]').forEach(input => { input.value = ''; });
+                    row.dataset.notes = '';
+                    delete row.dataset.parryBonus;
+                });
+
+                app.king.removeKingOfMenBonus(true);
+
+                app.core.applyCultureSelection('', { clearTraits: true, clearCurrent: true, applyLivingStandard: true });
+                app.elements.callingSelect.dispatchEvent(new Event('change'));
+
+                if (app.core && app.core.syncValidAttributes) {
+                    app.core.syncValidAttributes();
+                }
+                app.core.updateAttributes();
+                app.king.updateKingOfMenUI();
+                app.gear.updateTotalLoad();
+                if (app.creation && app.creation.snapshotBaseRanksFromCulture) {
+                    app.creation.snapshotBaseRanksFromCulture('');
+                }
+                if (app.creation && app.creation.reset) {
+                    app.creation.reset();
+                }
+            } finally {
+                app.state.isRestoring = false;
             }
-            app.elements.portraitUploadInput.value = '';
-            updatePortraitPlaceholder();
-
-            document.getElementById('combat_gear_body').innerHTML = '';
-            document.querySelectorAll('#protective_gear_body tr').forEach(row => {
-                row.querySelectorAll('input[data-key]').forEach(input => { input.value = ''; });
-                row.dataset.notes = '';
-                delete row.dataset.parryBonus;
-            });
-
-            app.king.removeKingOfMenBonus(true);
-
-            app.elements.heroicCultureSelect.dispatchEvent(new Event('change'));
-            app.elements.callingSelect.dispatchEvent(new Event('change'));
-
-            app.core.updateAttributes();
-            app.king.updateKingOfMenUI();
-            app.gear.updateTotalLoad();
-            if (app.creation && app.creation.reset) {
-                app.creation.reset();
+            if (app.core && app.core.updateProficiencyOrHints) {
+                app.core.updateProficiencyOrHints();
             }
-            localStorage.removeItem(app.state.autoSaveKey);
+            app.storage.clearAutoSave();
             alert('人物卡已重置。');
         }
     });
+
+    const storageBanner = document.getElementById('storage_status_banner');
+    if (storageBanner) {
+        storageBanner.addEventListener('click', (event) => {
+            const actionBtn = event.target.closest('button[data-action]');
+            if (!actionBtn) return;
+            const action = actionBtn.dataset.action;
+            if (action === 'export') {
+                app.storage.exportCharacter();
+            } else if (action === 'overwrite') {
+                app.storage.saveToLocalStorage({ force: true });
+            } else if (action === 'reload') {
+                app.storage.loadFromLocalStorage();
+                updatePortraitPlaceholder();
+            } else if (action === 'dismiss') {
+                app.storage.hideStorageNotice();
+            }
+        });
+    }
 
     app.core.updateAttributes();
     app.storage.loadFromLocalStorage();
     updatePortraitPlaceholder();
 
-    document.querySelector('.character-sheet').addEventListener('input', () => {
-        clearTimeout(app.state.autoSaveTimer);
-        app.state.autoSaveTimer = setTimeout(app.storage.saveToLocalStorage, 200);
+    const sheetEl = document.querySelector('.character-sheet');
+    const handleSheetEdit = (event) => {
+        if (app.state.isRestoring) return;
+        if (event.target && event.target.type === 'file') return;
+        app.storage.scheduleAutoSave(200);
+    };
+    sheetEl.addEventListener('input', handleSheetEdit);
+    sheetEl.addEventListener('change', handleSheetEdit);
+    window.addEventListener('beforeunload', () => {
+        app.storage.flushAutoSave();
     });
-    document.querySelector('.character-sheet').addEventListener('change', () => {
-        clearTimeout(app.state.autoSaveTimer);
-        app.state.autoSaveTimer = setTimeout(app.storage.saveToLocalStorage, 200);
-    });
-    window.addEventListener('beforeunload', app.storage.saveToLocalStorage);
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') app.storage.saveToLocalStorage();
+        if (document.visibilityState === 'hidden') {
+            app.storage.flushAutoSave();
+        }
     });
+    window.addEventListener('storage', app.storage.handleExternalStorageChange);
 });

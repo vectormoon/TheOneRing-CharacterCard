@@ -340,6 +340,16 @@
             <div class="footer-rule footer-rule-right"></div>
         </div>
 
+        <div id="storage_status_banner" class="storage-notice hidden" role="alert" aria-live="polite">
+            <span class="storage-notice-text"></span>
+            <div class="storage-notice-actions">
+                <button type="button" class="storage-notice-btn" data-action="reload" hidden>加载最新</button>
+                <button type="button" class="storage-notice-btn" data-action="overwrite" hidden>覆盖暂存</button>
+                <button type="button" class="storage-notice-btn storage-notice-btn-primary" data-action="export">导出 JSON</button>
+                <button type="button" class="storage-notice-btn storage-notice-btn-dismiss" data-action="dismiss" aria-label="关闭提示">×</button>
+            </div>
+        </div>
+
         <div class="buttons-section">
             <button type="button" id="save-btn" class="btn-secondary">
                 <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0l-3.5-3.5M10 12l3.5-3.5M4 14.5v1.5a1 1 0 001 1h10a1 1 0 001-1v-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>

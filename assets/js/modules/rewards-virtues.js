@@ -7,11 +7,48 @@
     const customRewardEditKey = '__edit_custom_reward__';
     const customRewardOptionPrefix = '__custom_reward__::';
     const MAX_FEATURE_SLOTS = 10;
+    let lastValidValour = 0;
+    let lastValidWisdom = 0;
+
+    function parseFeatureCount(rawValue) {
+        if (rawValue === null || rawValue === undefined) return null;
+        const text = String(rawValue).trim();
+        if (text === '') return null;
+        const parsed = Number(text);
+        if (!Number.isFinite(parsed)) return null;
+        return Math.max(0, Math.min(MAX_FEATURE_SLOTS, Math.trunc(parsed)));
+    }
 
     function clampFeatureCount(rawValue) {
-        const parsed = parseInt(rawValue, 10);
-        if (Number.isNaN(parsed)) return 0;
-        return Math.max(0, Math.min(MAX_FEATURE_SLOTS, parsed));
+        const parsed = parseFeatureCount(rawValue);
+        return parsed === null ? 0 : parsed;
+    }
+
+    function getEffectiveValour() {
+        const parsed = app.elements && app.elements.valourInput
+            ? parseFeatureCount(app.elements.valourInput.value)
+            : null;
+        return parsed === null ? lastValidValour : parsed;
+    }
+
+    function getEffectiveWisdom() {
+        const parsed = app.elements && app.elements.wisdomInput
+            ? parseFeatureCount(app.elements.wisdomInput.value)
+            : null;
+        return parsed === null ? lastValidWisdom : parsed;
+    }
+
+    function syncFeatureCounts() {
+        if (app.elements && app.elements.valourInput) {
+            const valour = clampFeatureCount(app.elements.valourInput.value);
+            lastValidValour = valour;
+            app.elements.valourInput.value = String(valour);
+        }
+        if (app.elements && app.elements.wisdomInput) {
+            const wisdom = clampFeatureCount(app.elements.wisdomInput.value);
+            lastValidWisdom = wisdom;
+            app.elements.wisdomInput.value = String(wisdom);
+        }
     }
 
     function updateRewardOptions() {
@@ -48,7 +85,7 @@
 
     function getVirtueModifiers() {
         const modifiers = { endurance: 0, hope: 0, parry: 0 };
-        const wisdomValue = parseInt(app.elements.wisdomInput.value, 10) || 0;
+        const wisdomValue = getEffectiveWisdom();
         const bonusData = typeof virtueBonusData === 'undefined' ? null : virtueBonusData;
         document.querySelectorAll('.virtue-select').forEach(select => {
             const virtueKey = select.value;
@@ -126,6 +163,7 @@
 
     function generateRewardSelectors(count) {
         const safeCount = clampFeatureCount(count);
+        lastValidValour = safeCount;
         const { rewardsContainer } = app.elements;
         rewardsContainer.innerHTML = '';
         for (let i = 1; i <= safeCount; i++) {
@@ -522,6 +560,7 @@
 
     function generateVirtueSelectors(count, culture) {
         const safeCount = clampFeatureCount(count);
+        lastValidWisdom = safeCount;
         const virtuesContainer = document.getElementById('virtues_container');
         virtuesContainer.innerHTML = '';
 
@@ -627,8 +666,7 @@
             });
         }
 
-        valourInput.addEventListener('input', () => {
-            const count = clampFeatureCount(valourInput.value);
+        function applyValourCount(count) {
             const currentRewardValues = [];
             const currentCustomRewards = getCustomRewards();
             const currentCustomRewardSelections = getCustomRewardSelections();
@@ -650,15 +688,23 @@
             });
 
             updateRewardOptions();
-        });
-        valourInput.addEventListener('change', () => {
-            if (valourInput.value.trim() !== '') {
-                valourInput.value = String(clampFeatureCount(valourInput.value));
-            }
-        });
+        }
 
-        wisdomInput.addEventListener('input', () => {
-            const count = clampFeatureCount(wisdomInput.value);
+        function commitValourInput() {
+            const parsed = parseFeatureCount(valourInput.value);
+            if (parsed === null) {
+                valourInput.value = String(lastValidValour);
+                return;
+            }
+            valourInput.value = String(parsed);
+            if (rewardsContainer.querySelectorAll('.reward-select').length !== parsed) {
+                applyValourCount(parsed);
+            } else {
+                lastValidValour = parsed;
+            }
+        }
+
+        function applyWisdomCount(count) {
             const currentCulture = heroicCultureSelect.value;
             const currentVirtueValues = [];
             document.querySelectorAll('.virtue-select').forEach(select => {
@@ -679,12 +725,46 @@
             if (app.core && app.core.updateAttributes) {
                 app.core.updateAttributes();
             }
-        });
-        wisdomInput.addEventListener('change', () => {
-            if (wisdomInput.value.trim() !== '') {
-                wisdomInput.value = String(clampFeatureCount(wisdomInput.value));
+        }
+
+        function commitWisdomInput() {
+            const parsed = parseFeatureCount(wisdomInput.value);
+            if (parsed === null) {
+                wisdomInput.value = String(lastValidWisdom);
+                if (app.core && app.core.updateAttributes) {
+                    app.core.updateAttributes();
+                }
+                return;
             }
+            wisdomInput.value = String(parsed);
+            if (document.querySelectorAll('.virtue-select').length !== parsed) {
+                applyWisdomCount(parsed);
+            } else {
+                lastValidWisdom = parsed;
+                if (app.core && app.core.updateAttributes) {
+                    app.core.updateAttributes();
+                }
+            }
+        }
+
+        lastValidValour = clampFeatureCount(valourInput.value);
+        lastValidWisdom = clampFeatureCount(wisdomInput.value);
+
+        valourInput.addEventListener('input', () => {
+            const parsed = parseFeatureCount(valourInput.value);
+            if (parsed === null) return;
+            applyValourCount(parsed);
         });
+        valourInput.addEventListener('change', commitValourInput);
+        valourInput.addEventListener('blur', commitValourInput);
+
+        wisdomInput.addEventListener('input', () => {
+            const parsed = parseFeatureCount(wisdomInput.value);
+            if (parsed === null) return;
+            applyWisdomCount(parsed);
+        });
+        wisdomInput.addEventListener('change', commitWisdomInput);
+        wisdomInput.addEventListener('blur', commitWisdomInput);
 
         rewardsContainer.addEventListener('focusin', (e) => {
             if (e.target.matches('.reward-select')) {
@@ -752,6 +832,11 @@
     }
 
     app.rewards = {
+        parseFeatureCount,
+        clampFeatureCount,
+        getEffectiveValour,
+        getEffectiveWisdom,
+        syncFeatureCounts,
         updateRewardOptions,
         updateVirtueOptions,
         getVirtueModifiers,

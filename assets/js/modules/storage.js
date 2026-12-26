@@ -1,5 +1,301 @@
 (function() {
     const app = window.TorCharacterApp = window.TorCharacterApp || {};
+    const KNOWN_SPECIAL_KEYS = new Set([
+        'gameMode',
+        'rewards',
+        'virtues',
+        'customRewards',
+        'customRewardsLibrary',
+        'customRewardSelections',
+        'combatGear',
+        'protectiveGear',
+        'portraitSrc',
+        'creationBaseRanks'
+    ]);
+
+    function isPlainObject(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
+    }
+
+    function isPrimitiveScalar(value) {
+        return value === null
+            || value === undefined
+            || typeof value === 'string'
+            || typeof value === 'number'
+            || typeof value === 'boolean';
+    }
+
+    function isStringOrNumberOrEmpty(value) {
+        return value === null
+            || value === undefined
+            || typeof value === 'string'
+            || (typeof value === 'number' && Number.isFinite(value));
+    }
+
+    function isNumericLike(value) {
+        if (typeof value === 'number') return Number.isFinite(value);
+        if (typeof value === 'string' && value.trim() !== '') {
+            return Number.isFinite(Number(value.trim()));
+        }
+        return false;
+    }
+
+    function isQuotaError(err) {
+        if (!err) return false;
+        return err.name === 'QuotaExceededError'
+            || err.name === 'NS_ERROR_DOM_QUOTA_REACHED'
+            || err.code === 22
+            || err.code === 1014;
+    }
+
+    function collectKnownSheetKeys() {
+        const scalarKeys = new Set();
+        const skillKeys = new Set();
+        document.querySelectorAll('input, textarea, select').forEach(element => {
+            if (element.type === 'file') return;
+            if (element.closest('.gear-table') || element.closest('.modal-content') || element.closest('#rewards_container') || element.closest('.skill-ranks')) {
+                return;
+            }
+            const key = element.id || element.name;
+            if (key) scalarKeys.add(key);
+        });
+        document.querySelectorAll('.skill-ranks').forEach(container => {
+            if (container.id) skillKeys.add(container.id);
+        });
+        return { scalarKeys, skillKeys };
+    }
+
+    function validateCharacterData(charData) {
+        if (!isPlainObject(charData)) {
+            return { valid: false, reason: '顶层数据必须是 JSON 对象，不能是数组或基础类型。' };
+        }
+        const keys = Object.keys(charData);
+        if (keys.length === 0) {
+            return { valid: false, reason: '文件为空对象，不包含角色数据。' };
+        }
+
+        const { scalarKeys, skillKeys } = collectKnownSheetKeys();
+        const hasRecognizedKey = keys.some(
+            key => scalarKeys.has(key) || skillKeys.has(key) || KNOWN_SPECIAL_KEYS.has(key)
+        );
+        if (!hasRecognizedKey) {
+            return { valid: false, reason: '文件中未找到可识别的角色卡字段。' };
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'gameMode') && charData.gameMode != null && charData.gameMode !== '') {
+            const modeStr = String(charData.gameMode);
+            if (modeStr !== '20' && modeStr !== '18') {
+                return { valid: false, reason: '游戏模式字段（gameMode）无效。' };
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'portraitSrc') && charData.portraitSrc != null) {
+            if (typeof charData.portraitSrc !== 'string') {
+                return { valid: false, reason: '头像字段（portraitSrc）必须是字符串。' };
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'rewards') && charData.rewards != null) {
+            if (!Array.isArray(charData.rewards) || charData.rewards.some(item => item != null && typeof item !== 'string')) {
+                return { valid: false, reason: '勋绩列表（rewards）格式不正确。' };
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'virtues') && charData.virtues != null) {
+            if (!Array.isArray(charData.virtues) || charData.virtues.some(item => item != null && typeof item !== 'string')) {
+                return { valid: false, reason: '美德列表（virtues）格式不正确。' };
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'customRewards') && charData.customRewards != null) {
+            if (!Array.isArray(charData.customRewards)) {
+                return { valid: false, reason: '自定义勋绩（customRewards）必须是数组。' };
+            }
+            for (const item of charData.customRewards) {
+                if (item == null) continue;
+                if (!isPlainObject(item)) {
+                    return { valid: false, reason: '自定义勋绩项（customRewards）格式不正确。' };
+                }
+                if ((item.name != null && typeof item.name !== 'string') || (item.description != null && typeof item.description !== 'string')) {
+                    return { valid: false, reason: '自定义勋绩的名称与效果必须为文本。' };
+                }
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'customRewardsLibrary') && charData.customRewardsLibrary != null) {
+            if (!Array.isArray(charData.customRewardsLibrary)) {
+                return { valid: false, reason: '自定义勋绩库（customRewardsLibrary）必须是数组。' };
+            }
+            for (const item of charData.customRewardsLibrary) {
+                if (!isPlainObject(item)) {
+                    return { valid: false, reason: '自定义勋绩库条目格式不正确。' };
+                }
+                if (!isNumericLike(item.id)) {
+                    return { valid: false, reason: '自定义勋绩库条目缺少有效编号（id）。' };
+                }
+                if ((item.name != null && typeof item.name !== 'string') || (item.description != null && typeof item.description !== 'string')) {
+                    return { valid: false, reason: '自定义勋绩库条目的名称与效果必须为文本。' };
+                }
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'customRewardSelections') && charData.customRewardSelections != null) {
+            if (!Array.isArray(charData.customRewardSelections)) {
+                return { valid: false, reason: '自定义勋绩选择记录（customRewardSelections）必须是数组。' };
+            }
+            for (const item of charData.customRewardSelections) {
+                if (item != null && !isNumericLike(item)) {
+                    return { valid: false, reason: '自定义勋绩选择记录包含无效编号。' };
+                }
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'combatGear') && charData.combatGear != null) {
+            if (!Array.isArray(charData.combatGear)) {
+                return { valid: false, reason: '作战装备（combatGear）必须是数组。' };
+            }
+            for (const row of charData.combatGear) {
+                if (!isPlainObject(row)) {
+                    return { valid: false, reason: '作战装备条目必须是对象。' };
+                }
+                const fields = ['name', 'damage', 'injury', 'load', 'notes'];
+                for (const field of fields) {
+                    if (Object.prototype.hasOwnProperty.call(row, field) && !isStringOrNumberOrEmpty(row[field])) {
+                        return { valid: false, reason: `作战装备字段（${field}）格式不正确。` };
+                    }
+                }
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'protectiveGear') && charData.protectiveGear != null) {
+            if (!isPlainObject(charData.protectiveGear)) {
+                return { valid: false, reason: '防护装备（protectiveGear）必须是对象。' };
+            }
+            for (const slot of Object.keys(charData.protectiveGear)) {
+                const slotData = charData.protectiveGear[slot];
+                if (slotData == null) continue;
+                if (!isPlainObject(slotData)) {
+                    return { valid: false, reason: `防护装备槽位（${slot}）格式不正确。` };
+                }
+                const fields = ['name', 'value', 'load', 'notes'];
+                for (const field of fields) {
+                    if (Object.prototype.hasOwnProperty.call(slotData, field) && !isStringOrNumberOrEmpty(slotData[field])) {
+                        return { valid: false, reason: `防护装备字段（${slot}.${field}）格式不正确。` };
+                    }
+                }
+                if (Object.prototype.hasOwnProperty.call(slotData, 'parryBonus') && slotData.parryBonus != null && !isNumericLike(slotData.parryBonus)) {
+                    return { valid: false, reason: `防护装备招架加值（${slot}.parryBonus）格式不正确。` };
+                }
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'creationBaseRanks') && charData.creationBaseRanks != null) {
+            if (!isPlainObject(charData.creationBaseRanks)) {
+                return { valid: false, reason: '开卡基础技艺记录（creationBaseRanks）必须是对象。' };
+            }
+            for (const key of Object.keys(charData.creationBaseRanks)) {
+                const value = charData.creationBaseRanks[key];
+                if (value != null && !isNumericLike(value)) {
+                    return { valid: false, reason: '开卡基础技艺记录包含非数字等级。' };
+                }
+            }
+        }
+
+        for (const key of keys) {
+            if (skillKeys.has(key)) {
+                const value = charData[key];
+                if (value == null || value === '') continue;
+                if (Array.isArray(value)) {
+                    if (value.some(v => !isStringOrNumberOrEmpty(v))) {
+                        return { valid: false, reason: `技艺等级字段（${key}）格式不正确。` };
+                    }
+                } else if (!isStringOrNumberOrEmpty(value)) {
+                    return { valid: false, reason: `技艺等级字段（${key}）格式不正确。` };
+                }
+            } else if (scalarKeys.has(key)) {
+                if (!isPrimitiveScalar(charData[key])) {
+                    return { valid: false, reason: `字段（${key}）格式不正确。` };
+                }
+            }
+        }
+
+        return { valid: true };
+    }
+
+    function cancelPendingAutoSave() {
+        if (app.state && app.state.autoSaveTimer) {
+            clearTimeout(app.state.autoSaveTimer);
+            app.state.autoSaveTimer = null;
+        }
+    }
+
+    function hideStorageNotice() {
+        const banner = document.getElementById('storage_status_banner');
+        if (!banner) return;
+        banner.classList.add('hidden');
+        banner.dataset.kind = '';
+    }
+
+    function showStorageNotice(kind, message) {
+        const banner = document.getElementById('storage_status_banner');
+        if (!banner) return;
+        const textEl = banner.querySelector('.storage-notice-text');
+        const overwriteBtn = banner.querySelector('[data-action="overwrite"]');
+        const reloadBtn = banner.querySelector('[data-action="reload"]');
+        if (textEl) textEl.textContent = message;
+        const isConflict = kind === 'conflict';
+        if (overwriteBtn) overwriteBtn.hidden = !isConflict;
+        if (reloadBtn) reloadBtn.hidden = !isConflict;
+        banner.dataset.kind = kind;
+        banner.classList.remove('hidden');
+    }
+
+    function markDirty() {
+        if (app.state.isRestoring) return;
+        app.state.isDirty = true;
+    }
+
+    function scheduleAutoSave(delay = 200) {
+        if (app.state.isRestoring) return;
+        markDirty();
+        cancelPendingAutoSave();
+        app.state.autoSaveTimer = setTimeout(() => {
+            app.state.autoSaveTimer = null;
+            saveToLocalStorage({ onlyIfDirty: true });
+        }, delay);
+    }
+
+    function readAutosaveRecord() {
+        const raw = localStorage.getItem(app.state.autoSaveKey);
+        if (!raw) {
+            return { exists: false, data: null, version: 0, updatedAt: 0, tabId: null };
+        }
+        const parsed = JSON.parse(raw);
+        if (isPlainObject(parsed) && isPlainObject(parsed.__torAutosaveMeta) && isPlainObject(parsed.data)) {
+            return {
+                exists: true,
+                data: parsed.data,
+                version: Number(parsed.__torAutosaveMeta.version) || 0,
+                updatedAt: Number(parsed.__torAutosaveMeta.updatedAt) || 0,
+                tabId: typeof parsed.__torAutosaveMeta.tabId === 'string' ? parsed.__torAutosaveMeta.tabId : null
+            };
+        }
+        return {
+            exists: true,
+            data: parsed,
+            version: 0,
+            updatedAt: 0,
+            tabId: null
+        };
+    }
+
+    function hasExternalStorageUpdate(record) {
+        if (!record || !record.exists) return false;
+        if (record.tabId && record.tabId === app.state.tabId) return false;
+        if (record.version > (app.state.storageVersion || 0)) return true;
+        if (record.updatedAt > (app.state.storageUpdatedAt || 0) && record.tabId) return true;
+        return false;
+    }
 
     function collectTableData(tableBodyId) {
         const rows = document.querySelectorAll(`#${tableBodyId} tr`);
@@ -35,6 +331,20 @@
 
         const gameModeChecked = document.querySelector('input[name="game_mode"]:checked');
         if (gameModeChecked) charData.gameMode = gameModeChecked.value;
+        if (app.core && app.core.getEffectiveAttributes) {
+            const effectiveAttrs = app.core.getEffectiveAttributes();
+            if (String(charData.body_val ?? '').trim() === '') charData.body_val = String(effectiveAttrs.body);
+            if (String(charData.heart_val ?? '').trim() === '') charData.heart_val = String(effectiveAttrs.heart);
+            if (String(charData.wits_val ?? '').trim() === '') charData.wits_val = String(effectiveAttrs.wits);
+        }
+        if (app.rewards) {
+            if (app.rewards.getEffectiveValour) {
+                charData.valour = String(app.rewards.getEffectiveValour());
+            }
+            if (app.rewards.getEffectiveWisdom) {
+                charData.wisdom = String(app.rewards.getEffectiveWisdom());
+            }
+        }
         charData.rewards = Array.from(app.elements.rewardsContainer.querySelectorAll('.reward-select')).map(s => s.value);
         if (app.rewards) {
             if (app.rewards.getCustomRewards) {
@@ -142,17 +452,26 @@
         }
     }
 
-    function applyCharacterData(charData, isSilent = false) {
-        if (!charData || typeof charData !== 'object') {
-            if (!isSilent) alert('角色数据格式不正确。');
-            return;
+    function applyCharacterData(charData, isSilent = false, options = {}) {
+        const { skipRollback = false } = options;
+        const validation = validateCharacterData(charData);
+        if (!validation.valid) {
+            if (!isSilent) {
+                alert(`读取失败：角色数据结构不正确（${validation.reason}）`);
+            }
+            return false;
         }
+
+        cancelPendingAutoSave();
+        const rollbackSnapshot = skipRollback ? null : buildCharacterData();
+        const wasDirty = Boolean(app.state.isDirty);
+
         app.state.isRestoring = true;
         try {
             resetSheetBeforeApply();
 
-            if (charData.gameMode) {
-                const modeRadio = document.querySelector(`input[name="game_mode"][value="${charData.gameMode}"]`);
+            if (charData.gameMode != null && charData.gameMode !== '') {
+                const modeRadio = document.querySelector(`input[name="game_mode"][value="${String(charData.gameMode)}"]`);
                 if (modeRadio) modeRadio.checked = true;
             }
             const selectedMode = document.querySelector('input[name="game_mode"]:checked');
@@ -183,10 +502,38 @@
                 }
             });
 
+            const normalizedValour = app.rewards && app.rewards.clampFeatureCount
+                ? app.rewards.clampFeatureCount(charData.valour)
+                : (parseInt(charData.valour, 10) || 0);
+            const normalizedWisdom = app.rewards && app.rewards.clampFeatureCount
+                ? app.rewards.clampFeatureCount(charData.wisdom)
+                : (parseInt(charData.wisdom, 10) || 0);
+            if (app.elements.valourInput) app.elements.valourInput.value = String(normalizedValour);
+            if (app.elements.wisdomInput) app.elements.wisdomInput.value = String(normalizedWisdom);
+            if (app.rewards && app.rewards.syncFeatureCounts) {
+                app.rewards.syncFeatureCounts();
+            }
+
             if (charData.heroic_culture) {
                 app.elements.heroicCultureSelect.value = charData.heroic_culture;
             }
-            app.core.applyCultureSelection(app.elements.heroicCultureSelect.value, { clearTraits: false, clearCurrent: false });
+            const livingStandardSelect = document.getElementById('char_living_standard');
+            const savedLivingStandard = typeof charData.char_living_standard === 'string'
+                ? charData.char_living_standard.trim()
+                : '';
+            const hasValidSavedLivingStandard = Boolean(
+                livingStandardSelect
+                && savedLivingStandard
+                && Array.from(livingStandardSelect.options).some(opt => opt.value === savedLivingStandard)
+            );
+            app.core.applyCultureSelection(app.elements.heroicCultureSelect.value, {
+                clearTraits: false,
+                clearCurrent: false,
+                applyLivingStandard: !hasValidSavedLivingStandard
+            });
+            if (hasValidSavedLivingStandard && livingStandardSelect) {
+                livingStandardSelect.value = savedLivingStandard;
+            }
 
             if (charData.trait1_select) {
                 app.elements.trait1Select.value = charData.trait1_select;
@@ -199,15 +546,14 @@
             if (app.rewards.applyCustomRewardLibraryData) {
                 app.rewards.applyCustomRewardLibraryData(Array.isArray(charData.customRewardsLibrary) ? charData.customRewardsLibrary : []);
             }
-            const valor = parseInt(charData.valour, 10) || 0;
-            app.rewards.generateRewardSelectors(valor);
+            app.rewards.generateRewardSelectors(normalizedValour);
             if (app.rewards.applyCustomRewardSelections) {
                 app.rewards.applyCustomRewardSelections(charData.customRewardSelections);
             }
             if (app.rewards.applyCustomRewards) {
                 app.rewards.applyCustomRewards(charData.customRewards);
             }
-            const savedRewards = charData.rewards || [];
+            const savedRewards = Array.isArray(charData.rewards) ? charData.rewards : [];
             const rewardSelects = app.elements.rewardsContainer.querySelectorAll('.reward-select');
             rewardSelects.forEach((select, index) => {
                 if (savedRewards[index]) {
@@ -217,7 +563,7 @@
             });
             app.rewards.updateRewardOptions();
 
-            const savedVirtues = charData.virtues || [];
+            const savedVirtues = Array.isArray(charData.virtues) ? charData.virtues : [];
             const virtueSelects = document.querySelectorAll('.virtue-select');
             virtueSelects.forEach((select, index) => {
                 if (savedVirtues[index]) {
@@ -246,19 +592,19 @@
                 app.creation.updateCreationPointsUI();
             }
 
-            (charData.combatGear || []).forEach(rowData => app.gear.addCombatGearRow(rowData));
+            (Array.isArray(charData.combatGear) ? charData.combatGear : []).forEach(rowData => app.gear.addCombatGearRow(rowData));
 
-            if (charData.protectiveGear) {
+            if (isPlainObject(charData.protectiveGear)) {
                 for (const slot in charData.protectiveGear) {
                     const gearData = charData.protectiveGear[slot];
                     const targetRow = document.getElementById(`${slot}_slot`);
-                    if (targetRow && gearData) {
+                    if (targetRow && isPlainObject(gearData)) {
                         const notesInput = targetRow.querySelector('input[data-key="notes"]');
-                        targetRow.querySelector('input[data-key="name"]').value = gearData.name || '';
-                        targetRow.querySelector('input[data-key="value"]').value = gearData.value || '';
-                        targetRow.querySelector('input[data-key="load"]').value = gearData.load || '';
-                        if (notesInput) notesInput.value = gearData.notes || '';
-                        targetRow.dataset.notes = gearData.notes || '';
+                        targetRow.querySelector('input[data-key="name"]').value = gearData.name ?? '';
+                        targetRow.querySelector('input[data-key="value"]').value = gearData.value ?? '';
+                        targetRow.querySelector('input[data-key="load"]').value = gearData.load ?? '';
+                        if (notesInput) notesInput.value = gearData.notes ?? '';
+                        targetRow.dataset.notes = gearData.notes ?? '';
                         const parryBonus = parseInt(gearData.parryBonus, 10);
                         if (slot === 'shield' && !Number.isNaN(parryBonus)) {
                             targetRow.dataset.parryBonus = parryBonus;
@@ -277,20 +623,43 @@
             }
 
             app.elements.callingSelect.dispatchEvent(new Event('change'));
+            if (app.core && app.core.syncValidAttributes) {
+                app.core.syncValidAttributes();
+            }
             app.core.updateAttributes();
             app.king.updateKingOfMenUI();
             app.gear.updateTotalLoad();
+        } catch (err) {
+            app.state.isRestoring = false;
+            cancelPendingAutoSave();
+            if (rollbackSnapshot) {
+                applyCharacterData(rollbackSnapshot, true, { skipRollback: true });
+                app.state.isDirty = wasDirty;
+            }
+            if (!isSilent) {
+                alert('读取失败：角色数据应用时发生异常，已保留原角色数据。');
+            }
+            return false;
         } finally {
             app.state.isRestoring = false;
+            cancelPendingAutoSave();
         }
 
         if (app.core && app.core.updateProficiencyOrHints) {
             app.core.updateProficiencyOrHints();
         }
         if (!isSilent) {
-            saveToLocalStorage();
-            alert('角色信息已读取。');
+            app.state.isDirty = true;
+            const saveResult = saveToLocalStorage({ force: true });
+            if (saveResult && !saveResult.ok && !saveResult.skipped) {
+                alert('角色信息已读取，但浏览器自动暂存失败，请及时使用「导出角色信息」保存备份。');
+            } else {
+                alert('角色信息已读取。');
+            }
+        } else {
+            app.state.isDirty = false;
         }
+        return true;
     }
 
     function getSafeExportBaseName(charName, heroicCulture, calling, valour, wisdom) {
@@ -325,24 +694,134 @@
         URL.revokeObjectURL(url);
     }
 
-    function saveToLocalStorage() {
-        if (app.state.isRestoring) return;
+    function saveToLocalStorage(options = {}) {
+        const { onlyIfDirty = false, force = false } = options;
+        if (app.state.isRestoring) return { ok: false, skipped: true };
+        if (onlyIfDirty && !app.state.isDirty) return { ok: false, skipped: true };
+
+        cancelPendingAutoSave();
+
+        let existing = null;
+        try {
+            existing = readAutosaveRecord();
+        } catch (err) {
+            if (err instanceof SyntaxError) {
+                existing = { exists: false, data: null, version: 0, updatedAt: 0, tabId: null };
+            } else {
+                app.state.isDirty = true;
+                showStorageNotice('error', '自动暂存失败：当前浏览器环境无法访问本地存储，请及时导出 JSON 备份。');
+                return { ok: false, reason: 'unavailable', error: err };
+            }
+        }
+
+        if (!force && hasExternalStorageUpdate(existing)) {
+            app.state.storageConflict = true;
+            app.state.isDirty = true;
+            showStorageNotice(
+                'conflict',
+                '检测到其他标签页已更新角色暂存数据，自动暂存已暂停以避免覆盖。您可以加载最新数据、覆盖暂存或导出 JSON 备份。'
+            );
+            return { ok: false, reason: 'conflict' };
+        }
+
         try {
             const charData = buildCharacterData();
-            localStorage.setItem(app.state.autoSaveKey, JSON.stringify(charData));
+            const existingVersion = existing && existing.exists ? existing.version : 0;
+            const nextVersion = Math.max(app.state.storageVersion || 0, existingVersion) + 1;
+            const now = Date.now();
+            const envelope = {
+                __torAutosaveMeta: {
+                    version: nextVersion,
+                    updatedAt: now,
+                    tabId: app.state.tabId
+                },
+                data: charData
+            };
+            localStorage.setItem(app.state.autoSaveKey, JSON.stringify(envelope));
+            app.state.storageVersion = nextVersion;
+            app.state.storageUpdatedAt = now;
+            app.state.isDirty = false;
+            app.state.storageConflict = false;
+            hideStorageNotice();
+            return { ok: true };
         } catch (err) {
-            // Ignore storage failures (private mode or quota).
+            app.state.isDirty = true;
+            if (isQuotaError(err)) {
+                showStorageNotice(
+                    'error',
+                    '自动暂存失败：浏览器本地存储空间已满（可能是头像图片较大），当前修改未自动保存，请点击导出 JSON 备份。'
+                );
+                return { ok: false, reason: 'quota', error: err };
+            }
+            showStorageNotice(
+                'error',
+                '自动暂存失败：当前浏览器环境无法写入本地存储（可能处于隐私模式或禁用了本地存储），请点击导出 JSON 备份。'
+            );
+            return { ok: false, reason: 'error', error: err };
+        }
+    }
+
+    function flushAutoSave() {
+        return saveToLocalStorage({ onlyIfDirty: true });
+    }
+
+    function clearAutoSave() {
+        cancelPendingAutoSave();
+        app.state.isDirty = false;
+        app.state.storageConflict = false;
+        app.state.storageVersion = 0;
+        app.state.storageUpdatedAt = 0;
+        hideStorageNotice();
+        try {
+            localStorage.removeItem(app.state.autoSaveKey);
+        } catch (err) {
+            showStorageNotice(
+                'error',
+                '无法清理浏览器本地存储（可能处于隐私模式或禁用了本地存储），重置仅作用于当前页面。'
+            );
         }
     }
 
     function loadFromLocalStorage() {
+        cancelPendingAutoSave();
+        let record;
         try {
-            const saved = localStorage.getItem(app.state.autoSaveKey);
-            if (!saved) return;
-            const charData = JSON.parse(saved);
-            applyCharacterData(charData, true);
+            record = readAutosaveRecord();
         } catch (err) {
-            // Ignore invalid autosave data.
+            if (!(err instanceof SyntaxError)) {
+                showStorageNotice(
+                    'error',
+                    '当前浏览器环境无法访问本地存储，自动暂存功能不可用，请通过「导出角色信息」保存 JSON 备份。'
+                );
+            }
+            return false;
+        }
+        if (!record.exists || !record.data) {
+            app.state.storageVersion = 0;
+            app.state.storageUpdatedAt = 0;
+            app.state.isDirty = false;
+            app.state.storageConflict = false;
+            return false;
+        }
+        const applied = applyCharacterData(record.data, true);
+        if (applied) {
+            app.state.storageVersion = record.version;
+            app.state.storageUpdatedAt = record.updatedAt;
+            app.state.isDirty = false;
+            app.state.storageConflict = false;
+            hideStorageNotice();
+        }
+        return applied;
+    }
+
+    function handleExternalStorageChange(event) {
+        if (!event || event.key !== app.state.autoSaveKey) return;
+        if (app.state.isDirty) {
+            app.state.storageConflict = true;
+            showStorageNotice(
+                'conflict',
+                '检测到其他标签页已更新角色暂存数据，自动暂存已暂停以避免覆盖。您可以加载最新数据、覆盖暂存或导出 JSON 备份。'
+            );
         }
     }
 
@@ -360,14 +839,23 @@
             }
             const reader = new FileReader();
             reader.onload = () => {
+                let charData;
                 try {
-                    const charData = JSON.parse(reader.result);
-                    applyCharacterData(charData, false);
+                    charData = JSON.parse(reader.result);
                 } catch (err) {
-                    alert('读取失败：文件不是有效的JSON。');
+                    alert('读取失败：文件不是有效的 JSON。');
+                    input.remove();
+                    return;
+                }
+                try {
+                    applyCharacterData(charData, false);
                 } finally {
                     input.remove();
                 }
+            };
+            reader.onerror = () => {
+                alert('读取失败：无法读取所选文件。');
+                input.remove();
             };
             reader.readAsText(file);
         }, { once: true });
@@ -375,12 +863,21 @@
     }
 
     app.storage = {
+        validateCharacterData,
         buildCharacterData,
         applyCharacterData,
         getSafeExportBaseName,
         exportCharacter,
+        markDirty,
+        cancelPendingAutoSave,
+        scheduleAutoSave,
         saveToLocalStorage,
+        flushAutoSave,
+        clearAutoSave,
         loadFromLocalStorage,
+        handleExternalStorageChange,
+        showStorageNotice,
+        hideStorageNotice,
         importCharacter
     };
 })();
