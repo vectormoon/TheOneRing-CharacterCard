@@ -1,0 +1,1113 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, '..');
+const HTML_PATH = path.join(REPO_ROOT, 'TheOneRing-CharacterCard.html');
+
+// Minimal, faithful DOM harness specifically supporting all DOM APIs used by the app.
+function createSharedStorage() {
+    const store = new Map();
+    return {
+        mode: 'normal', // 'normal' | 'quota' | 'disabled'
+        getItem(key) {
+            if (this.mode === 'disabled') {
+                const err = new Error('Storage disabled');
+                err.name = 'SecurityError';
+                throw err;
+            }
+            return store.has(key) ? store.get(key) : null;
+        },
+        setItem(key, value) {
+            if (this.mode === 'disabled') {
+                const err = new Error('Storage disabled');
+                err.name = 'SecurityError';
+                throw err;
+            }
+            if (this.mode === 'quota') {
+                const err = new Error('Quota exceeded');
+                err.name = 'QuotaExceededError';
+                err.code = 22;
+                throw err;
+            }
+            store.set(key, String(value));
+        },
+        removeItem(key) {
+            if (this.mode === 'disabled') {
+                const err = new Error('Storage disabled');
+                err.name = 'SecurityError';
+                throw err;
+            }
+            store.delete(key);
+        },
+        clear() {
+            store.clear();
+        },
+        _raw: store
+    };
+}
+
+class FakeEvent {
+    constructor(type, opts = {}) {
+        this.type = type;
+        this.bubbles = Boolean(opts.bubbles);
+        this.cancelable = Boolean(opts.cancelable);
+        this.defaultPrevented = false;
+        this.propagationStopped = false;
+        this.target = null;
+        this.currentTarget = null;
+        this.isTrusted = Boolean(opts.isTrusted);
+    }
+    preventDefault() {
+        this.defaultPrevented = true;
+    }
+    stopPropagation() {
+        this.propagationStopped = true;
+    }
+}
+
+class FakeClassList {
+    constructor(el) {
+        this.el = el;
+        this._set = new Set();
+    }
+    _syncFromString(str) {
+        this._set = new Set((str || '').trim().split(/\s+/).filter(Boolean));
+    }
+    toString() {
+        return Array.from(this._set).join(' ');
+    }
+    add(...names) {
+        names.forEach(n => n && this._set.add(n));
+    }
+    remove(...names) {
+        names.forEach(n => this._set.delete(n));
+    }
+    contains(name) {
+        return this._set.has(name);
+    }
+    toggle(name, force) {
+        if (force === undefined) {
+            if (this._set.has(name)) {
+                this._set.delete(name);
+                return false;
+            }
+            this._set.add(name);
+            return true;
+        }
+        if (force) {
+            this._set.add(name);
+            return true;
+        }
+        this._set.delete(name);
+        return false;
+    }
+}
+
+function splitSelectorChain(selector) {
+    return selector.trim().split(/\s+/);
+}
+
+function matchesSimpleSelector(el, simple) {
+    if (!el || el.nodeType !== 1) return false;
+    // Handle attribute selector, :checked, :not(...)
+    let s = simple;
+    let mustChecked = false;
+    if (s.includes(':checked')) {
+        mustChecked = true;
+        s = s.replace(':checked', '');
+    }
+    const attrs = [];
+    s = s.replace(/\[([^\]]+)\]/g, (_, inner) => {
+        const eqIdx = inner.indexOf('=');
+        if (eqIdx === -1) {
+            attrs.push({ name: inner.trim(), value: null });
+        } else {
+            const name = inner.slice(0, eqIdx).trim();
+            const val = inner.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, '');
+            attrs.push({ name, value: val });
+        }
+        return '';
+    });
+
+    const idMatch = s.match(/#([a-zA-Z0-9_-]+)/);
+    const expectedId = idMatch ? idMatch[1] : null;
+    if (idMatch) s = s.replace(idMatch[0], '');
+
+    const classes = [];
+    s = s.replace(/\.([a-zA-Z0-9_-]+)/g, (_, cls) => {
+        classes.push(cls);
+        return '';
+    });
+
+    const tag = s.trim().toUpperCase();
+    if (tag && tag !== '*' && el.tagName !== tag) return false;
+    if (expectedId && el.id !== expectedId) return false;
+    for (const cls of classes) {
+        if (!el.classList.contains(cls)) return false;
+    }
+    if (mustChecked && !el.checked) return false;
+    for (const attr of attrs) {
+        const actual = el.getAttribute(attr.name);
+        if (attr.value === null) {
+            if (actual === null && !el.hasAttribute(attr.name)) return false;
+        } else if (actual !== attr.value) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function matchesSelectorPart(el, selectorPart) {
+    const parts = splitSelectorChain(selectorPart);
+    if (!matchesSimpleSelector(el, parts[parts.length - 1])) return false;
+    let cur = el.parentNode;
+    for (let i = parts.length - 2; i >= 0; i--) {
+        let found = false;
+        while (cur && cur.nodeType === 1) {
+            if (matchesSimpleSelector(cur, parts[i])) {
+                found = true;
+                cur = cur.parentNode;
+                break;
+            }
+            cur = cur.parentNode;
+        }
+        if (!found) return false;
+    }
+    return true;
+}
+
+function matchesSelector(el, selector) {
+    return selector.split(',').some(part => matchesSelectorPart(el, part.trim()));
+}
+
+class FakeElement {
+    constructor(tagName, ownerDocument) {
+        this.nodeType = 1;
+        this.tagName = tagName.toUpperCase();
+        this.ownerDocument = ownerDocument;
+        this.parentNode = null;
+        this.children = [];
+        this.attributes = new Map();
+        this.classList = new FakeClassList(this);
+        this.style = {};
+        this._listeners = new Map();
+        this._value = '';
+        this._checked = false;
+        this._text = '';
+        this.disabled = false;
+        this.hidden = false;
+        this.readOnly = false;
+        this.files = [];
+
+        const self = this;
+        this.dataset = new Proxy({}, {
+            get(_, prop) {
+                const attrName = 'data-' + String(prop).replace(/[A-Z]/g, m => '-' + m.toLowerCase());
+                return self.attributes.has(attrName) ? self.attributes.get(attrName) : undefined;
+            },
+            set(_, prop, val) {
+                const attrName = 'data-' + String(prop).replace(/[A-Z]/g, m => '-' + m.toLowerCase());
+                self.attributes.set(attrName, String(val));
+                return true;
+            },
+            deleteProperty(_, prop) {
+                const attrName = 'data-' + String(prop).replace(/[A-Z]/g, m => '-' + m.toLowerCase());
+                self.attributes.delete(attrName);
+                return true;
+            }
+        });
+    }
+
+    get id() { return this.attributes.get('id') || ''; }
+    set id(v) { this.attributes.set('id', String(v)); }
+
+    get name() { return this.attributes.get('name') || ''; }
+    set name(v) { this.attributes.set('name', String(v)); }
+
+    get type() {
+        if (this.tagName === 'INPUT') return (this.attributes.get('type') || 'text').toLowerCase();
+        if (this.tagName === 'BUTTON') return (this.attributes.get('type') || 'submit').toLowerCase();
+        return this.attributes.get('type') || '';
+    }
+    set type(v) { this.attributes.set('type', String(v)); }
+
+    get src() { return this.attributes.get('src') || ''; }
+    set src(v) { this.attributes.set('src', String(v)); }
+
+    get className() { return this.classList.toString(); }
+    set className(v) { this.classList._syncFromString(String(v)); }
+
+    get value() {
+        if (this.tagName === 'SELECT') {
+            return this._value;
+        }
+        return this._value;
+    }
+    set value(v) {
+        const strVal = v === null || v === undefined ? '' : String(v);
+        if (this.tagName === 'SELECT') {
+            const opts = this.options;
+            if (opts.some(o => o.value === strVal)) {
+                this._value = strVal;
+            } else if (opts.length === 0) {
+                this._value = strVal;
+            } else {
+                // Mirror browser behavior: setting nonexistent value on select leaves value '' (no selection)
+                this._value = '';
+            }
+            return;
+        }
+        this._value = strVal;
+    }
+
+    get selectedIndex() {
+        if (this.tagName !== 'SELECT') return -1;
+        return this.options.findIndex(o => o.value === this._value);
+    }
+    set selectedIndex(idx) {
+        if (this.tagName !== 'SELECT') return;
+        const opt = this.options[idx];
+        this._value = opt ? opt.value : '';
+    }
+
+    get options() {
+        return this.children.filter(c => c.tagName === 'OPTION');
+    }
+
+    get checked() { return this._checked; }
+    set checked(v) {
+        this._checked = Boolean(v);
+        if (this._checked && this.tagName === 'INPUT' && this.type === 'radio' && this.name) {
+            this.ownerDocument.querySelectorAll(`input[name="${this.name}"]`).forEach(el => {
+                if (el !== this) el._checked = false;
+            });
+        }
+    }
+
+    get textContent() { return this._text; }
+    set textContent(v) { this._text = v === null || v === undefined ? '' : String(v); }
+
+    get innerText() { return this._text; }
+    set innerText(v) { this._text = v === null || v === undefined ? '' : String(v); }
+
+    get innerHTML() { return this._text; }
+    set innerHTML(html) {
+        this.children = [];
+        this._text = '';
+        if (html && String(html).trim()) {
+            parseHtmlInto(String(html), this, this.ownerDocument);
+            if (this.tagName === 'SELECT') {
+                this._value = this.options.length ? this.options[0].value : '';
+            }
+        } else if (this.tagName === 'SELECT') {
+            this._value = '';
+        }
+    }
+
+    setAttribute(name, value) {
+        const k = name.toLowerCase();
+        const v = String(value);
+        this.attributes.set(k, v);
+        if (k === 'class') this.classList._syncFromString(v);
+        if (k === 'value') this._value = v;
+        if (k === 'checked') this._checked = true;
+        if (k === 'disabled') this.disabled = true;
+        if (k === 'hidden') this.hidden = true;
+        if (k === 'readonly') this.readOnly = true;
+    }
+    getAttribute(name) {
+        const k = name.toLowerCase();
+        if (k === 'class') return this.classList.toString();
+        if (k === 'value') return this._value;
+        return this.attributes.has(k) ? this.attributes.get(k) : null;
+    }
+    hasAttribute(name) {
+        const k = name.toLowerCase();
+        if (k === 'hidden') return this.hidden;
+        if (k === 'disabled') return this.disabled;
+        return this.attributes.has(k);
+    }
+    removeAttribute(name) {
+        const k = name.toLowerCase();
+        this.attributes.delete(k);
+        if (k === 'disabled') this.disabled = false;
+        if (k === 'hidden') this.hidden = false;
+    }
+
+    appendChild(child) {
+        if (child.parentNode) child.remove();
+        child.parentNode = this;
+        this.children.push(child);
+        if (this.tagName === 'SELECT' && child.tagName === 'OPTION' && this.options.length === 1) {
+            this._value = child.value;
+        }
+        return child;
+    }
+
+    remove() {
+        if (!this.parentNode) return;
+        const idx = this.parentNode.children.indexOf(this);
+        if (idx !== -1) this.parentNode.children.splice(idx, 1);
+        this.parentNode = null;
+    }
+
+    insertRow() {
+        const tr = this.ownerDocument.createElement('tr');
+        this.appendChild(tr);
+        return tr;
+    }
+
+    insertCell() {
+        const td = this.ownerDocument.createElement('td');
+        this.appendChild(td);
+        return td;
+    }
+
+    matches(selector) {
+        return matchesSelector(this, selector);
+    }
+
+    closest(selector) {
+        let cur = this;
+        while (cur && cur.nodeType === 1) {
+            if (cur.matches(selector)) return cur;
+            cur = cur.parentNode;
+        }
+        return null;
+    }
+
+    querySelectorAll(selector) {
+        const out = [];
+        const walk = (node) => {
+            for (const child of node.children) {
+                if (child.matches(selector)) out.push(child);
+                walk(child);
+            }
+        };
+        walk(this);
+        return out;
+    }
+
+    querySelector(selector) {
+        return this.querySelectorAll(selector)[0] || null;
+    }
+
+    addEventListener(type, fn, opts) {
+        if (!this._listeners.has(type)) this._listeners.set(type, []);
+        this._listeners.get(type).push({ fn, once: Boolean(opts && opts.once) });
+    }
+
+    removeEventListener(type, fn) {
+        if (!this._listeners.has(type)) return;
+        this._listeners.set(type, this._listeners.get(type).filter(item => item.fn !== fn));
+    }
+
+    dispatchEvent(event) {
+        event.target = this;
+        let cur = this;
+        while (cur) {
+            event.currentTarget = cur;
+            const list = cur._listeners ? (cur._listeners.get(event.type) || []).slice() : [];
+            for (const entry of list) {
+                if (entry.once) cur.removeEventListener(event.type, entry.fn);
+                entry.fn.call(cur, event);
+            }
+            if (!event.bubbles || event.propagationStopped) break;
+            cur = cur.parentNode;
+        }
+        return !event.defaultPrevented;
+    }
+
+    focus() {
+        this.ownerDocument.activeElement = this;
+        this.dispatchEvent(new FakeEvent('focus', { bubbles: false }));
+        this.dispatchEvent(new FakeEvent('focusin', { bubbles: true }));
+    }
+
+    blur() {
+        if (this.ownerDocument.activeElement === this) {
+            this.ownerDocument.activeElement = null;
+        }
+        this.dispatchEvent(new FakeEvent('blur', { bubbles: false }));
+    }
+
+    click() {
+        this.dispatchEvent(new FakeEvent('click', { bubbles: true }));
+    }
+
+    reset() {
+        this.querySelectorAll('input, textarea, select').forEach(el => {
+            if (el.tagName === 'SELECT') el.selectedIndex = 0;
+            else if (el.type === 'checkbox' || el.type === 'radio') el.checked = false;
+            else el.value = '';
+        });
+    }
+}
+
+const VOID_TAGS = new Set(['input', 'img', 'hr', 'br', 'meta', 'link', 'path', 'polygon', 'circle', 'rect']);
+
+function parseHtmlInto(html, rootEl, doc) {
+    const cleaned = html.replace(/<!--[\s\S]*?-->/g, '');
+    const stack = [rootEl];
+    const tokenRe = /<(\/)?([a-zA-Z0-9_-]+)([^>]*)>|([^<]+)/g;
+    let m;
+    while ((m = tokenRe.exec(cleaned)) !== null) {
+        const [, isClose, rawTag, rawAttrs, text] = m;
+        if (text !== undefined) {
+            const top = stack[stack.length - 1];
+            if (top && top.tagName !== 'SCRIPT' && top.tagName !== 'STYLE') {
+                const trimmed = text.trim();
+                if (trimmed) top._text += (top._text ? ' ' : '') + trimmed;
+            }
+            continue;
+        }
+        const tag = rawTag.toLowerCase();
+        if (isClose) {
+            for (let i = stack.length - 1; i >= 1; i--) {
+                if (stack[i].tagName === tag.toUpperCase()) {
+                    stack.length = i;
+                    break;
+                }
+            }
+            continue;
+        }
+        const el = doc.createElement(tag);
+        const attrRe = /([a-zA-Z0-9_:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>/]+)))?/g;
+        let am;
+        while ((am = attrRe.exec(rawAttrs || '')) !== null) {
+            const [, attrName, dq, sq, bare] = am;
+            if (!attrName) continue;
+            el.setAttribute(attrName, dq ?? sq ?? bare ?? '');
+        }
+        const parent = stack[stack.length - 1];
+        parent.appendChild(el);
+        const selfClosing = /\/\s*$/.test(rawAttrs || '') || VOID_TAGS.has(tag);
+        if (!selfClosing) {
+            stack.push(el);
+        }
+    }
+}
+
+function createTab(sharedStorage) {
+    const docListeners = new Map();
+    const winListeners = new Map();
+    const alerts = [];
+    let confirmResult = true;
+    let lastCreatedFileInput = null;
+    let lastExportedJson = null;
+
+    const document = {
+        nodeType: 9,
+        title: '魔戒TRPG自动卡',
+        visibilityState: 'visible',
+        activeElement: null,
+        body: null,
+        _listeners: docListeners,
+        createElement(tag) {
+            const el = new FakeElement(tag, document);
+            if (tag.toLowerCase() === 'input') {
+                const origClick = el.click.bind(el);
+                el.click = () => {
+                    if (el.type === 'file') lastCreatedFileInput = el;
+                    origClick();
+                };
+            }
+            return el;
+        },
+        getElementById(id) {
+            return document.body.querySelector(`#${id}`);
+        },
+        querySelector(sel) {
+            return document.body.querySelector(sel);
+        },
+        querySelectorAll(sel) {
+            return document.body.querySelectorAll(sel);
+        },
+        addEventListener(type, fn, opts) {
+            if (!docListeners.has(type)) docListeners.set(type, []);
+            docListeners.get(type).push({ fn, once: Boolean(opts && opts.once) });
+        },
+        removeEventListener(type, fn) {
+            if (!docListeners.has(type)) return;
+            docListeners.set(type, docListeners.get(type).filter(item => item.fn !== fn));
+        },
+        dispatchEvent(event) {
+            const list = (docListeners.get(event.type) || []).slice();
+            for (const entry of list) {
+                if (entry.once) document.removeEventListener(event.type, entry.fn);
+                entry.fn.call(document, event);
+            }
+            return true;
+        }
+    };
+    document.body = new FakeElement('body', document);
+    document.body.parentNode = document;
+
+    const html = fs.readFileSync(HTML_PATH, 'utf8');
+    const bodyMatch = html.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    parseHtmlInto(bodyMatch[1], document.body, document);
+
+    // Fix initial select values (default to first option)
+    document.querySelectorAll('select').forEach(sel => {
+        if (sel.options.length > 0 && !sel.options.some(o => o.value === sel.value)) {
+            sel.selectedIndex = 0;
+        }
+    });
+
+    class FakeFileReader {
+        readAsText(file) {
+            this.result = file.content;
+            if (this.onload) this.onload({ target: this });
+        }
+    }
+
+    const timers = new Map();
+    let nextTimerId = 1;
+
+    const windowObj = {
+        document,
+        localStorage: sharedStorage,
+        Event: FakeEvent,
+        FileReader: FakeFileReader,
+        Blob: class FakeBlob {
+            constructor(parts) {
+                this.text = parts.join('');
+            }
+        },
+        URL: {
+            createObjectURL(blob) {
+                lastExportedJson = blob.text;
+                return 'blob:fake';
+            },
+            revokeObjectURL() {}
+        },
+        alert(msg) { alerts.push(String(msg)); },
+        confirm() { return confirmResult; },
+        print() {},
+        setTimeout(fn, delay) {
+            const id = nextTimerId++;
+            timers.set(id, { fn, delay });
+            return id;
+        },
+        clearTimeout(id) {
+            timers.delete(id);
+        },
+        addEventListener(type, fn, opts) {
+            if (!winListeners.has(type)) winListeners.set(type, []);
+            winListeners.get(type).push({ fn, once: Boolean(opts && opts.once) });
+        },
+        removeEventListener(type, fn) {
+            if (!winListeners.has(type)) return;
+            winListeners.set(type, winListeners.get(type).filter(item => item.fn !== fn));
+        },
+        dispatchEvent(event) {
+            const list = (winListeners.get(event.type) || []).slice();
+            for (const entry of list) {
+                if (entry.once) windowObj.removeEventListener(event.type, entry.fn);
+                entry.fn.call(windowObj, event);
+            }
+            return true;
+        },
+        console: { log() {}, warn() {}, error() {} }
+    };
+    windowObj.window = windowObj;
+    windowObj.self = windowObj;
+    windowObj.globalThis = windowObj;
+
+    const ctx = vm.createContext(windowObj);
+
+    const scripts = [
+        'assets/js/data/traits.js',
+        'assets/js/data/cultures.js',
+        'assets/js/data/callings.js',
+        'assets/js/data/rewards.js',
+        'assets/js/data/virtues.js',
+        'assets/js/data/gear.js',
+        'assets/js/data/skills.js',
+        'assets/js/modules/core.js',
+        'assets/js/modules/creation.js',
+        'assets/js/modules/rewards-virtues.js',
+        'assets/js/modules/gear.js',
+        'assets/js/modules/king-of-men.js',
+        'assets/js/modules/portrait.js',
+        'assets/js/modules/storage.js',
+        'assets/js/main.js'
+    ];
+    for (const rel of scripts) {
+        const code = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+        vm.runInContext(code, ctx, { filename: rel });
+    }
+
+    document.dispatchEvent(new FakeEvent('DOMContentLoaded'));
+
+    return {
+        window: windowObj,
+        document,
+        app: windowObj.TorCharacterApp,
+        alerts,
+        setConfirm(v) { confirmResult = v; },
+        flushTimers() {
+            const pending = Array.from(timers.entries());
+            timers.clear();
+            for (const [, t] of pending) t.fn();
+        },
+        pendingTimerCount() {
+            return timers.size;
+        },
+        triggerImportText(rawText) {
+            lastCreatedFileInput = null;
+            windowObj.TorCharacterApp.storage.importCharacter();
+            assert(lastCreatedFileInput, 'Expected file input to be created');
+            lastCreatedFileInput.files = [{ content: rawText }];
+            lastCreatedFileInput.dispatchEvent(new FakeEvent('change'));
+        },
+        exportJson() {
+            lastExportedJson = null;
+            windowObj.TorCharacterApp.storage.exportCharacter();
+            assert(lastExportedJson !== null, 'Expected exported JSON');
+            return JSON.parse(lastExportedJson);
+        },
+        setInput(id, val, opts = {}) {
+            const el = document.getElementById(id);
+            assert(el, `Missing element #${id}`);
+            if (opts.focus) el.focus();
+            el.value = val;
+            el.dispatchEvent(new FakeEvent('input', { bubbles: true }));
+            if (opts.change) el.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+            if (opts.blur) el.blur();
+            return el;
+        },
+        setSelect(id, val) {
+            const el = document.getElementById(id);
+            assert(el, `Missing select #${id}`);
+            el.value = val;
+            el.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+            return el;
+        },
+        fireBeforeUnload() {
+            windowObj.dispatchEvent(new FakeEvent('beforeunload'));
+        },
+        fireVisibilityHidden() {
+            document.visibilityState = 'hidden';
+            document.dispatchEvent(new FakeEvent('visibilitychange'));
+        }
+    };
+}
+
+const results = [];
+function runTest(name, fn) {
+    try {
+        fn();
+        results.push({ name, pass: true });
+        console.log(`PASS: ${name}`);
+    } catch (err) {
+        results.push({ name, pass: false, err });
+        console.error(`FAIL: ${name}\n  ${err.stack || err}`);
+    }
+}
+
+// =========================================================================
+// CR-04: Living standard persistence across all 6 cultures
+// =========================================================================
+runTest('CR-04: All 6 cultures preserve manually edited living standard across autosave, refresh, JSON import & re-export', () => {
+    const cultures = [
+        ['巴德一族的人类', '富有', '节俭'],
+        ['都林一族的矮人', '富有', '普通'],
+        ['林顿的精灵', '节俭', '富有'],
+        ['夏尔的霍比特人', '普通', '富裕'],
+        ['布理的人类', '普通', '富有'],
+        ['北方的游民', '节俭', '贫穷']
+    ];
+
+    for (const [culture, expectedDefault, customStandard] of cultures) {
+        const storage = createSharedStorage();
+        const tab1 = createTab(storage);
+
+        tab1.setSelect('heroic_culture', culture);
+        assert.equal(tab1.document.getElementById('char_living_standard').value, expectedDefault, `${culture} default living standard`);
+
+        tab1.setSelect('char_living_standard', customStandard);
+        tab1.flushTimers();
+
+        // Reload in new tab (autosave refresh)
+        const tab2 = createTab(storage);
+        assert.equal(tab2.document.getElementById('char_living_standard').value, customStandard, `${culture} after refresh`);
+
+        // Export JSON -> import in clean tab -> re-export
+        const exported1 = tab2.exportJson();
+        assert.equal(exported1.char_living_standard, customStandard, `${culture} exported1`);
+
+        const storage2 = createSharedStorage();
+        const tab3 = createTab(storage2);
+        tab3.triggerImportText(JSON.stringify(exported1));
+        assert.equal(tab3.document.getElementById('char_living_standard').value, customStandard, `${culture} after JSON import`);
+
+        const exported2 = tab3.exportJson();
+        assert.equal(exported2.char_living_standard, customStandard, `${culture} re-export`);
+    }
+
+    // Old archive missing char_living_standard falls back to culture default
+    const storageOld = createSharedStorage();
+    const tabOld = createTab(storageOld);
+    tabOld.triggerImportText(JSON.stringify({
+        char_name: 'Legacy',
+        heroic_culture: '布理的人类',
+        body_val: '4'
+    }));
+    assert.equal(tabOld.document.getElementById('char_living_standard').value, '普通');
+});
+
+// =========================================================================
+// CR-05: Re-entering same attributes must not fabricate endurance or hope
+// =========================================================================
+runTest('CR-05: Re-entering same Body/Heart preserves current endurance & hope across 0, partial, full states', () => {
+    const states = [
+        { label: 'zero', curEnd: '0', curHope: '0' },
+        { label: 'partial-low', curEnd: '2', curHope: '1' },
+        { label: 'partial-mid', curEnd: '15', curHope: '6' },
+        { label: 'full', curEnd: '27', curHope: '12' }
+    ];
+
+    for (const s of states) {
+        const storage = createSharedStorage();
+        const tab = createTab(storage);
+        tab.setSelect('heroic_culture', '都林一族的矮人');
+        tab.setInput('body_val', '5', { focus: true, blur: true });
+        tab.setInput('heart_val', '4', { focus: true, blur: true });
+        assert.equal(tab.document.getElementById('endurance_val').textContent, '27');
+        assert.equal(tab.document.getElementById('hope_val').textContent, '12');
+
+        tab.setInput('current_endurance', s.curEnd);
+        tab.setInput('current_hope', s.curHope);
+
+        // Clear and re-enter with focus/blur
+        const bodyEl = tab.document.getElementById('body_val');
+        bodyEl.focus();
+        tab.setInput('body_val', '');
+        assert.equal(tab.document.getElementById('current_endurance').value, s.curEnd, `${s.label} during empty body`);
+        tab.setInput('body_val', '5');
+        bodyEl.blur();
+
+        const heartEl = tab.document.getElementById('heart_val');
+        heartEl.focus();
+        tab.setInput('heart_val', '');
+        assert.equal(tab.document.getElementById('current_hope').value, s.curHope, `${s.label} during empty heart`);
+        tab.setInput('heart_val', '4');
+        heartEl.blur();
+
+        assert.equal(tab.document.getElementById('endurance_val').textContent, '27', `${s.label} enduranceMax`);
+        assert.equal(tab.document.getElementById('hope_val').textContent, '12', `${s.label} hopeMax`);
+        assert.equal(tab.document.getElementById('current_endurance').value, s.curEnd, `${s.label} current_endurance`);
+        assert.equal(tab.document.getElementById('current_hope').value, s.curHope, `${s.label} current_hope`);
+
+        // Also test synthetic input WITHOUT focus/blur
+        tab.setInput('body_val', '');
+        tab.setInput('body_val', '5');
+        tab.setInput('heart_val', '');
+        tab.setInput('heart_val', '4');
+        assert.equal(tab.document.getElementById('current_endurance').value, s.curEnd, `${s.label} synthetic body`);
+        assert.equal(tab.document.getElementById('current_hope').value, s.curHope, `${s.label} synthetic heart`);
+
+        // Also test multi-digit TN edit (15 -> 1 -> 15) while focused
+        const bodyTnEl = tab.document.getElementById('body_tn');
+        bodyTnEl.focus();
+        tab.setInput('body_tn', '1');
+        tab.setInput('body_tn', '15');
+        bodyTnEl.blur();
+        assert.equal(tab.document.getElementById('endurance_val').textContent, '27', `${s.label} after TN re-entry`);
+        assert.equal(tab.document.getElementById('current_endurance').value, s.curEnd, `${s.label} current_endurance after TN`);
+    }
+
+    // Genuine increase after empty still adjusts current endurance properly (+1)
+    const storage2 = createSharedStorage();
+    const tab2 = createTab(storage2);
+    tab2.setSelect('heroic_culture', '都林一族的矮人');
+    tab2.setInput('body_val', '5', { focus: true, blur: true });
+    tab2.setInput('current_endurance', '10');
+    tab2.setInput('body_val', '', { focus: true });
+    tab2.setInput('body_val', '6', { blur: true });
+    assert.equal(tab2.document.getElementById('endurance_val').textContent, '28');
+    assert.equal(tab2.document.getElementById('current_endurance').value, '11');
+});
+
+// =========================================================================
+// CR-06: Clearing Valour/Wisdom with Backspace preserves existing choices
+// =========================================================================
+runTest('CR-06: Backspace clear + re-enter preserves ordinary rewards, custom rewards, and virtues; explicit 0 clears', () => {
+    const storage = createSharedStorage();
+    const tab = createTab(storage);
+    tab.setSelect('heroic_culture', '布理的人类');
+    tab.setInput('body_val', '0', { focus: true, blur: true });
+
+    // Valour = 2: slot 1 = '精工', slot 2 = custom reward
+    tab.setInput('valour', '2', { change: true });
+    const r1 = tab.document.getElementById('reward_select_1');
+    r1.value = '精工';
+    r1.dispatchEvent(new tab.window.Event('change', { bubbles: true }));
+
+    // Add a custom reward via modal logic
+    tab.app.rewards.applyCustomRewardLibraryData([{ id: 1, name: '精灵之刃', description: '发光' }]);
+    tab.app.rewards.applyCustomRewardSelections([null, 1]);
+    tab.app.rewards.applyCustomRewards([null, { name: '精灵之刃', description: '发光' }]);
+    const r2 = tab.document.getElementById('reward_select_2');
+    r2.value = '自定义勋绩';
+    r2.dispatchEvent(new tab.window.Event('change', { bubbles: true }));
+
+    // Wisdom = 2: '顽强', '坚韧不拔'
+    tab.setInput('wisdom', '2', { change: true });
+    const v1 = tab.document.getElementById('virtue_select_1');
+    const v2 = tab.document.getElementById('virtue_select_2');
+    v1.value = '顽强';
+    v1.dispatchEvent(new tab.window.Event('change', { bubbles: true }));
+    v2.value = '坚韧不拔';
+    v2.dispatchEvent(new tab.window.Event('change', { bubbles: true }));
+    assert.equal(tab.document.getElementById('endurance_val').textContent, '23'); // 20 + 2 + 1
+
+    // Backspace clear valour -> type 3
+    tab.setInput('valour', '');
+    assert.equal(tab.document.querySelectorAll('.reward-select').length, 2, 'empty valour keeps existing slots');
+    tab.setInput('valour', '3', { change: true, blur: true });
+    assert.equal(tab.document.querySelectorAll('.reward-select').length, 3);
+    assert.equal(tab.document.getElementById('reward_select_1').value, '精工');
+    assert.equal(tab.document.getElementById('reward_select_2').value, '自定义勋绩');
+    assert.equal(tab.document.getElementById('custom_reward_name_2').value, '精灵之刃');
+
+    // Backspace clear wisdom -> type 3
+    tab.setInput('wisdom', '');
+    assert.equal(tab.document.querySelectorAll('.virtue-select').length, 2, 'empty wisdom keeps existing slots');
+    assert.equal(tab.document.getElementById('endurance_val').textContent, '23', 'empty wisdom keeps virtue bonus');
+    tab.setInput('wisdom', '3', { change: true, blur: true });
+    assert.equal(tab.document.querySelectorAll('.virtue-select').length, 3);
+    assert.equal(tab.document.getElementById('virtue_select_1').value, '顽强');
+    assert.equal(tab.document.getElementById('virtue_select_2').value, '坚韧不拔');
+    assert.equal(tab.document.getElementById('endurance_val').textContent, '24'); // 20 + 3 + 1
+
+    // Empty blur restores previous count without wiping selections
+    tab.setInput('valour', '', { blur: true });
+    assert.equal(tab.document.getElementById('valour').value, '3');
+    assert.equal(tab.document.getElementById('reward_select_1').value, '精工');
+
+    // Explicit 0 clears all slots
+    tab.setInput('valour', '0', { change: true, blur: true });
+    tab.setInput('wisdom', '0', { change: true, blur: true });
+    assert.equal(tab.document.querySelectorAll('.reward-select').length, 0);
+    assert.equal(tab.document.querySelectorAll('.virtue-select').length, 0);
+    assert.equal(tab.document.getElementById('endurance_val').textContent, '20');
+});
+
+// =========================================================================
+// CR-07: Wisdom/Valour clamping consistency across live calc, blur, refresh, import
+// =========================================================================
+runTest('CR-07: Wisdom=99, -1, 0, 10, 11, decimal, empty & out-of-range JSON match post-refresh values', () => {
+    const cases = [
+        { input: '99', expectedVal: '10', expectedSlots: 10, expectedEnd: '31' }, // 20 + 10 + 1
+        { input: '11', expectedVal: '10', expectedSlots: 10, expectedEnd: '31' },
+        { input: '10', expectedVal: '10', expectedSlots: 10, expectedEnd: '31' },
+        { input: '2.9', expectedVal: '2', expectedSlots: 2, expectedEnd: '23' }, // 20 + 2 + 1
+        { input: '-1', expectedVal: '0', expectedSlots: 0, expectedEnd: '20' },
+        { input: '0', expectedVal: '0', expectedSlots: 0, expectedEnd: '20' }
+    ];
+
+    for (const c of cases) {
+        const storage = createSharedStorage();
+        const tab = createTab(storage);
+        tab.setSelect('heroic_culture', '布理的人类');
+        tab.setInput('body_val', '0', { focus: true, blur: true });
+        tab.setInput('wisdom', '2', { change: true });
+        tab.document.getElementById('virtue_select_1').value = '顽强';
+        tab.document.getElementById('virtue_select_1').dispatchEvent(new tab.window.Event('change', { bubbles: true }));
+        tab.document.getElementById('virtue_select_2').value = '坚韧不拔';
+        tab.document.getElementById('virtue_select_2').dispatchEvent(new tab.window.Event('change', { bubbles: true }));
+
+        tab.setInput('wisdom', c.input, { change: true, blur: true });
+        assert.equal(tab.document.getElementById('wisdom').value, c.expectedVal, `input=${c.input} wisdom`);
+        assert.equal(tab.document.querySelectorAll('.virtue-select').length, c.expectedSlots, `input=${c.input} slots`);
+        assert.equal(tab.document.getElementById('endurance_val').textContent, c.expectedEnd, `input=${c.input} live enduranceMax`);
+
+        tab.flushTimers();
+        const refreshed = createTab(storage);
+        assert.equal(refreshed.document.getElementById('wisdom').value, c.expectedVal, `input=${c.input} refreshed wisdom`);
+        assert.equal(refreshed.document.getElementById('endurance_val').textContent, c.expectedEnd, `input=${c.input} refreshed enduranceMax`);
+    }
+
+    // Out-of-range JSON import
+    const storage3 = createSharedStorage();
+    const tab3 = createTab(storage3);
+    tab3.triggerImportText(JSON.stringify({
+        char_name: 'Over',
+        heroic_culture: '布理的人类',
+        body_val: '0',
+        valour: 99,
+        wisdom: 99,
+        virtues: ['顽强', '坚韧不拔']
+    }));
+    assert.equal(tab3.document.getElementById('valour').value, '10');
+    assert.equal(tab3.document.getElementById('wisdom').value, '10');
+    assert.equal(tab3.document.getElementById('endurance_val').textContent, '31');
+    const tab3Reload = createTab(storage3);
+    assert.equal(tab3Reload.document.getElementById('endurance_val').textContent, '31');
+});
+
+// =========================================================================
+// CR-01: Invalid JSON imports never corrupt existing character or autosave
+// =========================================================================
+runTest('CR-01: Invalid JSON structures, empty/array/syntax errors preserve Alpha and autosave; rollback works', () => {
+    const storage = createSharedStorage();
+    const tab = createTab(storage);
+
+    // Setup Alpha
+    tab.setInput('char_name', 'Alpha');
+    tab.setSelect('heroic_culture', '布理的人类');
+    tab.setInput('valour', '1', { change: true });
+    tab.document.getElementById('reward_select_1').value = '精工';
+    tab.document.getElementById('reward_select_1').dispatchEvent(new tab.window.Event('change', { bubbles: true }));
+    tab.app.gear.addCombatGearRow({ name: '长剑', damage: '4', injury: '16', load: '2', notes: '' });
+    tab.app.storage.saveToLocalStorage();
+    tab.flushTimers();
+
+    const badPayloads = [
+        { label: 'combatGear object', raw: JSON.stringify({ char_name: 'Bad', combatGear: {}, valour: '1', rewards: ['精工'] }), expectMsg: '数据结构不正确' },
+        { label: 'empty object', raw: '{}', expectMsg: '数据结构不正确' },
+        { label: 'array', raw: '[]', expectMsg: '数据结构不正确' },
+        { label: 'unrelated object', raw: '{"hello":"world"}', expectMsg: '数据结构不正确' },
+        { label: 'bad customRewards', raw: JSON.stringify({ char_name: 'Bad', customRewards: [123] }), expectMsg: '数据结构不正确' },
+        { label: 'broken json syntax', raw: '{not valid json', expectMsg: '不是有效的 JSON' }
+    ];
+
+    for (const payload of badPayloads) {
+        tab.alerts.length = 0;
+        tab.triggerImportText(payload.raw);
+        tab.flushTimers(); // ensure no delayed autosave corrupted storage!
+
+        assert(tab.alerts.some(m => m.includes(payload.expectMsg)), `${payload.label}: expected alert containing "${payload.expectMsg}", got ${JSON.stringify(tab.alerts)}`);
+        assert.equal(tab.document.getElementById('char_name').value, 'Alpha', `${payload.label}: DOM preserved`);
+        assert.equal(tab.document.querySelectorAll('#combat_gear_body tr').length, 1, `${payload.label}: gear preserved`);
+
+        const checkTab = createTab(storage);
+        assert.equal(checkTab.document.getElementById('char_name').value, 'Alpha', `${payload.label}: autosave preserved`);
+        assert.equal(checkTab.document.querySelectorAll('#combat_gear_body tr').length, 1, `${payload.label}: autosave gear preserved`);
+    }
+
+    // Simulate runtime exception mid-apply -> verify atomic rollback!
+    const origAddRow = tab.app.gear.addCombatGearRow;
+    let throwOnce = true;
+    tab.app.gear.addCombatGearRow = (rowData) => {
+        if (throwOnce) {
+            throwOnce = false;
+            throw new Error('Simulated mid-apply crash');
+        }
+        return origAddRow(rowData);
+    };
+    tab.alerts.length = 0;
+    tab.triggerImportText(JSON.stringify({
+        char_name: 'CrashChar',
+        heroic_culture: '林顿的精灵',
+        combatGear: [{ name: '长弓', damage: '3', injury: '14', load: '2', notes: '' }]
+    }));
+    tab.app.gear.addCombatGearRow = origAddRow;
+    tab.flushTimers();
+    assert.equal(tab.document.getElementById('char_name').value, 'Alpha', 'rollback restored Alpha');
+    assert.equal(tab.document.getElementById('heroic_culture').value, '布理的人类', 'rollback restored culture');
+    assert.equal(tab.document.querySelectorAll('#combat_gear_body tr').length, 1, 'rollback restored gear');
+
+    // Valid legacy archive imports cleanly
+    tab.alerts.length = 0;
+    tab.triggerImportText(JSON.stringify({
+        char_name: 'OldHero',
+        heroic_culture: '夏尔的霍比特人',
+        body_val: '3',
+        skill_awe: ['1', '2'],
+        combatGear: [{ name: '短剑', damage: '3', injury: '14', load: '1', notes: '' }]
+    }));
+    assert.equal(tab.document.getElementById('char_name').value, 'OldHero');
+    assert.equal(tab.document.getElementById('char_living_standard').value, '普通');
+    assert.equal(tab.document.querySelectorAll('#skill_awe input:checked').length, 2);
+});
+
+// =========================================================================
+// CR-08: Multi-tab overwrite protection, conflict detection, quota/disabled errors, reset
+// =========================================================================
+runTest('CR-08: Unedited tab never overwrites newer tab; cross-edit shows conflict; quota/disabled show notice; reset cancels timer', () => {
+    const storage = createSharedStorage();
+
+    // Scenario 1: Tab A saves Original -> Tab B opens -> Tab A saves Updated -> Tab B closes -> Tab C sees Updated
+    const tabA = createTab(storage);
+    tabA.setInput('char_name', 'Original');
+    tabA.flushTimers();
+
+    const tabB = createTab(storage);
+    assert.equal(tabB.document.getElementById('char_name').value, 'Original');
+    assert.equal(tabB.app.state.isDirty, false);
+
+    tabA.setInput('char_name', 'Updated');
+    tabA.flushTimers();
+
+    tabB.fireVisibilityHidden();
+    tabB.fireBeforeUnload();
+
+    const tabC = createTab(storage);
+    assert.equal(tabC.document.getElementById('char_name').value, 'Updated', 'Unedited Tab B did not overwrite Tab A');
+
+    // Scenario 1b: Cross-edit conflict in Tab B
+    tabB.setInput('char_name', 'StaleEditInB');
+    tabB.flushTimers();
+    const bannerB = tabB.document.getElementById('storage_status_banner');
+    assert.equal(bannerB.classList.contains('hidden'), false, 'Conflict banner shown in Tab B');
+    assert.equal(bannerB.dataset.kind, 'conflict');
+
+    // Storage still has Updated (not silently overwritten!)
+    const tabCheck = createTab(storage);
+    assert.equal(tabCheck.document.getElementById('char_name').value, 'Updated');
+
+    // Clicking "加载最新" in Tab B loads Updated and hides banner
+    bannerB.querySelector('button[data-action="reload"]').click();
+    assert.equal(tabB.document.getElementById('char_name').value, 'Updated');
+    assert.equal(bannerB.classList.contains('hidden'), true);
+
+    // Scenario 2a: QuotaExceededError shows visible notice
+    storage.mode = 'quota';
+    tabA.setInput('char_name', 'QuotaFail');
+    tabA.flushTimers();
+    const bannerA = tabA.document.getElementById('storage_status_banner');
+    assert.equal(bannerA.classList.contains('hidden'), false, 'Quota banner shown');
+    assert.equal(bannerA.dataset.kind, 'error');
+    assert(bannerA.querySelector('.storage-notice-text').textContent.includes('空间已满'));
+    assert.equal(tabA.app.state.isDirty, true);
+
+    // Recovery when storage works again
+    storage.mode = 'normal';
+    tabA.app.storage.saveToLocalStorage({ force: true });
+    assert.equal(bannerA.classList.contains('hidden'), true, 'Banner hides on successful save');
+
+    // Scenario 2b: Disabled storage doesn't crash on load, edit, or reset
+    const disabledStorage = createSharedStorage();
+    disabledStorage.mode = 'disabled';
+    const tabDisabled = createTab(disabledStorage);
+    const bannerD = tabDisabled.document.getElementById('storage_status_banner');
+    assert.equal(bannerD.classList.contains('hidden'), false, 'Disabled storage banner shown on load');
+    tabDisabled.setInput('char_name', 'CantSave');
+    tabDisabled.flushTimers();
+    tabDisabled.document.getElementById('reset-btn').click();
+    assert.equal(tabDisabled.document.getElementById('char_name').value, '');
+
+    // Scenario 3: Reset cancels pending autosave timer and beforeunload does not resurrect data
+    const resetStorage = createSharedStorage();
+    const tabR = createTab(resetStorage);
+    tabR.setInput('char_name', 'ToBeReset');
+    assert.equal(tabR.pendingTimerCount(), 1, 'Pending timer exists before reset');
+    tabR.document.getElementById('reset-btn').click();
+    assert.equal(tabR.pendingTimerCount(), 0, 'Reset cancelled pending autosave timer');
+    tabR.fireBeforeUnload();
+    tabR.flushTimers();
+    const tabAfterReset = createTab(resetStorage);
+    assert.equal(tabAfterReset.document.getElementById('char_name').value, '', 'Sheet stays empty after reset + refresh');
+});
+
+const failed = results.filter(r => !r.pass);
+console.log(`\nSummary: ${results.length - failed.length}/${results.length} test suites passed.`);
+if (failed.length > 0) process.exit(1);

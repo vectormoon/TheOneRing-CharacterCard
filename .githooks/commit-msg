@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+
+MSG_FILE="$1"
+
+if ! command -v node >/dev/null 2>&1; then
+    echo "[commit-msg] Error: Node.js is required to validate commit messages." >&2
+    exit 1
+fi
+
+node - "$MSG_FILE" <<'EOF'
+const fs = require('node:fs');
+
+const msgFile = process.argv[2];
+const raw = fs.readFileSync(msgFile, 'utf8');
+const lines = raw.split(/\r?\n/);
+const header = lines.find(line => line.trim() !== '' && !line.trimStart().startsWith('#')) || '';
+
+const bypassPatterns = [
+    /^Merge\b/,
+    /^Revert\s+"/,
+    /^(fixup|squash|amend)!\s+/
+];
+
+if (bypassPatterns.some(re => re.test(header))) {
+    process.exit(0);
+}
+
+const conventionalRe = /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: \S.*$/;
+
+if (!conventionalRe.test(header)) {
+    console.error('[commit-msg] 提交信息不符合 Conventional Commits 规范。');
+    console.error(`  当前标题: ${header || '(空)'}`);
+    console.error('  允许格式: <type>[optional (scope)][!]: <description>');
+    console.error('  常用类型: feat | fix | docs | style | refactor | perf | test | build | ci | chore | revert');
+    console.error('  示例:');
+    console.error('    fix: 修复手动修改生活水平无法恢复的问题');
+    console.error('    feat(ui): add autosave conflict notice banner');
+    console.error('    docs(readme): clarify localStorage backup guidance');
+    process.exit(1);
+}
+EOF
