@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "版本标签，例如 v1.2.0"
+        description: "新版本标签，例如 v1.2.0 或 v1.2.0-beta.1（支持 alpha、beta、rc）"
         required: true
         type: string
       notes:
@@ -23,25 +23,44 @@ jobs:
   publish:
     name: Package and publish
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Create ZIP archive
-        id: package
+      - name: Validate release tag
         shell: bash
-        env:
-          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
 
-          safe_tag="${RELEASE_TAG//\//-}"
-          archive="TheOneRing-CharacterCard-${safe_tag}.zip"
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)(\.[0-9]+)?)?$ ]]; then
+            echo "::error::版本号格式错误，请使用 v1.2.0 或 v1.2.0-beta.1 等格式。"
+            exit 1
+          fi
+
+          existing_tag="$(git ls-remote --refs origin "refs/tags/$RELEASE_TAG")"
+          if [[ -n "$existing_tag" ]]; then
+            echo "::error::远端标签 $RELEASE_TAG 已存在，请使用新版本号。"
+            exit 1
+          fi
+
+      - name: Run regression tests
+        run: node tests/regression.mjs
+
+      - name: Create ZIP archive
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          folder="TheOneRing-CharacterCard-${RELEASE_TAG}"
+          archive="${folder}.zip"
 
           git archive \
             --format=zip \
-            --prefix="TheOneRing-CharacterCard-${safe_tag}/" \
+            --prefix="$folder/" \
             --output="$archive" \
             "$GITHUB_SHA"
 
@@ -51,7 +70,6 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.tag }}
           RELEASE_NOTES: ${{ inputs.notes }}
           ARCHIVE: ${{ steps.package.outputs.archive }}
         run: |
@@ -59,8 +77,18 @@ jobs:
 
           printf '%s\n' "$RELEASE_NOTES" > release-notes.md
 
+          extra_args=()
+          if [[ "$RELEASE_TAG" == *-* ]]; then
+            extra_args+=(--prerelease)
+          fi
+
+          # 如果校验后有人创建了同名标签，创建引用会失败，避免发布到其他提交。
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" --silent \
+            -f ref="refs/tags/$RELEASE_TAG" -f sha="$GITHUB_SHA"
+
           gh release create "$RELEASE_TAG" "$ARCHIVE" \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
+            --verify-tag \
             --title "$RELEASE_TAG" \
-            --notes-file release-notes.md
+            --notes-file release-notes.md \
+            "${extra_args[@]}"
