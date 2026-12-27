@@ -1,5 +1,28 @@
 (function() {
     const app = window.TorCharacterApp = window.TorCharacterApp || {};
+    const LEGACY_TRAIT_ALIASES = {
+        '内敛': '隐秘'
+    };
+    const LEGACY_VIRTUE_ALIASES = {
+        '箭无虚发': '烈矢',
+        '矮人的战斧啊！': '“矮人的战斧啊！”',
+        '破碎咒语': '未全古咒',
+        '不屈灵魂': '不屈精魄',
+        '旧时之忆': '旧日之忆',
+        '销声匿迹': '天生善匿',
+        '精确瞄准': '百发百中',
+        '王者威势': '王者威严',
+        '意志之力': '勇毅魂芒'
+    };
+
+    function normalizeLegacyTrait(name) {
+        return LEGACY_TRAIT_ALIASES[name] || name;
+    }
+
+    function normalizeLegacyVirtue(name) {
+        return LEGACY_VIRTUE_ALIASES[name] || name;
+    }
+
     const KNOWN_SPECIAL_KEYS = new Set([
         'gameMode',
         'rewards',
@@ -553,10 +576,10 @@
             }
 
             if (charData.trait1_select) {
-                app.elements.trait1Select.value = charData.trait1_select;
+                app.elements.trait1Select.value = normalizeLegacyTrait(charData.trait1_select);
             }
             if (charData.trait2_select) {
-                app.elements.trait2Select.value = charData.trait2_select;
+                app.elements.trait2Select.value = normalizeLegacyTrait(charData.trait2_select);
             }
             app.core.updateTraitDescriptionsAndDuplicates();
 
@@ -584,7 +607,7 @@
             const virtueSelects = document.querySelectorAll('.virtue-select');
             virtueSelects.forEach((select, index) => {
                 if (savedVirtues[index]) {
-                    select.value = savedVirtues[index];
+                    select.value = normalizeLegacyVirtue(savedVirtues[index]);
                     select.dispatchEvent(new Event('change', { bubbles: true }));
                 }
             });

@@ -1143,7 +1143,7 @@ runTest('CR-09: Peoples of Wilderland cultures (Beornings, Mirkwood Elves, Woodm
             culture: '黑森林的精灵', blessing: '薄暮之子', living: '节俭',
             attrs: ['5', '2', '7'], expect: { endurance: '23', hope: '10', parry: '21' },
             skills: { skill_stealth: 3, skill_search: 2, skill_lore: 2, skill_courtesy: 0 },
-            orPair: ['prof_bows', 'prof_spears'], trait: '内敛',
+            orPair: ['prof_bows', 'prof_spears'], trait: '隐秘',
             virtue: '夜战骁将', virtueStat: ['parry_val', '21']
         },
         {
@@ -1310,6 +1310,67 @@ runTest('CR-10: Beorning\'s Spell activates bear paw marks on Strength skills (m
     assert.equal(tabImported.document.getElementById('strength_skills_column').classList.contains('beorning-spell-active'), false);
     assert.equal(tabImported.document.getElementById('beorning_spell_badge').hidden, true, 'Badge hidden again after switching virtue away');
     assert.deepEqual(Array.from(tabImported.app.rewards.getBeorningSpellMarks()), []);
+});
+
+// =========================================================================
+// CR-11: Core rulebook updated texts & backward-compatible legacy JSON migration
+// =========================================================================
+runTest('CR-11: Core rulebook blessings, calling features, rewards, virtues & legacy JSON alias migration work', () => {
+    // 1. Verify updated cultural blessings & calling features
+    const storage = createSharedStorage();
+    const tab = createTab(storage);
+    const doc = tab.document;
+
+    tab.setSelect('heroic_culture', '巴德一族的人类');
+    assert.equal(doc.getElementById('cultural_blessing').value, '刚毅之心');
+    assert.equal(doc.getElementById('cultural_blessing_desc').textContent, '你的英勇检定都视作优势。');
+
+    tab.setSelect('calling', '寻宝客');
+    assert.equal(doc.getElementById('trait3_calling_feature').value, '飞贼');
+    assert(doc.getElementById('trait3_desc').textContent.includes('进入被看守区域的手段'));
+
+    tab.setSelect('heroic_culture', '北方的游民');
+    assert(doc.getElementById('cultural_blessing_desc').textContent.includes('杜内丹人之训'));
+
+    // 2. Verify legacy JSON import migrates renamed traits & virtues and preserves stat bonuses
+    const dwarfLegacy = {
+        char_name: '索林',
+        heroic_culture: '都林一族的矮人',
+        calling: '寻宝客',
+        heart_val: '4',
+        trait1_select: '内敛',
+        wisdom: 3,
+        virtues: ['不屈灵魂', '破碎咒语', '矮人的战斧啊！']
+    };
+    tab.triggerImportText(JSON.stringify(dwarfLegacy));
+    assert.equal(doc.getElementById('trait1_select').value, '隐秘', 'legacy trait 内敛 migrates to 隐秘');
+    assert.notEqual(doc.getElementById('trait1_desc').textContent, '', 'migrated trait has description');
+    assert.equal(doc.getElementById('trait3_calling_feature').value, '飞贼', 'calling feature updates to 飞贼');
+    assert.equal(doc.getElementById('virtue_select_1').value, '不屈精魄', 'legacy virtue 不屈灵魂 migrates to 不屈精魄');
+    assert.equal(doc.getElementById('virtue_select_2').value, '未全古咒', 'legacy virtue 破碎咒语 migrates to 未全古咒');
+    assert.equal(doc.getElementById('virtue_select_3').value, '“矮人的战斧啊！”', 'legacy virtue 矮人的战斧啊！ migrates');
+    assert.equal(doc.getElementById('hope_val').textContent, '13', '不屈精魄 +1 hope bonus applied (4 + 8 + 1)');
+
+    // 3. Verify remaining legacy virtue aliases across Bardings, Elves, Hobbits, Rangers
+    const aliasChecks = [
+        { culture: '巴德一族的人类', oldVirtue: '箭无虚发', newVirtue: '烈矢' },
+        { culture: '林顿的精灵', oldVirtue: '旧时之忆', newVirtue: '旧日之忆' },
+        { culture: '夏尔的霍比特人', oldVirtue: '销声匿迹', newVirtue: '天生善匿' },
+        { culture: '夏尔的霍比特人', oldVirtue: '精确瞄准', newVirtue: '百发百中' },
+        { culture: '北方的游民', oldVirtue: '王者威势', newVirtue: '王者威严' },
+        { culture: '北方的游民', oldVirtue: '意志之力', newVirtue: '勇毅魂芒' }
+    ];
+    for (const check of aliasChecks) {
+        const t = createTab(createSharedStorage());
+        t.triggerImportText(JSON.stringify({
+            char_name: 'AliasTest',
+            heroic_culture: check.culture,
+            wisdom: 1,
+            virtues: [check.oldVirtue]
+        }));
+        assert.equal(t.document.getElementById('virtue_select_1').value, check.newVirtue, `${check.oldVirtue} -> ${check.newVirtue}`);
+        assert.notEqual(t.document.getElementById('virtue_desc_1').innerText, '', `${check.newVirtue} has description`);
+    }
 });
 
 const failed = results.filter(r => !r.pass);
