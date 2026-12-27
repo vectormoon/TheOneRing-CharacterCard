@@ -4,6 +4,7 @@
 
 **《魔戒》（*The One Ring* 2e）中文交互式自动人物卡 & 海豹骰检定插件**
 
+[![Online](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%BD%BF%E7%94%A8-tor.littlebean.vip-9e1e24?style=flat-square)](https://tor.littlebean.vip/)
 [![Release](https://img.shields.io/github/v/release/vectormoon/TheOneRing-CharacterCard?style=flat-square&color=8b261d&label=Release)](https://github.com/vectormoon/TheOneRing-CharacterCard/releases)
 [![License](https://img.shields.io/github/license/vectormoon/TheOneRing-CharacterCard?style=flat-square&color=b48a3e)](./LICENSE)
 [![Pure Frontend](https://img.shields.io/badge/Tech-HTML%20%2F%20CSS%20%2F%20JS-4a5568?style=flat-square)](#项目结构)
@@ -37,6 +38,12 @@
 ---
 
 ## 快速开始
+
+### 在线使用（推荐）
+
+直接访问 **[https://tor.littlebean.vip/](https://tor.littlebean.vip/)** 即可开始建卡，无需下载解压；角色数据仅保存在当前浏览器本地。
+
+### 离线使用
 
 1. 前往本仓库的 [Releases 页面](https://github.com/vectormoon/TheOneRing-CharacterCard/releases) 下载最新版本压缩包（或直接克隆本仓库）。
 2. 将压缩包完整解压至本地目录。
