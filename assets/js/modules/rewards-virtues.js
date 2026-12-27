@@ -8,6 +8,8 @@
     const customRewardOptionPrefix = '__custom_reward__::';
     const BEORNING_SPELL_VIRTUE = '贝奥恩的魔咒';
     const BEORNING_SPELL_MAX = 3;
+    const BROKEN_SPELLS_VIRTUE = '未全古咒';
+    const BROKEN_SPELLS_MAX = 3;
     const STRENGTH_SKILLS = [
         { id: 'skill_awe', name: '威慑' },
         { id: 'skill_athletics', name: '运动' },
@@ -16,7 +18,23 @@
         { id: 'skill_song', name: '歌唱' },
         { id: 'skill_craft', name: '手艺' }
     ];
+    const ALL_SKILLS = [
+        ...STRENGTH_SKILLS,
+        { id: 'skill_enhearten', name: '鼓舞' },
+        { id: 'skill_travel', name: '旅行' },
+        { id: 'skill_insight', name: '洞悉' },
+        { id: 'skill_healing', name: '医疗' },
+        { id: 'skill_courtesy', name: '礼仪' },
+        { id: 'skill_battle', name: '作战' },
+        { id: 'skill_persuade', name: '说服' },
+        { id: 'skill_stealth', name: '潜行' },
+        { id: 'skill_search', name: '搜索' },
+        { id: 'skill_explore', name: '探索' },
+        { id: 'skill_riddle', name: '暗语' },
+        { id: 'skill_lore', name: '学识' }
+    ];
     const STRENGTH_SKILL_NAME_MAP = Object.fromEntries(STRENGTH_SKILLS.map(s => [s.id, s.name]));
+    const ALL_SKILL_NAME_MAP = Object.fromEntries(ALL_SKILLS.map(s => [s.id, s.name]));
     const BEAR_PAW_SVG = [
         '<svg class="bear-paw-icon" viewBox="0 0 28 28" aria-hidden="true" focusable="false">',
         '<path class="paw-claw" d="M2.3 9.7 L1.5 6.4 L4.1 8.8 Z M7.3 6.5 L7.5 3.1 L9.6 6.1 Z M12.9 5.4 L14 2 L15.1 5.4 Z M18.4 6.1 L20.5 3.1 L20.7 6.5 Z M23.9 8.8 L26.5 6.4 L25.7 9.7 Z"/>',
@@ -28,7 +46,20 @@
         '<path class="paw-pad paw-palm" d="M6.2 18.2 C6.2 15.2 9.6 13.8 14 13.8 C18.4 13.8 21.8 15.2 21.8 18.2 C21.8 21.4 19.4 24.4 16.2 24.4 C15 24.4 14.5 23.7 14 23.7 C13.5 23.7 13 24.4 11.8 24.4 C8.6 24.4 6.2 21.4 6.2 18.2 Z"/>',
         '</svg>'
     ].join('');
+    const ANVIL_MARK_SVG = [
+        '<svg class="anvil-mark-icon" viewBox="0 0 32 28" aria-hidden="true" focusable="false">',
+        '<path class="anvil-body" d="M5 15.2 H28.2 C26.6 18.1 24.4 19.6 21.3 19.6 H8.4 L5.7 18.1 Z"/>',
+        '<path class="anvil-body" d="M8.9 20.9 H19.6 L21.5 26.2 H6.9 Z"/>',
+        '<path class="anvil-hammer" d="M11.1 13.2 L11.5 6.9 C11.8 4.4 13.4 2.5 15.6 1.8 C14.5 3.6 14.4 5.9 14.6 8.6 L14.7 13.2 Z"/>',
+        '<path class="anvil-hammer" d="M15.6 7.5 H17.4 V10.1 H15.6 Z"/>',
+        '<path class="anvil-hammer" d="M18.3 8.1 L28.4 7.7 L30.1 8.8 L28.4 9.9 L18.3 9.5 Z"/>',
+        '<path class="anvil-spark" d="M9.4 13.5 L5.2 9.9 M16.4 13.6 L19.8 10.6"/>',
+        '<path class="anvil-spark" d="M2.2 7.5 L6.2 8.2 M3.7 5.7 L4.7 9.9 M5.6 6.2 L2.8 9.2"/>',
+        '<path class="anvil-spark" d="M21 4.4 L25.2 5.4 M22.7 2.8 L23.5 6.9 M24.7 3.3 L21.4 6.3"/>',
+        '</svg>'
+    ].join('');
     let beorningSpellLimitTimer = null;
+    let brokenSpellsLimitTimer = null;
     const MAX_FEATURE_SLOTS = 10;
     let lastValidValour = 0;
     let lastValidWisdom = 0;
@@ -106,6 +137,235 @@
         });
 
         syncBeorningSpellUI();
+        syncBrokenSpellsUI();
+    }
+
+    function getSkillRankCount(skillId) {
+        const container = document.getElementById(skillId);
+        if (!container) return 0;
+        return container.querySelectorAll('input:checked').length;
+    }
+
+    function hasBrokenSpellsVirtue() {
+        const selects = document.querySelectorAll('.virtue-select');
+        return Array.from(selects).some(select => select.value === BROKEN_SPELLS_VIRTUE);
+    }
+
+    function normalizeBrokenSpellMarks(rawMarks, options = {}) {
+        const { requireRank = false } = options;
+        if (!Array.isArray(rawMarks)) return [];
+        const unique = [];
+        for (const id of rawMarks) {
+            if (typeof id !== 'string') continue;
+            if (!Object.prototype.hasOwnProperty.call(ALL_SKILL_NAME_MAP, id)) continue;
+            if (requireRank && getSkillRankCount(id) < 1) continue;
+            if (!unique.includes(id)) unique.push(id);
+            if (unique.length >= BROKEN_SPELLS_MAX) break;
+        }
+        return unique;
+    }
+
+    function getBrokenSpellMarks() {
+        if (!hasBrokenSpellsVirtue()) return [];
+        return normalizeBrokenSpellMarks(app.state.brokenSpellMarks, { requireRank: true });
+    }
+
+    function setBrokenSpellMarks(rawMarks) {
+        app.state.brokenSpellMarks = normalizeBrokenSpellMarks(rawMarks, { requireRank: true });
+        syncBrokenSpellsUI();
+    }
+
+    function triggerBrokenSpellsLimitFeedback() {
+        const badge = document.getElementById('broken_spells_badge');
+        if (badge) {
+            badge.classList.remove('is-limit-hit');
+            badge.classList.add('is-limit-hit');
+        }
+        if (brokenSpellsLimitTimer) clearTimeout(brokenSpellsLimitTimer);
+        brokenSpellsLimitTimer = setTimeout(() => {
+            brokenSpellsLimitTimer = null;
+            if (badge) badge.classList.remove('is-limit-hit');
+        }, 500);
+    }
+
+    function triggerAnvilIneligibleFeedback(skillId) {
+        const skillsSection = document.getElementById('skills_section');
+        if (!skillsSection) return;
+        const btn = skillsSection.querySelector(`.anvil-mark-btn[data-skill-id="${skillId}"]`);
+        if (!btn) return;
+        const skillItem = btn.closest('.skill-item');
+        btn.classList.remove('is-ineligible-shake');
+        btn.classList.add('is-ineligible-shake');
+        if (skillItem) {
+            skillItem.classList.remove('needs-rank-hint');
+            skillItem.classList.add('needs-rank-hint');
+        }
+        setTimeout(() => {
+            btn.classList.remove('is-ineligible-shake');
+            if (skillItem) skillItem.classList.remove('needs-rank-hint');
+        }, 520);
+    }
+
+    function toggleBrokenSpellMark(skillId) {
+        if (!hasBrokenSpellsVirtue()) return false;
+        if (!Object.prototype.hasOwnProperty.call(ALL_SKILL_NAME_MAP, skillId)) return false;
+
+        const current = normalizeBrokenSpellMarks(app.state.brokenSpellMarks, { requireRank: true });
+        const existingIdx = current.indexOf(skillId);
+        let stampedNow = false;
+
+        if (existingIdx !== -1) {
+            current.splice(existingIdx, 1);
+        } else {
+            if (getSkillRankCount(skillId) < 1) {
+                triggerAnvilIneligibleFeedback(skillId);
+                return false;
+            }
+            if (current.length >= BROKEN_SPELLS_MAX) {
+                triggerBrokenSpellsLimitFeedback();
+                return false;
+            }
+            current.push(skillId);
+            stampedNow = true;
+        }
+
+        app.state.brokenSpellMarks = current;
+        syncBrokenSpellsUI({ stampedSkillId: stampedNow ? skillId : null });
+
+        if (!app.state.isRestoring && app.storage && app.storage.scheduleAutoSave) {
+            app.storage.scheduleAutoSave(200);
+        }
+        return true;
+    }
+
+    function ensureBrokenSpellsControls() {
+        ALL_SKILLS.forEach(skill => {
+            const rankEl = document.getElementById(skill.id);
+            if (!rankEl) return;
+            const skillItem = rankEl.closest('.skill-item');
+            if (!skillItem || skillItem.querySelector('.anvil-mark-btn')) return;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'anvil-mark-btn';
+            btn.dataset.skillId = skill.id;
+            btn.setAttribute('aria-pressed', 'false');
+            btn.setAttribute('aria-disabled', 'false');
+            btn.setAttribute('aria-label', `未全古咒铁砧印记：${skill.name}`);
+            btn.title = `点击为「${skill.name}」打上铁砧印记（未全古咒）`;
+            btn.innerHTML = ANVIL_MARK_SVG;
+
+            const nameLabel = skillItem.querySelector('.skill-name-label');
+            if (nameLabel && nameLabel.parentNode === skillItem) {
+                skillItem.insertBefore(btn, nameLabel);
+            } else {
+                skillItem.appendChild(btn);
+            }
+        });
+    }
+
+    function getActiveBrokenSpellsVirtueItem() {
+        const selects = document.querySelectorAll('.virtue-select');
+        const activeSelect = Array.from(selects).find(select => select.value === BROKEN_SPELLS_VIRTUE);
+        return activeSelect ? activeSelect.closest('.info-item') : null;
+    }
+
+    function syncBrokenSpellsUI(options = {}) {
+        const { stampedSkillId = null, pruneInvalid = false } = options;
+        ensureBrokenSpellsControls();
+
+        const activeVirtueItem = getActiveBrokenSpellsVirtueItem();
+        const active = Boolean(activeVirtueItem);
+        const prevMarks = Array.isArray(app.state.brokenSpellMarks) ? app.state.brokenSpellMarks : [];
+        if (!active && !app.state.isRestoring) {
+            app.state.brokenSpellMarks = [];
+        }
+        const shouldRequireRank = !app.state.isRestoring || pruneInvalid;
+        const marks = active
+            ? normalizeBrokenSpellMarks(app.state.brokenSpellMarks, { requireRank: shouldRequireRank })
+            : [];
+        const didPrune = active && shouldRequireRank && marks.length !== prevMarks.length;
+        if (active) {
+            app.state.brokenSpellMarks = marks;
+        }
+        const isFull = marks.length >= BROKEN_SPELLS_MAX;
+
+        document.querySelectorAll('#virtues_container .info-item.has-broken-spells-badge').forEach(item => {
+            if (item !== activeVirtueItem) {
+                item.classList.remove('has-broken-spells-badge');
+            }
+        });
+
+        let badge = document.getElementById('broken_spells_badge');
+        if (active && activeVirtueItem) {
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.id = 'broken_spells_badge';
+                badge.className = 'broken-spells-badge';
+                badge.setAttribute('aria-live', 'polite');
+                badge.title = '未全古咒：在任意 3 项至少拥有 1 个等级的技能上打上铁砧印记（消耗 1 希望点可获得魔法成功）';
+                badge.innerHTML = `${ANVIL_MARK_SVG}<span class="broken-spells-count">0/${BROKEN_SPELLS_MAX}</span>`;
+            }
+            if (badge.parentNode !== activeVirtueItem) {
+                activeVirtueItem.appendChild(badge);
+            }
+            activeVirtueItem.classList.add('has-broken-spells-badge');
+            badge.hidden = false;
+            badge.classList.toggle('is-complete', isFull);
+            const countEl = badge.querySelector('.broken-spells-count');
+            if (countEl) {
+                countEl.textContent = `${marks.length}/${BROKEN_SPELLS_MAX}`;
+            }
+        } else if (badge) {
+            badge.hidden = true;
+            badge.remove();
+        }
+
+        const skillsSection = document.getElementById('skills_section');
+        if (skillsSection) {
+            skillsSection.classList.toggle('broken-spells-active', active);
+            skillsSection.classList.toggle('broken-spells-full', active && isFull);
+
+            skillsSection.querySelectorAll('.anvil-mark-btn').forEach(btn => {
+                const skillId = btn.dataset.skillId;
+                const skillName = ALL_SKILL_NAME_MAP[skillId] || '';
+                const rank = getSkillRankCount(skillId);
+                const isEligible = rank >= 1;
+                const isMarked = active && isEligible && marks.includes(skillId);
+                const isIneligible = active && !isEligible;
+                const isAtLimit = active && isFull && !isMarked && isEligible;
+                const skillItem = btn.closest('.skill-item');
+
+                btn.setAttribute('aria-pressed', isMarked ? 'true' : 'false');
+                btn.setAttribute('aria-disabled', (isIneligible || isAtLimit) ? 'true' : 'false');
+                btn.classList.toggle('is-marked', isMarked);
+                btn.classList.toggle('is-ineligible', isIneligible);
+                btn.classList.toggle('is-at-limit', isAtLimit);
+                if (skillItem) {
+                    skillItem.classList.toggle('has-anvil-mark', isMarked);
+                }
+
+                if (isMarked) {
+                    btn.title = `「${skillName}」已打上铁砧印记（消耗 1 希望点可获得魔法成功；点击取消）`;
+                } else if (isIneligible) {
+                    btn.title = `「${skillName}」当前为 0 级，需至少拥有 1 个等级才可标记（未全古咒）`;
+                } else if (isAtLimit) {
+                    btn.title = `已选满 ${BROKEN_SPELLS_MAX} 项技能，请先取消任一铁砧印记`;
+                } else {
+                    btn.title = `点击为「${skillName}」打上铁砧印记（未全古咒 ${marks.length}/${BROKEN_SPELLS_MAX}）`;
+                }
+
+                if (stampedSkillId && skillId === stampedSkillId && isMarked) {
+                    btn.classList.remove('just-stamped');
+                    btn.classList.add('just-stamped');
+                    setTimeout(() => btn.classList.remove('just-stamped'), 320);
+                }
+            });
+        }
+
+        if (didPrune && !app.state.isRestoring && app.storage && app.storage.scheduleAutoSave) {
+            app.storage.scheduleAutoSave(200);
+        }
     }
 
     function hasBeorningSpellVirtue() {
@@ -177,21 +437,6 @@
     }
 
     function ensureBeorningSpellControls() {
-        const strengthCol = document.getElementById('strength_skills_column');
-        if (!strengthCol) return;
-
-        const header = strengthCol.querySelector('.skills-col-header');
-        if (header && !document.getElementById('beorning_spell_badge')) {
-            const badge = document.createElement('span');
-            badge.id = 'beorning_spell_badge';
-            badge.className = 'beorning-spell-badge';
-            badge.hidden = true;
-            badge.setAttribute('aria-live', 'polite');
-            badge.title = '贝奥恩的魔咒：在下方选择 3 项体魄技能打上熊爪印记（消耗 1 点希望可取得魔法成功）';
-            badge.innerHTML = `${BEAR_PAW_SVG}<span class="beorning-spell-count">0/${BEORNING_SPELL_MAX}</span>`;
-            header.appendChild(badge);
-        }
-
         STRENGTH_SKILLS.forEach(skill => {
             const rankEl = document.getElementById(skill.id);
             if (!rankEl) return;
@@ -216,11 +461,18 @@
         });
     }
 
+    function getActiveBeorningSpellVirtueItem() {
+        const selects = document.querySelectorAll('.virtue-select');
+        const activeSelect = Array.from(selects).find(select => select.value === BEORNING_SPELL_VIRTUE);
+        return activeSelect ? activeSelect.closest('.info-item') : null;
+    }
+
     function syncBeorningSpellUI(options = {}) {
         const { stampedSkillId = null } = options;
         ensureBeorningSpellControls();
 
-        const active = hasBeorningSpellVirtue();
+        const activeVirtueItem = getActiveBeorningSpellVirtueItem();
+        const active = Boolean(activeVirtueItem);
         if (!active && !app.state.isRestoring) {
             app.state.beorningSpellMarks = [];
         }
@@ -230,20 +482,41 @@
         }
         const isFull = marks.length >= BEORNING_SPELL_MAX;
 
+        document.querySelectorAll('#virtues_container .info-item.has-beorning-spell-badge').forEach(item => {
+            if (item !== activeVirtueItem) {
+                item.classList.remove('has-beorning-spell-badge');
+            }
+        });
+
+        let badge = document.getElementById('beorning_spell_badge');
+        if (active && activeVirtueItem) {
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.id = 'beorning_spell_badge';
+                badge.className = 'beorning-spell-badge';
+                badge.setAttribute('aria-live', 'polite');
+                badge.title = '贝奥恩的魔咒：在体魄技艺中选择 3 项技能打上熊爪印记（消耗 1 点希望可取得魔法成功）';
+                badge.innerHTML = `${BEAR_PAW_SVG}<span class="beorning-spell-count">0/${BEORNING_SPELL_MAX}</span>`;
+            }
+            if (badge.parentNode !== activeVirtueItem) {
+                activeVirtueItem.appendChild(badge);
+            }
+            activeVirtueItem.classList.add('has-beorning-spell-badge');
+            badge.hidden = false;
+            badge.classList.toggle('is-complete', isFull);
+            const countEl = badge.querySelector('.beorning-spell-count');
+            if (countEl) {
+                countEl.textContent = `${marks.length}/${BEORNING_SPELL_MAX}`;
+            }
+        } else if (badge) {
+            badge.hidden = true;
+            badge.remove();
+        }
+
         const strengthCol = document.getElementById('strength_skills_column');
         if (strengthCol) {
             strengthCol.classList.toggle('beorning-spell-active', active);
             strengthCol.classList.toggle('beorning-spell-full', active && isFull);
-
-            const badge = document.getElementById('beorning_spell_badge');
-            if (badge) {
-                badge.hidden = !active;
-                badge.classList.toggle('is-complete', active && isFull);
-                const countEl = badge.querySelector('.beorning-spell-count');
-                if (countEl) {
-                    countEl.textContent = `${marks.length}/${BEORNING_SPELL_MAX}`;
-                }
-            }
 
             strengthCol.querySelectorAll('.bear-paw-btn').forEach(btn => {
                 const skillId = btn.dataset.skillId;
@@ -999,6 +1272,7 @@
         });
 
         ensureBeorningSpellControls();
+        ensureBrokenSpellsControls();
 
         const strengthCol = document.getElementById('strength_skills_column');
         if (strengthCol) {
@@ -1006,6 +1280,15 @@
                 const btn = event.target.closest('.bear-paw-btn');
                 if (!btn) return;
                 toggleBeorningSpellMark(btn.dataset.skillId);
+            });
+        }
+
+        const skillsSection = document.getElementById('skills_section');
+        if (skillsSection) {
+            skillsSection.addEventListener('click', (event) => {
+                const btn = event.target.closest('.anvil-mark-btn');
+                if (!btn) return;
+                toggleBrokenSpellMark(btn.dataset.skillId);
             });
         }
 
@@ -1056,6 +1339,11 @@
         setBeorningSpellMarks,
         toggleBeorningSpellMark,
         syncBeorningSpellUI,
+        hasBrokenSpellsVirtue,
+        getBrokenSpellMarks,
+        setBrokenSpellMarks,
+        toggleBrokenSpellMark,
+        syncBrokenSpellsUI,
         init
     };
 })();

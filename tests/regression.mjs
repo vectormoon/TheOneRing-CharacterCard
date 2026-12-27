@@ -1241,7 +1241,7 @@ runTest('CR-10: Beorning\'s Spell activates bear paw marks on Strength skills (m
     const strengthCol = doc.getElementById('strength_skills_column');
     assert(strengthCol, 'Strength skills column should exist');
     assert.equal(strengthCol.classList.contains('beorning-spell-active'), false, 'Inactive by default');
-    assert.equal(doc.getElementById('beorning_spell_badge').hidden, true, 'Badge hidden when virtue not selected');
+    assert.equal(doc.getElementById('beorning_spell_badge'), null, 'Badge absent when virtue not selected');
 
     // Select Beornings + Wisdom 1 + Beorning's Spell
     tab.setSelect('heroic_culture', '贝奥恩一族');
@@ -1249,7 +1249,9 @@ runTest('CR-10: Beorning\'s Spell activates bear paw marks on Strength skills (m
     tab.setSelect('virtue_select_1', '贝奥恩的魔咒');
 
     assert.equal(strengthCol.classList.contains('beorning-spell-active'), true, 'Active when Beorning\'s Spell selected');
-    assert.equal(doc.getElementById('beorning_spell_badge').hidden, false, 'Badge visible when Beorning\'s Spell selected');
+    const pawBadge = doc.getElementById('beorning_spell_badge');
+    assert(pawBadge && pawBadge.hidden === false, 'Badge visible inside Beorning\'s Spell virtue slot');
+    assert.equal(pawBadge.parentNode, doc.getElementById('virtue_select_1').closest('.info-item'), 'Badge mounted in active virtue slot');
     const pawButtons = strengthCol.querySelectorAll('.bear-paw-btn');
     assert.equal(pawButtons.length, 6, 'All 6 Strength skills have bear paw toggle buttons');
     assert.equal(doc.getElementById('beorning_spell_badge').querySelector('.beorning-spell-count').textContent, '0/3');
@@ -1308,7 +1310,7 @@ runTest('CR-10: Beorning\'s Spell activates bear paw marks on Strength skills (m
     // Changing virtue away clears marks and hides UI
     tabImported.setSelect('virtue_select_1', '巨熊之友');
     assert.equal(tabImported.document.getElementById('strength_skills_column').classList.contains('beorning-spell-active'), false);
-    assert.equal(tabImported.document.getElementById('beorning_spell_badge').hidden, true, 'Badge hidden again after switching virtue away');
+    assert.equal(tabImported.document.getElementById('beorning_spell_badge'), null, 'Badge removed after switching virtue away');
     assert.deepEqual(Array.from(tabImported.app.rewards.getBeorningSpellMarks()), []);
 });
 
@@ -1371,6 +1373,126 @@ runTest('CR-11: Core rulebook blessings, calling features, rewards, virtues & le
         assert.equal(t.document.getElementById('virtue_select_1').value, check.newVirtue, `${check.oldVirtue} -> ${check.newVirtue}`);
         assert.notEqual(t.document.getElementById('virtue_desc_1').innerText, '', `${check.newVirtue} has description`);
     }
+});
+
+// =========================================================================
+// CR-12: Broken Spells (未全古咒) Anvil marks across all 18 skills with rank >= 1 gate
+// =========================================================================
+runTest('CR-12: Broken Spells activates anvil marks across all 18 skills, enforces rank >= 1 & max 3, dynamically prunes rank-0 drops & persists', () => {
+    const storage = createSharedStorage();
+    const tab = createTab(storage);
+    const doc = tab.document;
+
+    const skillsSection = doc.getElementById('skills_section');
+    assert(skillsSection, 'Skills section should exist');
+    assert.equal(skillsSection.classList.contains('broken-spells-active'), false, 'Inactive by default');
+    assert.equal(doc.getElementById('broken_spells_badge'), null, 'Badge absent when virtue not selected');
+
+    // Select Durin's Folk + Wisdom 1 + 未全古咒
+    // Durin's Folk base ranks: awe=2, athletics=1, travel=3, search=3, explore=2, song=1, courtesy=1, riddle=2, craft=2, battle=1, lore=1
+    // Rank 0 skills: enhearten=0, persuade=0, stealth=0, awareness=0, insight=0, hunting=0, healing=0
+    tab.setSelect('heroic_culture', '都林一族的矮人');
+    tab.setInput('wisdom', '1', { change: true });
+    tab.setSelect('virtue_select_1', '未全古咒');
+
+    assert.equal(skillsSection.classList.contains('broken-spells-active'), true, 'Active when 未全古咒 selected');
+    const brokenBadge = doc.getElementById('broken_spells_badge');
+    assert(brokenBadge && brokenBadge.hidden === false, 'Badge visible inside 未全古咒 virtue slot');
+    assert.equal(brokenBadge.parentNode, doc.getElementById('virtue_select_1').closest('.info-item'), 'Badge mounted in active virtue slot');
+    const anvilButtons = skillsSection.querySelectorAll('.anvil-mark-btn');
+    assert.equal(anvilButtons.length, 18, 'All 18 skills have anvil toggle buttons');
+    assert.equal(doc.getElementById('broken_spells_badge').querySelector('.broken-spells-count').textContent, '0/3');
+
+    const getAnvilBtn = (skillId) => anvilButtons.find(btn => btn.dataset.skillId === skillId);
+
+    // Rank 0 skill cannot be stamped
+    const stealthBtn = getAnvilBtn('skill_stealth');
+    assert.equal(stealthBtn.classList.contains('is-ineligible'), true, 'Rank 0 skill is marked ineligible');
+    assert.equal(stealthBtn.getAttribute('aria-disabled'), 'true');
+    stealthBtn.click();
+    assert.deepEqual(Array.from(tab.app.rewards.getBrokenSpellMarks()), [], 'Clicking rank-0 skill does not stamp');
+    assert.equal(stealthBtn.getAttribute('aria-pressed'), 'false');
+
+    // Stamp 3 rank>=1 skills across all 3 columns (Strength: awe, Heart: travel, Wits: riddle)
+    getAnvilBtn('skill_awe').click();
+    getAnvilBtn('skill_travel').click();
+    getAnvilBtn('skill_riddle').click();
+
+    assert.deepEqual(Array.from(tab.app.rewards.getBrokenSpellMarks()), ['skill_awe', 'skill_travel', 'skill_riddle']);
+    assert.equal(getAnvilBtn('skill_awe').getAttribute('aria-pressed'), 'true');
+    assert.equal(getAnvilBtn('skill_travel').closest('.skill-item').classList.contains('has-anvil-mark'), true);
+    assert.equal(skillsSection.classList.contains('broken-spells-full'), true);
+    assert.equal(doc.getElementById('broken_spells_badge').querySelector('.broken-spells-count').textContent, '3/3');
+
+    // 4th rank>=1 skill blocked at 3/3
+    getAnvilBtn('skill_craft').click();
+    assert.deepEqual(Array.from(tab.app.rewards.getBrokenSpellMarks()), ['skill_awe', 'skill_travel', 'skill_riddle']);
+    assert.equal(getAnvilBtn('skill_craft').getAttribute('aria-pressed'), 'false');
+    assert.equal(getAnvilBtn('skill_craft').classList.contains('is-at-limit'), true);
+
+    // Lowering a stamped skill from rank 2 -> rank 1 keeps its anvil mark; rank 1 -> rank 0 prunes it!
+    const aweCheckboxes = doc.getElementById('skill_awe').querySelectorAll('input[type="checkbox"]');
+    aweCheckboxes[0].checked = false;
+    aweCheckboxes[0].dispatchEvent(new FakeEvent('click', { bubbles: true }));
+    assert.equal(doc.getElementById('skill_awe').querySelectorAll('input:checked').length, 1, 'skill_awe lowered from rank 2 to rank 1');
+    assert.deepEqual(Array.from(tab.app.rewards.getBrokenSpellMarks()), ['skill_awe', 'skill_travel', 'skill_riddle'], 'rank 1 keeps mark');
+
+    aweCheckboxes[0].checked = false;
+    aweCheckboxes[0].dispatchEvent(new FakeEvent('click', { bubbles: true }));
+    assert.equal(doc.getElementById('skill_awe').querySelectorAll('input:checked').length, 0, 'skill_awe dropped to rank 0');
+    assert.deepEqual(Array.from(tab.app.rewards.getBrokenSpellMarks()), ['skill_travel', 'skill_riddle'], 'rank-0 drop pruned mark');
+    assert.equal(getAnvilBtn('skill_awe').classList.contains('is-ineligible'), true);
+    assert.equal(getAnvilBtn('skill_awe').getAttribute('aria-pressed'), 'false');
+    assert.equal(doc.getElementById('broken_spells_badge').querySelector('.broken-spells-count').textContent, '2/3');
+
+    // Raising a rank-0 skill (skill_stealth) to rank 1 dynamically unlocks it so it can be stamped!
+    const stealthCheckboxes = doc.getElementById('skill_stealth').querySelectorAll('input[type="checkbox"]');
+    stealthCheckboxes[0].checked = true;
+    stealthCheckboxes[0].dispatchEvent(new FakeEvent('click', { bubbles: true }));
+    assert.equal(getAnvilBtn('skill_stealth').classList.contains('is-ineligible'), false, 'rank-1 skill unlocked');
+    getAnvilBtn('skill_stealth').click();
+    assert.deepEqual(Array.from(tab.app.rewards.getBrokenSpellMarks()), ['skill_travel', 'skill_riddle', 'skill_stealth']);
+    assert.equal(doc.getElementById('broken_spells_badge').querySelector('.broken-spells-count').textContent, '3/3');
+
+    // Raising Wisdom preserves anvil marks
+    tab.setInput('wisdom', '2', { change: true });
+    assert.equal(doc.getElementById('virtue_select_1').value, '未全古咒');
+    assert.deepEqual(Array.from(tab.app.rewards.getBrokenSpellMarks()), ['skill_travel', 'skill_riddle', 'skill_stealth']);
+
+    // Autosave + reload preserves anvil marks (requires skill ranks to be restored before filtering!)
+    tab.flushTimers();
+    const tabReloaded = createTab(storage);
+    assert.equal(tabReloaded.document.getElementById('skills_section').classList.contains('broken-spells-active'), true);
+    assert.deepEqual(Array.from(tabReloaded.app.rewards.getBrokenSpellMarks()), ['skill_travel', 'skill_riddle', 'skill_stealth']);
+
+    // JSON export + import preserves anvil marks
+    const exported = tabReloaded.exportJson();
+    assert.deepEqual(exported.brokenSpellMarks, ['skill_travel', 'skill_riddle', 'skill_stealth']);
+
+    const tabImported = createTab(createSharedStorage());
+    tabImported.triggerImportText(JSON.stringify(exported));
+    assert.deepEqual(Array.from(tabImported.app.rewards.getBrokenSpellMarks()), ['skill_travel', 'skill_riddle', 'skill_stealth']);
+    assert.equal(
+        tabImported.document.getElementById('skills_section').querySelectorAll('.anvil-mark-btn[aria-pressed="true"]').length,
+        3
+    );
+
+    // Hand-edited JSON marking a 0-rank skill filters out the invalid 0-rank mark on import
+    const forgedZeroRankJson = { ...exported, brokenSpellMarks: ['skill_travel', 'skill_persuade', 'skill_riddle'] };
+    const tabFiltered = createTab(createSharedStorage());
+    tabFiltered.triggerImportText(JSON.stringify(forgedZeroRankJson));
+    assert.deepEqual(Array.from(tabFiltered.app.rewards.getBrokenSpellMarks()), ['skill_travel', 'skill_riddle']);
+
+    // Invalid brokenSpellMarks type in JSON is rejected cleanly
+    const badJson = { ...exported, brokenSpellMarks: 'not-an-array' };
+    tabImported.triggerImportText(JSON.stringify(badJson));
+    assert.deepEqual(Array.from(tabImported.app.rewards.getBrokenSpellMarks()), ['skill_travel', 'skill_riddle', 'skill_stealth']);
+
+    // Switching virtue away clears marks and hides UI
+    tabImported.setSelect('virtue_select_1', '坚如磐石');
+    assert.equal(tabImported.document.getElementById('skills_section').classList.contains('broken-spells-active'), false);
+    assert.equal(tabImported.document.getElementById('broken_spells_badge'), null);
+    assert.deepEqual(Array.from(tabImported.app.rewards.getBrokenSpellMarks()), []);
 });
 
 const failed = results.filter(r => !r.pass);

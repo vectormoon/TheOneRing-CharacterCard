@@ -77,6 +77,9 @@
         if (app.creation && app.creation.updateCreationPointsUI) {
             app.creation.updateCreationPointsUI();
         }
+        if (app.rewards && app.rewards.syncBrokenSpellsUI) {
+            app.rewards.syncBrokenSpellsUI({ pruneInvalid: true });
+        }
         updateProficiencyOrHints();
     }
 
@@ -141,6 +144,9 @@
             if (app.creation && app.creation.snapshotBaseRanksAfterCulture) {
                 app.creation.snapshotBaseRanksAfterCulture();
             }
+            if (app.rewards && app.rewards.syncBrokenSpellsUI) {
+                app.rewards.syncBrokenSpellsUI({ pruneInvalid: true });
+            }
             updateProficiencyOrHints();
             return;
         }
@@ -151,6 +157,9 @@
         proficiencyRankContainers.forEach((id) => setSkillRanks(id, 0));
         if (app.creation && app.creation.snapshotBaseRanksAfterCulture) {
             app.creation.snapshotBaseRanksAfterCulture();
+        }
+        if (app.rewards && app.rewards.syncBrokenSpellsUI) {
+            app.rewards.syncBrokenSpellsUI({ pruneInvalid: true });
         }
         updateProficiencyOrHints();
     }

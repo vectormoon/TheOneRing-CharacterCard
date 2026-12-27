@@ -989,33 +989,41 @@ input[type="file"] {
    Beorning's Spell (贝奥恩的魔咒) — Bear Paw Ink-Stamp Skill Marks
    ========================================================================== */
 
-.skills-col-header > .beorning-spell-badge {
-    display: none;
+#virtues_container .info-item.has-beorning-spell-badge select {
+    padding-right: 50px;
+}
+
+#virtues_container .beorning-spell-badge {
+    position: absolute;
+    right: 15px;
+    top: 4px;
+    z-index: 2;
+    pointer-events: none;
+    display: inline-flex;
     align-items: center;
-    gap: 3px;
-    padding: 0 5px 0 4px;
-    height: 16px;
+    gap: 2px;
+    padding: 0 3.5px 0 3px;
+    height: 15px;
     border-radius: 999px;
     border: 1px solid var(--crimson-edge);
     background: var(--crimson-soft);
     color: var(--crimson);
     font-family: var(--font-num);
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.02em;
     line-height: 1;
     white-space: nowrap;
-    flex-shrink: 0;
     transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
 
-.skills-col-header > .beorning-spell-badge[hidden] {
+#virtues_container .beorning-spell-badge[hidden] {
     display: none;
 }
 
 .beorning-spell-badge .bear-paw-icon {
-    width: 11px;
-    height: 11px;
+    width: 10px;
+    height: 10px;
     flex-shrink: 0;
 }
 
@@ -1025,30 +1033,17 @@ input[type="file"] {
     stroke: none;
 }
 
-.beorning-spell-badge.is-complete {
+#virtues_container .beorning-spell-badge.is-complete {
     background: var(--forest-soft);
     border-color: rgba(53, 82, 64, 0.45);
     color: var(--forest);
 }
 
-.beorning-spell-badge.is-limit-hit {
+#virtues_container .beorning-spell-badge.is-limit-hit {
     animation: pawLimitShake 320ms ease-in-out;
     background: rgba(158, 30, 36, 0.16);
     border-color: var(--crimson);
     color: var(--crimson-dark);
-}
-
-#strength_skills_column.beorning-spell-active .skills-col-header {
-    gap: 5px;
-}
-
-#strength_skills_column.beorning-spell-active .skills-col-header::before,
-#strength_skills_column.beorning-spell-active .skills-col-header::after {
-    min-width: 6px;
-}
-
-#strength_skills_column.beorning-spell-active .skills-col-header > .beorning-spell-badge {
-    display: inline-flex;
 }
 
 .bear-paw-btn {
@@ -1203,8 +1198,260 @@ input[type="file"] {
 
 @media (prefers-reduced-motion: reduce) {
     .bear-paw-btn.just-stamped .bear-paw-icon,
-    .beorning-spell-badge.is-limit-hit {
+    .beorning-spell-badge.is-limit-hit,
+    .anvil-mark-btn.just-stamped .anvil-mark-icon,
+    .anvil-mark-btn.is-ineligible-shake,
+    .broken-spells-badge.is-limit-hit {
         animation: none;
+    }
+}
+
+/* ==========================================================================
+   Broken Spells (未全古咒) — Dwarf Hammer & Anvil Ink-Stamp Skill Marks
+   ========================================================================== */
+
+#virtues_container .info-item.has-broken-spells-badge select {
+    padding-right: 60px;
+}
+
+#virtues_container .broken-spells-badge {
+    position: absolute;
+    right: 17px;
+    top: 4px;
+    z-index: 2;
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 2.5px;
+    padding: 0 4.5px 0 3.5px;
+    height: 15px;
+    border-radius: 999px;
+    border: 1px solid var(--crimson-edge);
+    background: var(--crimson-soft);
+    color: var(--crimson);
+    font-family: var(--font-num);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    white-space: nowrap;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+#virtues_container .broken-spells-badge[hidden] {
+    display: none;
+}
+
+.broken-spells-badge .anvil-mark-icon {
+    width: 12px;
+    height: 10.5px;
+    flex-shrink: 0;
+}
+
+.broken-spells-badge .anvil-body,
+.broken-spells-badge .anvil-hammer {
+    fill: currentColor;
+    stroke: none;
+}
+
+.broken-spells-badge .anvil-spark {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.15;
+    stroke-linecap: round;
+}
+
+#virtues_container .broken-spells-badge.is-complete {
+    background: var(--forest-soft);
+    border-color: rgba(53, 82, 64, 0.45);
+    color: var(--forest);
+}
+
+#virtues_container .broken-spells-badge.is-limit-hit {
+    animation: pawLimitShake 320ms ease-in-out;
+    background: rgba(158, 30, 36, 0.16);
+    border-color: var(--crimson);
+    color: var(--crimson-dark);
+}
+
+.anvil-mark-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 21px;
+    height: 18px;
+    padding: 0;
+    margin: 0 -2px 0 -1px;
+    border: none;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--crimson);
+    cursor: pointer;
+    flex-shrink: 0;
+    position: relative;
+    transition: transform var(--transition-fast), opacity var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+#skills_section.broken-spells-active .anvil-mark-btn {
+    display: inline-flex;
+}
+
+.anvil-mark-btn .anvil-mark-icon {
+    width: 18px;
+    height: 16px;
+    overflow: visible;
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter var(--transition-fast);
+}
+
+/* Unstamped eligible (rank >= 1): crisp engraved outline waiting to be forged */
+.anvil-mark-btn[aria-pressed="false"] {
+    color: var(--ink-secondary);
+    opacity: 0.56;
+}
+
+.anvil-mark-btn[aria-pressed="false"] .anvil-body,
+.anvil-mark-btn[aria-pressed="false"] .anvil-hammer {
+    fill: rgba(158, 30, 36, 0.06);
+    stroke: currentColor;
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+}
+
+.anvil-mark-btn[aria-pressed="false"] .anvil-spark {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.15;
+    stroke-linecap: round;
+    opacity: 0.7;
+}
+
+.anvil-mark-btn[aria-pressed="false"]:not(.is-ineligible):not(.is-at-limit):hover {
+    opacity: 0.98;
+    color: var(--crimson);
+    background-color: var(--crimson-soft);
+}
+
+.anvil-mark-btn[aria-pressed="false"]:not(.is-ineligible):not(.is-at-limit):hover .anvil-mark-icon {
+    transform: scale(1.13);
+}
+
+.anvil-mark-btn[aria-pressed="false"]:not(.is-ineligible):not(.is-at-limit):hover .anvil-body,
+.anvil-mark-btn[aria-pressed="false"]:not(.is-ineligible):not(.is-at-limit):hover .anvil-hammer {
+    fill: rgba(158, 30, 36, 0.16);
+}
+
+/* Rank 0 skill: dimmed & locked until at least rank 1 (no sparks) */
+.anvil-mark-btn.is-ineligible[aria-pressed="false"] {
+    opacity: 0.16;
+    color: var(--ink-muted);
+    cursor: not-allowed;
+}
+
+.anvil-mark-btn.is-ineligible[aria-pressed="false"] .anvil-body,
+.anvil-mark-btn.is-ineligible[aria-pressed="false"] .anvil-hammer {
+    fill: transparent;
+    stroke-dasharray: 2 1.5;
+}
+
+.anvil-mark-btn.is-ineligible[aria-pressed="false"] .anvil-spark {
+    opacity: 0;
+}
+
+.anvil-mark-btn.is-ineligible[aria-pressed="false"]:hover {
+    opacity: 0.28;
+    background-color: transparent;
+}
+
+.anvil-mark-btn.is-ineligible-shake {
+    animation: pawLimitShake 320ms ease-in-out;
+}
+
+/* Visual pointer to the 1st rank checkbox when user clicks a 0-rank anvil */
+.skill-item.needs-rank-hint .skill-ranks input:first-child {
+    border-color: var(--crimson-dark);
+    background-color: rgba(158, 30, 36, 0.18);
+    box-shadow: 0 0 0 2.5px rgba(158, 30, 36, 0.28);
+    transform: scale(1.14);
+}
+
+/* Softly recede unselected eligible slots once 3/3 limit is reached */
+.anvil-mark-btn.is-at-limit[aria-pressed="false"] {
+    opacity: 0.18;
+    cursor: not-allowed;
+}
+
+.anvil-mark-btn.is-at-limit[aria-pressed="false"]:hover {
+    opacity: 0.34;
+    background-color: transparent;
+}
+
+/* Stamped Dwarf anvil mark: bold Rubric Crimson forge seal */
+.anvil-mark-btn[aria-pressed="true"] {
+    color: var(--crimson);
+    opacity: 1;
+}
+
+.anvil-mark-btn[aria-pressed="true"] .anvil-mark-icon {
+    filter: drop-shadow(0 1px 1px rgba(120, 19, 24, 0.28));
+}
+
+.anvil-mark-btn[aria-pressed="true"] .anvil-body,
+.anvil-mark-btn[aria-pressed="true"] .anvil-hammer {
+    fill: var(--crimson);
+    stroke: var(--crimson-dark);
+    stroke-width: 0.45;
+    stroke-linejoin: round;
+}
+
+.anvil-mark-btn[aria-pressed="true"] .anvil-spark {
+    fill: none;
+    stroke: var(--crimson-dark);
+    stroke-width: 1.35;
+    stroke-linecap: round;
+}
+
+.anvil-mark-btn[aria-pressed="true"]:hover {
+    background-color: var(--crimson-soft);
+}
+
+.anvil-mark-btn[aria-pressed="true"]:hover .anvil-mark-icon {
+    transform: scale(1.08);
+    opacity: 0.88;
+}
+
+.anvil-mark-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    opacity: 1;
+}
+
+.anvil-mark-btn.just-stamped .anvil-mark-icon {
+    animation: anvilForge 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle illuminated row highlight for anvil-marked skills */
+#skills_section.broken-spells-active .skill-item.has-anvil-mark {
+    background: linear-gradient(90deg, rgba(158, 30, 36, 0.075) 0%, rgba(158, 30, 36, 0.015) 75%, transparent 100%);
+    box-shadow: inset 2px 0 0 rgba(158, 30, 36, 0.62);
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+}
+
+#skills_section.broken-spells-active .skill-item.has-anvil-mark > .skill-name-label {
+    color: var(--crimson-dark);
+}
+
+@keyframes anvilForge {
+    0% {
+        transform: scale(1.36) translateY(-1.5px);
+        opacity: 0.72;
+    }
+    55% {
+        transform: scale(0.92) translateY(0.5px);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1) translateY(0);
+        opacity: 1;
     }
 }
 
@@ -2173,6 +2420,11 @@ input[type="file"] {
 }
 
 .project-link {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 4px 10px;
     text-align: center;
     margin: 14px auto 0;
     font-size: 12px;
@@ -2191,6 +2443,21 @@ input[type="file"] {
 .project-link a:hover {
     color: #fffaf0;
     border-bottom-color: #fffaf0;
+}
+
+.project-link-sep {
+    color: rgba(230, 215, 184, 0.38);
+    user-select: none;
+}
+
+.sheet-version {
+    font-family: var(--font-num);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: rgba(230, 215, 184, 0.68);
+    user-select: none;
+    cursor: default;
 }
 
 /* ==========================================================================
@@ -2812,23 +3079,29 @@ input[type="file"] {
     .portrait-controls,
     .portrait-remove,
     .description-box,
-    .beorning-spell-badge {
+    .beorning-spell-badge,
+    .broken-spells-badge {
         display: none !important;
     }
 
-    #strength_skills_column.beorning-spell-active .bear-paw-btn[aria-pressed="false"] {
+    #strength_skills_column.beorning-spell-active .bear-paw-btn[aria-pressed="false"],
+    #skills_section.broken-spells-active .anvil-mark-btn[aria-pressed="false"] {
         visibility: hidden !important;
     }
 
-    #strength_skills_column.beorning-spell-active .bear-paw-btn[aria-pressed="true"] {
+    #strength_skills_column.beorning-spell-active .bear-paw-btn[aria-pressed="true"],
+    #skills_section.broken-spells-active .anvil-mark-btn[aria-pressed="true"] {
         opacity: 1 !important;
     }
 
-    #strength_skills_column.beorning-spell-active .bear-paw-btn[aria-pressed="true"] .bear-paw-icon {
+    #strength_skills_column.beorning-spell-active .bear-paw-btn[aria-pressed="true"] .bear-paw-icon,
+    #skills_section.broken-spells-active .anvil-mark-btn[aria-pressed="true"] .anvil-mark-icon {
         filter: none !important;
     }
 
-    .character-sheet select {
+    .character-sheet select,
+    #virtues_container .info-item.has-beorning-spell-badge select,
+    #virtues_container .info-item.has-broken-spells-badge select {
         background-image: none !important;
         padding-right: 4px !important;
     }

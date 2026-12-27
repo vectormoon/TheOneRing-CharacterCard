@@ -34,7 +34,8 @@
         'protectiveGear',
         'portraitSrc',
         'creationBaseRanks',
-        'beorningSpellMarks'
+        'beorningSpellMarks',
+        'brokenSpellMarks'
     ]);
 
     function isPlainObject(value) {
@@ -134,6 +135,12 @@
         if (Object.prototype.hasOwnProperty.call(charData, 'beorningSpellMarks') && charData.beorningSpellMarks != null) {
             if (!Array.isArray(charData.beorningSpellMarks) || charData.beorningSpellMarks.some(item => typeof item !== 'string')) {
                 return { valid: false, reason: '贝奥恩的魔咒印记（beorningSpellMarks）格式不正确。' };
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'brokenSpellMarks') && charData.brokenSpellMarks != null) {
+            if (!Array.isArray(charData.brokenSpellMarks) || charData.brokenSpellMarks.some(item => typeof item !== 'string')) {
+                return { valid: false, reason: '未全古咒印记（brokenSpellMarks）格式不正确。' };
             }
         }
 
@@ -394,6 +401,12 @@
                 charData.beorningSpellMarks = spellMarks;
             }
         }
+        if (app.rewards && app.rewards.getBrokenSpellMarks) {
+            const brokenMarks = app.rewards.getBrokenSpellMarks();
+            if (brokenMarks.length > 0) {
+                charData.brokenSpellMarks = brokenMarks;
+            }
+        }
 
         document.querySelectorAll('.skill-ranks').forEach(container => {
             const rankCount = container.querySelectorAll('input:checked').length;
@@ -468,8 +481,12 @@
         app.state.customRewards = [];
         app.state.customRewardNextId = 1;
         app.state.beorningSpellMarks = [];
+        app.state.brokenSpellMarks = [];
         if (app.rewards && app.rewards.syncBeorningSpellUI) {
             app.rewards.syncBeorningSpellUI();
+        }
+        if (app.rewards && app.rewards.syncBrokenSpellsUI) {
+            app.rewards.syncBrokenSpellsUI();
         }
 
         const combatBody = document.getElementById('combat_gear_body');
@@ -630,6 +647,11 @@
                 }
                 app.core.setSkillRanks(container.id, rankValue);
             });
+            if (app.rewards && app.rewards.setBrokenSpellMarks) {
+                app.rewards.setBrokenSpellMarks(
+                    Array.isArray(charData.brokenSpellMarks) ? charData.brokenSpellMarks : []
+                );
+            }
 
             if (app.creation) {
                 const cult = charData.heroic_culture || app.elements.heroicCultureSelect.value;
