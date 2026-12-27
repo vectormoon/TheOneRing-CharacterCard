@@ -29,7 +29,7 @@
         { id: 'skill_battle', name: '作战' },
         { id: 'skill_persuade', name: '说服' },
         { id: 'skill_stealth', name: '潜行' },
-        { id: 'skill_search', name: '搜索' },
+        { id: 'skill_search', name: '调查' },
         { id: 'skill_explore', name: '探索' },
         { id: 'skill_riddle', name: '暗语' },
         { id: 'skill_lore', name: '学识' }
