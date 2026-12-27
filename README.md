@@ -10,9 +10,23 @@
 [![Pure Frontend](https://img.shields.io/badge/Tech-HTML%20%2F%20CSS%20%2F%20JS-4a5568?style=flat-square)](#项目结构)
 [![SealDice](https://img.shields.io/badge/SealDice-%E6%B5%B7%E8%B1%B9%E9%AA%B0%E6%8F%92%E4%BB%B6-2f855a?style=flat-square)](#海豹骰指令)
 
-[功能特性](#功能特性) · [快速开始](#快速开始) · [保存与导出](#人物卡数据的保存与导出) · [海豹骰指令](#海豹骰指令) · [项目结构](#项目结构)
+[快速开始](#快速开始) · [功能特性](#功能特性) · [保存与导出](#人物卡数据的保存与导出) · [海豹骰指令](#海豹骰指令) · [项目结构](#项目结构)
 
 </div>
+
+---
+
+## 快速开始
+
+### 在线使用
+
+直接访问 **[https://tor.littlebean.vip/](https://tor.littlebean.vip/)** 即可开始建卡，无需下载解压；角色数据仅保存在当前浏览器本地。
+
+### 离线使用
+
+1. 前往本仓库的 [Releases 页面](https://github.com/vectormoon/TheOneRing-CharacterCard/releases) 下载最新版本压缩包（或直接克隆本仓库）。
+2. 将压缩包完整解压至本地目录。
+3. 使用任意现代浏览器直接打开 [`TheOneRing-CharacterCard.html`](./TheOneRing-CharacterCard.html) 即可开始建卡，无需安装任何运行环境。
 
 ---
 
@@ -34,20 +48,6 @@
 - **呼召（职业）**：领袖、勇士、信使、学者、寻宝客、守望者
 
 </details>
-
----
-
-## 快速开始
-
-### 在线使用（推荐）
-
-直接访问 **[https://tor.littlebean.vip/](https://tor.littlebean.vip/)** 即可开始建卡，无需下载解压；角色数据仅保存在当前浏览器本地。
-
-### 离线使用
-
-1. 前往本仓库的 [Releases 页面](https://github.com/vectormoon/TheOneRing-CharacterCard/releases) 下载最新版本压缩包（或直接克隆本仓库）。
-2. 将压缩包完整解压至本地目录。
-3. 使用任意现代浏览器直接打开 [`TheOneRing-CharacterCard.html`](./TheOneRing-CharacterCard.html) 即可开始建卡，无需安装任何运行环境。
 
 ---
 
