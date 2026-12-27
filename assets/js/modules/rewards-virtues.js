@@ -185,6 +185,7 @@
             const badge = document.createElement('span');
             badge.id = 'beorning_spell_badge';
             badge.className = 'beorning-spell-badge';
+            badge.hidden = true;
             badge.setAttribute('aria-live', 'polite');
             badge.title = '贝奥恩的魔咒：在下方选择 3 项体魄技能打上熊爪印记（消耗 1 点希望可取得魔法成功）';
             badge.innerHTML = `${BEAR_PAW_SVG}<span class="beorning-spell-count">0/${BEORNING_SPELL_MAX}</span>`;
@@ -236,6 +237,7 @@
 
             const badge = document.getElementById('beorning_spell_badge');
             if (badge) {
+                badge.hidden = !active;
                 badge.classList.toggle('is-complete', active && isFull);
                 const countEl = badge.querySelector('.beorning-spell-count');
                 if (countEl) {

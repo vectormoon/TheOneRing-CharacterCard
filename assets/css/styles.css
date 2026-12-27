@@ -51,8 +51,6 @@
     --text-color: var(--ink-primary);
     --background-color: var(--parchment-base);
     --input-bg: transparent;
-    --prof-or-hint-bg: var(--crimson-soft);
-    --prof-or-hint-edge: var(--crimson-edge);
 
     /* Elevation */
     --shadow-sheet: 0 22px 58px rgba(0, 0, 0, 0.56), 0 4px 16px rgba(0, 0, 0, 0.32);
@@ -987,20 +985,11 @@ input[type="file"] {
     transform: scale(1);
 }
 
-/* Cultural OR Proficiency Highlight */
-.combat-proficiencies .skill-ranks.prof-or-hint {
-    padding: 2px 5px;
-    margin: -2px -5px;
-    border-radius: var(--radius-xs);
-    background: var(--prof-or-hint-bg);
-    box-shadow: inset 0 0 0 1px var(--prof-or-hint-edge);
-}
-
 /* ==========================================================================
    Beorning's Spell (贝奥恩的魔咒) — Bear Paw Ink-Stamp Skill Marks
    ========================================================================== */
 
-.beorning-spell-badge {
+.skills-col-header > .beorning-spell-badge {
     display: none;
     align-items: center;
     gap: 3px;
@@ -1018,6 +1007,10 @@ input[type="file"] {
     white-space: nowrap;
     flex-shrink: 0;
     transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.skills-col-header > .beorning-spell-badge[hidden] {
+    display: none;
 }
 
 .beorning-spell-badge .bear-paw-icon {
@@ -1045,11 +1038,16 @@ input[type="file"] {
     color: var(--crimson-dark);
 }
 
-#strength_skills_column.beorning-spell-active .skills-col-en {
-    display: none;
+#strength_skills_column.beorning-spell-active .skills-col-header {
+    gap: 5px;
 }
 
-#strength_skills_column.beorning-spell-active .beorning-spell-badge {
+#strength_skills_column.beorning-spell-active .skills-col-header::before,
+#strength_skills_column.beorning-spell-active .skills-col-header::after {
+    min-width: 6px;
+}
+
+#strength_skills_column.beorning-spell-active .skills-col-header > .beorning-spell-badge {
     display: inline-flex;
 }
 
@@ -2816,10 +2814,6 @@ input[type="file"] {
     .description-box,
     .beorning-spell-badge {
         display: none !important;
-    }
-
-    #strength_skills_column.beorning-spell-active .skills-col-en {
-        display: inline-flex !important;
     }
 
     #strength_skills_column.beorning-spell-active .bear-paw-btn[aria-pressed="false"] {

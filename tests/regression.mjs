@@ -1241,6 +1241,7 @@ runTest('CR-10: Beorning\'s Spell activates bear paw marks on Strength skills (m
     const strengthCol = doc.getElementById('strength_skills_column');
     assert(strengthCol, 'Strength skills column should exist');
     assert.equal(strengthCol.classList.contains('beorning-spell-active'), false, 'Inactive by default');
+    assert.equal(doc.getElementById('beorning_spell_badge').hidden, true, 'Badge hidden when virtue not selected');
 
     // Select Beornings + Wisdom 1 + Beorning's Spell
     tab.setSelect('heroic_culture', '贝奥恩一族');
@@ -1248,6 +1249,7 @@ runTest('CR-10: Beorning\'s Spell activates bear paw marks on Strength skills (m
     tab.setSelect('virtue_select_1', '贝奥恩的魔咒');
 
     assert.equal(strengthCol.classList.contains('beorning-spell-active'), true, 'Active when Beorning\'s Spell selected');
+    assert.equal(doc.getElementById('beorning_spell_badge').hidden, false, 'Badge visible when Beorning\'s Spell selected');
     const pawButtons = strengthCol.querySelectorAll('.bear-paw-btn');
     assert.equal(pawButtons.length, 6, 'All 6 Strength skills have bear paw toggle buttons');
     assert.equal(doc.getElementById('beorning_spell_badge').querySelector('.beorning-spell-count').textContent, '0/3');
@@ -1306,6 +1308,7 @@ runTest('CR-10: Beorning\'s Spell activates bear paw marks on Strength skills (m
     // Changing virtue away clears marks and hides UI
     tabImported.setSelect('virtue_select_1', '巨熊之友');
     assert.equal(tabImported.document.getElementById('strength_skills_column').classList.contains('beorning-spell-active'), false);
+    assert.equal(tabImported.document.getElementById('beorning_spell_badge').hidden, true, 'Badge hidden again after switching virtue away');
     assert.deepEqual(Array.from(tabImported.app.rewards.getBeorningSpellMarks()), []);
 });
 
