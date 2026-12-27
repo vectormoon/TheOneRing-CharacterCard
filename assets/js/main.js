@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', function() {
         storageVersion: 0,
         storageUpdatedAt: 0,
         storageConflict: false,
+        beorningSpellMarks: [],
         tabId: `tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
         autoSaveKey: 'tor_character_autosave',
         autoSaveTimer: null,
@@ -209,6 +210,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (virtuesContainer) virtuesContainer.innerHTML = '';
                 app.state.customRewards = [];
                 app.state.customRewardNextId = 1;
+                app.state.beorningSpellMarks = [];
+                if (app.rewards && app.rewards.syncBeorningSpellUI) {
+                    app.rewards.syncBeorningSpellUI();
+                }
                 if (app.rewards && app.rewards.syncFeatureCounts) {
                     app.rewards.syncFeatureCounts();
                 }

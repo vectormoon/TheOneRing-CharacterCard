@@ -77,6 +77,47 @@ const cultureData = {
         },
         traits: ['大胆', '正直', '内敛', '严肃', '机智', '矫捷', '高大', '真诚'],
     },
+    // ===== 拓展：《荒野之民》 =====
+    "贝奥恩一族": {
+        blessing: {
+            name: "狂怒",
+            description: "当你陷入重伤状态时，你所有的攻击检定与防护检定都获得优势。",
+        },
+        livingStandard: "普通",
+        modifiers: {
+            endurance: 22,
+            hope: 6,
+            parry: 12,
+        },
+        traits: ['大胆', '凶狠', '慷慨', '正直', '朴实', '严肃', '高大', '警惕'],
+    },
+    "黑森林的精灵": {
+        blessing: {
+            name: "薄暮之子",
+            description: "当你在森林中或者在夜间时，可以消耗1点希望点，以在任意技能检定上取得魔法成功。",
+        },
+        livingStandard: "节俭",
+        modifiers: {
+            endurance: 18,
+            hope: 8,
+            parry: 14,
+        },
+        // 《荒野之民》中文版译作「隐秘」，与核心规则书的「内敛」为同一特质（Secretive），此处统一沿用「内敛」。
+        traits: ['狡黠', '迷人', '凶狠', '目光敏锐', '乐天', '自傲', '内敛', '矫捷'],
+    },
+    "大荒野的林中居民": {
+        blessing: {
+            name: "伐木者",
+            description: "当你在森林中战斗时，你的招架值+2。",
+        },
+        livingStandard: "节俭",
+        modifiers: {
+            endurance: 22,
+            hope: 8,
+            parry: 10,
+        },
+        traits: ['狡黠', '热忱', '忠贞', '耐心', '严肃', '矫捷', '真诚', '警惕'],
+    },
     "": {
         blessing: {
             name: "",

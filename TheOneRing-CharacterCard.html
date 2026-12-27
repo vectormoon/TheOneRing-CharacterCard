@@ -39,12 +39,19 @@
                         <label for="heroic_culture">英雄所属文化</label>
                         <select id="heroic_culture" name="heroic_culture">
                             <option value="">--请选择文化--</option>
-                            <option value="巴德一族的人类">巴德一族的人类</option>
-                            <option value="都林一族的矮人">都林一族的矮人</option>
-                            <option value="林顿的精灵">林顿的精灵</option>
-                            <option value="夏尔的霍比特人">夏尔的霍比特人</option>
-                            <option value="布理的人类">布理的人类</option>
-                            <option value="北方的游民">北方的游民</option>
+                            <optgroup label="核心规则书">
+                                <option value="巴德一族的人类">巴德一族的人类</option>
+                                <option value="都林一族的矮人">都林一族的矮人</option>
+                                <option value="林顿的精灵">林顿的精灵</option>
+                                <option value="夏尔的霍比特人">夏尔的霍比特人</option>
+                                <option value="布理的人类">布理的人类</option>
+                                <option value="北方的游民">北方的游民</option>
+                            </optgroup>
+                            <optgroup label="荒野之民">
+                                <option value="贝奥恩一族">贝奥恩一族</option>
+                                <option value="黑森林的精灵">黑森林的精灵</option>
+                                <option value="大荒野的林中居民">大荒野的林中居民</option>
+                            </optgroup>
                         </select>
                     </div>
                     <div class="info-item cultural-blessing">
@@ -149,7 +156,7 @@
         </div>
 
         <div class="skills-section">
-            <div class="skills-column">
+            <div class="skills-column" id="strength_skills_column">
                 <div class="skills-col-header"><span>体魄技艺</span><span class="skills-col-en">STRENGTH</span></div>
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_awe" name="spec_awe"><label for="spec_awe"></label></div><label class="skill-name-label">威慑</label><div class="skill-ranks" id="skill_awe"></div></div>
                 <div class="skill-item"><div class="specialization-container"><input type="checkbox" id="spec_athletics" name="spec_athletics"><label for="spec_athletics"></label></div><label class="skill-name-label">运动</label><div class="skill-ranks" id="skill_athletics"></div></div>

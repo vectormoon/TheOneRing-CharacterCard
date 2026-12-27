@@ -15,7 +15,10 @@ const cultureCombatProficiencyOrPair = {
     "林顿的精灵": ["prof_bows", "prof_spears"],
     "夏尔的霍比特人": ["prof_bows", "prof_swords"],
     "布理的人类": ["prof_axes", "prof_spears"],
-    "北方的游民": ["prof_spears", "prof_swords"]
+    "北方的游民": ["prof_spears", "prof_swords"],
+    "贝奥恩一族": ["prof_axes", "prof_spears"],
+    "黑森林的精灵": ["prof_bows", "prof_spears"],
+    "大荒野的林中居民": ["prof_axes", "prof_bows"]
 };
 
 const skillRankContainers = [
@@ -159,5 +162,65 @@ const cultureSkillRanks = {
         skill_craft: 0,
         skill_battle: 2,
         skill_lore: 2
+    },
+    "贝奥恩一族": {
+        skill_awe: 3,
+        skill_enhearten: 1,
+        skill_persuade: 0,
+        skill_athletics: 2,
+        skill_travel: 1,
+        skill_stealth: 1,
+        skill_awareness: 2,
+        skill_insight: 3,
+        skill_search: 1,
+        skill_hunting: 2,
+        skill_healing: 1,
+        skill_explore: 0,
+        skill_song: 0,
+        skill_courtesy: 0,
+        skill_riddle: 1,
+        skill_craft: 1,
+        skill_battle: 1,
+        skill_lore: 0
+    },
+    "黑森林的精灵": {
+        skill_awe: 1,
+        skill_enhearten: 0,
+        skill_persuade: 0,
+        skill_athletics: 2,
+        skill_travel: 0,
+        skill_stealth: 3,
+        skill_awareness: 2,
+        skill_insight: 0,
+        skill_search: 2,
+        skill_hunting: 2,
+        skill_healing: 1,
+        skill_explore: 1,
+        skill_song: 2,
+        skill_courtesy: 0,
+        skill_riddle: 0,
+        skill_craft: 1,
+        skill_battle: 1,
+        skill_lore: 2
+    },
+    "大荒野的林中居民": {
+        skill_awe: 0,
+        skill_enhearten: 1,
+        skill_persuade: 0,
+        skill_athletics: 2,
+        skill_travel: 0,
+        skill_stealth: 2,
+        skill_awareness: 3,
+        skill_insight: 0,
+        skill_search: 0,
+        skill_hunting: 3,
+        skill_healing: 2,
+        skill_explore: 2,
+        skill_song: 1,
+        skill_courtesy: 0,
+        skill_riddle: 1,
+        skill_craft: 1,
+        skill_battle: 1,
+        skill_lore: 0
     }
 };

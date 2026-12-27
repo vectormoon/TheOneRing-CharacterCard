@@ -10,7 +10,8 @@
         'combatGear',
         'protectiveGear',
         'portraitSrc',
-        'creationBaseRanks'
+        'creationBaseRanks',
+        'beorningSpellMarks'
     ]);
 
     function isPlainObject(value) {
@@ -104,6 +105,12 @@
         if (Object.prototype.hasOwnProperty.call(charData, 'virtues') && charData.virtues != null) {
             if (!Array.isArray(charData.virtues) || charData.virtues.some(item => item != null && typeof item !== 'string')) {
                 return { valid: false, reason: '美德列表（virtues）格式不正确。' };
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'beorningSpellMarks') && charData.beorningSpellMarks != null) {
+            if (!Array.isArray(charData.beorningSpellMarks) || charData.beorningSpellMarks.some(item => typeof item !== 'string')) {
+                return { valid: false, reason: '贝奥恩的魔咒印记（beorningSpellMarks）格式不正确。' };
             }
         }
 
@@ -358,6 +365,12 @@
             }
         }
         charData.virtues = Array.from(document.querySelectorAll('.virtue-select')).map(s => s.value);
+        if (app.rewards && app.rewards.getBeorningSpellMarks) {
+            const spellMarks = app.rewards.getBeorningSpellMarks();
+            if (spellMarks.length > 0) {
+                charData.beorningSpellMarks = spellMarks;
+            }
+        }
 
         document.querySelectorAll('.skill-ranks').forEach(container => {
             const rankCount = container.querySelectorAll('input:checked').length;
@@ -431,6 +444,10 @@
         }
         app.state.customRewards = [];
         app.state.customRewardNextId = 1;
+        app.state.beorningSpellMarks = [];
+        if (app.rewards && app.rewards.syncBeorningSpellUI) {
+            app.rewards.syncBeorningSpellUI();
+        }
 
         const combatBody = document.getElementById('combat_gear_body');
         if (combatBody) combatBody.innerHTML = '';
@@ -572,6 +589,11 @@
                 }
             });
             app.rewards.updateVirtueOptions();
+            if (app.rewards && app.rewards.setBeorningSpellMarks) {
+                app.rewards.setBeorningSpellMarks(
+                    Array.isArray(charData.beorningSpellMarks) ? charData.beorningSpellMarks : []
+                );
+            }
 
             document.querySelectorAll('.skill-ranks').forEach(container => {
                 const rawRank = charData[container.id];

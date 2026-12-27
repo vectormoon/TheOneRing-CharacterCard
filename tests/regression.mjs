@@ -276,7 +276,13 @@ class FakeElement {
     }
 
     get options() {
-        return this.children.filter(c => c.tagName === 'OPTION');
+        // Mirror HTMLSelectElement.options: include <option>s nested inside <optgroup>.
+        const out = [];
+        for (const c of this.children) {
+            if (c.tagName === 'OPTION') out.push(c);
+            else if (c.tagName === 'OPTGROUP') out.push(...c.children.filter(g => g.tagName === 'OPTION'));
+        }
+        return out;
     }
 
     get checked() { return this._checked; }
@@ -347,6 +353,19 @@ class FakeElement {
             this._value = child.value;
         }
         return child;
+    }
+
+    insertBefore(newNode, referenceNode) {
+        if (!referenceNode) return this.appendChild(newNode);
+        if (newNode.parentNode) newNode.remove();
+        const idx = this.children.indexOf(referenceNode);
+        newNode.parentNode = this;
+        if (idx === -1) {
+            this.children.push(newNode);
+        } else {
+            this.children.splice(idx, 0, newNode);
+        }
+        return newNode;
     }
 
     remove() {
@@ -1106,6 +1125,188 @@ runTest('CR-08: Unedited tab never overwrites newer tab; cross-edit shows confli
     tabR.flushTimers();
     const tabAfterReset = createTab(resetStorage);
     assert.equal(tabAfterReset.document.getElementById('char_name').value, '', 'Sheet stays empty after reset + refresh');
+});
+
+// =========================================================================
+// CR-09: Peoples of Wilderland cultures wire up derived stats, skills, traits & virtues
+// =========================================================================
+runTest('CR-09: Peoples of Wilderland cultures (Beornings, Mirkwood Elves, Woodmen) derive stats, skills, traits, virtues & round-trip JSON', () => {
+    const cases = [
+        {
+            culture: '贝奥恩一族', blessing: '狂怒', living: '普通',
+            attrs: ['5', '7', '2'], expect: { endurance: '27', hope: '13', parry: '14' },
+            skills: { skill_awe: 3, skill_insight: 3, skill_athletics: 2, skill_lore: 0 },
+            orPair: ['prof_axes', 'prof_spears'], trait: '朴实',
+            virtue: '巨熊之友', virtueStat: ['endurance_val', '28']
+        },
+        {
+            culture: '黑森林的精灵', blessing: '薄暮之子', living: '节俭',
+            attrs: ['5', '2', '7'], expect: { endurance: '23', hope: '10', parry: '21' },
+            skills: { skill_stealth: 3, skill_search: 2, skill_lore: 2, skill_courtesy: 0 },
+            orPair: ['prof_bows', 'prof_spears'], trait: '内敛',
+            virtue: '夜战骁将', virtueStat: ['parry_val', '21']
+        },
+        {
+            culture: '大荒野的林中居民', blessing: '伐木者', living: '节俭',
+            attrs: ['2', '5', '7'], expect: { endurance: '24', hope: '13', parry: '17' },
+            skills: { skill_awareness: 3, skill_hunting: 3, skill_healing: 2, skill_riddle: 1 },
+            orPair: ['prof_axes', 'prof_bows'], trait: '忠贞',
+            virtue: '止血之歌', virtueStat: ['hope_val', '14']
+        }
+    ];
+
+    for (const c of cases) {
+        const storage = createSharedStorage();
+        const tab = createTab(storage);
+        const doc = tab.document;
+        tab.setSelect('heroic_culture', c.culture);
+        assert.equal(doc.getElementById('heroic_culture').value, c.culture, `${c.culture} selectable`);
+        assert.equal(doc.getElementById('cultural_blessing').value, c.blessing, `${c.culture} blessing`);
+        assert.equal(doc.getElementById('char_living_standard').value, c.living, `${c.culture} living standard`);
+
+        tab.setInput('body_val', c.attrs[0], { focus: true, blur: true });
+        tab.setInput('heart_val', c.attrs[1], { focus: true, blur: true });
+        tab.setInput('wits_val', c.attrs[2], { focus: true, blur: true });
+        assert.equal(doc.getElementById('endurance_val').textContent, c.expect.endurance, `${c.culture} endurance`);
+        assert.equal(doc.getElementById('hope_val').textContent, c.expect.hope, `${c.culture} hope`);
+        assert.equal(doc.getElementById('parry_val').textContent, c.expect.parry, `${c.culture} parry`);
+
+        for (const [id, rank] of Object.entries(c.skills)) {
+            assert.equal(doc.getElementById(id).querySelectorAll('input:checked').length, rank, `${c.culture} ${id}`);
+        }
+        for (const id of c.orPair) {
+            assert.equal(doc.getElementById(id).classList.contains('prof-or-hint'), true, `${c.culture} or-hint ${id}`);
+        }
+
+        // Verify creation point tracking respects free "or" proficiency (2 in first + 1 in second = 0 spent, +1 more = 4 spent)
+        const [profA, profB] = c.orPair;
+        const profABoxes = doc.getElementById(profA).querySelectorAll('input[type="checkbox"]');
+        const profBBoxes = doc.getElementById(profB).querySelectorAll('input[type="checkbox"]');
+        profABoxes[1].checked = true;
+        profABoxes[1].dispatchEvent(new FakeEvent('click', { bubbles: true }));
+        profBBoxes[0].checked = true;
+        profBBoxes[0].dispatchEvent(new FakeEvent('click', { bubbles: true }));
+        assert.equal(doc.getElementById(profA).classList.contains('prof-or-hint'), false, `${c.culture} or-hint cleared`);
+        const readRanks = () => {
+            const map = {};
+            doc.querySelectorAll('.skill-ranks').forEach(el => {
+                map[el.id] = el.querySelectorAll('input:checked').length;
+            });
+            return map;
+        };
+        assert.equal(
+            tab.app.creation.computeSpentPoints(tab.app.creation.getEffectiveCreationBaseRanks(), readRanks()),
+            0,
+            `${c.culture} free profs cost 0`
+        );
+        profABoxes[2].checked = true;
+        profABoxes[2].dispatchEvent(new FakeEvent('click', { bubbles: true }));
+        assert.equal(
+            tab.app.creation.computeSpentPoints(tab.app.creation.getEffectiveCreationBaseRanks(), readRanks()),
+            6,
+            `${c.culture} upgrading primary prof from 2 to 3 costs 6`
+        );
+
+        const traitSelect = doc.getElementById('trait1_select');
+        assert(traitSelect.options.some(o => o.value === c.trait), `${c.culture} offers trait ${c.trait}`);
+        assert.equal(traitSelect.options.length, 9, `${c.culture} has 8 traits + placeholder`);
+        tab.setSelect('trait1_select', c.trait);
+        assert.notEqual(doc.getElementById('trait1_desc').textContent, '', `${c.culture} trait desc`);
+
+        tab.setInput('wisdom', '1', { change: true });
+        const vSel = doc.getElementById('virtue_select_1');
+        assert(vSel.options.some(o => o.value === c.virtue), `${c.culture} offers virtue ${c.virtue}`);
+        tab.setSelect('virtue_select_1', c.virtue);
+        assert.equal(doc.getElementById(c.virtueStat[0]).textContent, c.virtueStat[1], `${c.culture} virtue bonus`);
+        assert.notEqual(doc.getElementById('virtue_desc_1').innerText, '', `${c.culture} virtue desc`);
+
+        tab.flushTimers();
+        const exported = tab.exportJson();
+        const tab2 = createTab(createSharedStorage());
+        tab2.triggerImportText(JSON.stringify(exported));
+        assert.equal(tab2.document.getElementById('heroic_culture').value, c.culture, `${c.culture} import culture`);
+        assert.equal(tab2.document.getElementById('virtue_select_1').value, c.virtue, `${c.culture} import virtue`);
+        assert.equal(tab2.document.getElementById(c.virtueStat[0]).textContent, c.virtueStat[1], `${c.culture} import stat`);
+    }
+});
+
+// =========================================================================
+// CR-10: Beorning's Spell (贝奥恩的魔咒) Bear Paw skill marks UI, limit & persistence
+// =========================================================================
+runTest('CR-10: Beorning\'s Spell activates bear paw marks on Strength skills (max 3), persists across wisdom/autosave/JSON, and cleans up on removal/reset', () => {
+    const storage = createSharedStorage();
+    const tab = createTab(storage);
+    const doc = tab.document;
+
+    const strengthCol = doc.getElementById('strength_skills_column');
+    assert(strengthCol, 'Strength skills column should exist');
+    assert.equal(strengthCol.classList.contains('beorning-spell-active'), false, 'Inactive by default');
+
+    // Select Beornings + Wisdom 1 + Beorning's Spell
+    tab.setSelect('heroic_culture', '贝奥恩一族');
+    tab.setInput('wisdom', '1', { change: true });
+    tab.setSelect('virtue_select_1', '贝奥恩的魔咒');
+
+    assert.equal(strengthCol.classList.contains('beorning-spell-active'), true, 'Active when Beorning\'s Spell selected');
+    const pawButtons = strengthCol.querySelectorAll('.bear-paw-btn');
+    assert.equal(pawButtons.length, 6, 'All 6 Strength skills have bear paw toggle buttons');
+    assert.equal(doc.getElementById('beorning_spell_badge').querySelector('.beorning-spell-count').textContent, '0/3');
+
+    const getPawBtn = (skillId) => pawButtons.find(btn => btn.dataset.skillId === skillId);
+
+    // Stamp 3 Strength skills
+    getPawBtn('skill_awe').click();
+    getPawBtn('skill_athletics').click();
+    getPawBtn('skill_hunting').click();
+
+    assert.deepEqual(Array.from(tab.app.rewards.getBeorningSpellMarks()), ['skill_awe', 'skill_athletics', 'skill_hunting']);
+    assert.equal(getPawBtn('skill_awe').getAttribute('aria-pressed'), 'true');
+    assert.equal(getPawBtn('skill_awe').closest('.skill-item').classList.contains('has-bear-paw'), true);
+    assert.equal(strengthCol.classList.contains('beorning-spell-full'), true);
+    assert.equal(doc.getElementById('beorning_spell_badge').querySelector('.beorning-spell-count').textContent, '3/3');
+
+    // Clicking a 4th unmarked Strength skill must not exceed 3
+    getPawBtn('skill_song').click();
+    assert.deepEqual(Array.from(tab.app.rewards.getBeorningSpellMarks()), ['skill_awe', 'skill_athletics', 'skill_hunting']);
+    assert.equal(getPawBtn('skill_song').getAttribute('aria-pressed'), 'false');
+
+    // Unmark one and mark another
+    getPawBtn('skill_hunting').click();
+    getPawBtn('skill_awareness').click();
+    assert.deepEqual(Array.from(tab.app.rewards.getBeorningSpellMarks()), ['skill_awe', 'skill_athletics', 'skill_awareness']);
+
+    // Raising Wisdom from 1 to 2 preserves bear paw marks
+    tab.setInput('wisdom', '2', { change: true });
+    assert.equal(doc.getElementById('virtue_select_1').value, '贝奥恩的魔咒');
+    assert.deepEqual(Array.from(tab.app.rewards.getBeorningSpellMarks()), ['skill_awe', 'skill_athletics', 'skill_awareness']);
+
+    // Autosave + reload preserves bear paw marks
+    tab.flushTimers();
+    const tabReloaded = createTab(storage);
+    assert.equal(tabReloaded.document.getElementById('strength_skills_column').classList.contains('beorning-spell-active'), true);
+    assert.deepEqual(Array.from(tabReloaded.app.rewards.getBeorningSpellMarks()), ['skill_awe', 'skill_athletics', 'skill_awareness']);
+
+    // JSON export + import preserves bear paw marks
+    const exported = tabReloaded.exportJson();
+    assert.deepEqual(exported.beorningSpellMarks, ['skill_awe', 'skill_athletics', 'skill_awareness']);
+
+    const tabImported = createTab(createSharedStorage());
+    tabImported.triggerImportText(JSON.stringify(exported));
+    assert.deepEqual(Array.from(tabImported.app.rewards.getBeorningSpellMarks()), ['skill_awe', 'skill_athletics', 'skill_awareness']);
+    assert.equal(
+        tabImported.document.getElementById('strength_skills_column').querySelectorAll('.bear-paw-btn[aria-pressed="true"]').length,
+        3
+    );
+
+    // Invalid beorningSpellMarks type in JSON is rejected cleanly
+    const badJson = { ...exported, beorningSpellMarks: 'not-an-array' };
+    tabImported.triggerImportText(JSON.stringify(badJson));
+    assert.deepEqual(Array.from(tabImported.app.rewards.getBeorningSpellMarks()), ['skill_awe', 'skill_athletics', 'skill_awareness'], 'Invalid JSON preserves previous marks');
+
+    // Changing virtue away clears marks and hides UI
+    tabImported.setSelect('virtue_select_1', '巨熊之友');
+    assert.equal(tabImported.document.getElementById('strength_skills_column').classList.contains('beorning-spell-active'), false);
+    assert.deepEqual(Array.from(tabImported.app.rewards.getBeorningSpellMarks()), []);
 });
 
 const failed = results.filter(r => !r.pass);

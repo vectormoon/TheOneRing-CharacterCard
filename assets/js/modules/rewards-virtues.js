@@ -6,6 +6,29 @@
     const customRewardDescriptionPlaceholder = '请填写自定义勋绩效果。';
     const customRewardEditKey = '__edit_custom_reward__';
     const customRewardOptionPrefix = '__custom_reward__::';
+    const BEORNING_SPELL_VIRTUE = '贝奥恩的魔咒';
+    const BEORNING_SPELL_MAX = 3;
+    const STRENGTH_SKILLS = [
+        { id: 'skill_awe', name: '威慑' },
+        { id: 'skill_athletics', name: '运动' },
+        { id: 'skill_awareness', name: '觉察' },
+        { id: 'skill_hunting', name: '狩猎' },
+        { id: 'skill_song', name: '歌唱' },
+        { id: 'skill_craft', name: '手艺' }
+    ];
+    const STRENGTH_SKILL_NAME_MAP = Object.fromEntries(STRENGTH_SKILLS.map(s => [s.id, s.name]));
+    const BEAR_PAW_SVG = [
+        '<svg class="bear-paw-icon" viewBox="0 0 28 28" aria-hidden="true" focusable="false">',
+        '<path class="paw-claw" d="M2.3 9.7 L1.5 6.4 L4.1 8.8 Z M7.3 6.5 L7.5 3.1 L9.6 6.1 Z M12.9 5.4 L14 2 L15.1 5.4 Z M18.4 6.1 L20.5 3.1 L20.7 6.5 Z M23.9 8.8 L26.5 6.4 L25.7 9.7 Z"/>',
+        '<ellipse class="paw-pad" cx="4.3" cy="12.6" rx="1.75" ry="2.35" transform="rotate(-24 4.3 12.6)"/>',
+        '<ellipse class="paw-pad" cx="8.9" cy="9.9" rx="1.85" ry="2.55" transform="rotate(-11 8.9 9.9)"/>',
+        '<ellipse class="paw-pad" cx="14" cy="8.9" rx="1.9" ry="2.65"/>',
+        '<ellipse class="paw-pad" cx="19.1" cy="9.9" rx="1.85" ry="2.55" transform="rotate(11 19.1 9.9)"/>',
+        '<ellipse class="paw-pad" cx="23.7" cy="12.6" rx="1.75" ry="2.35" transform="rotate(24 23.7 12.6)"/>',
+        '<path class="paw-pad paw-palm" d="M6.2 18.2 C6.2 15.2 9.6 13.8 14 13.8 C18.4 13.8 21.8 15.2 21.8 18.2 C21.8 21.4 19.4 24.4 16.2 24.4 C15 24.4 14.5 23.7 14 23.7 C13.5 23.7 13 24.4 11.8 24.4 C8.6 24.4 6.2 21.4 6.2 18.2 Z"/>',
+        '</svg>'
+    ].join('');
+    let beorningSpellLimitTimer = null;
     const MAX_FEATURE_SLOTS = 10;
     let lastValidValour = 0;
     let lastValidWisdom = 0;
@@ -81,6 +104,173 @@
                 }
             });
         });
+
+        syncBeorningSpellUI();
+    }
+
+    function hasBeorningSpellVirtue() {
+        const selects = document.querySelectorAll('.virtue-select');
+        return Array.from(selects).some(select => select.value === BEORNING_SPELL_VIRTUE);
+    }
+
+    function normalizeBeorningSpellMarks(rawMarks) {
+        if (!Array.isArray(rawMarks)) return [];
+        const unique = [];
+        for (const id of rawMarks) {
+            if (typeof id !== 'string') continue;
+            if (!Object.prototype.hasOwnProperty.call(STRENGTH_SKILL_NAME_MAP, id)) continue;
+            if (!unique.includes(id)) unique.push(id);
+            if (unique.length >= BEORNING_SPELL_MAX) break;
+        }
+        return unique;
+    }
+
+    function getBeorningSpellMarks() {
+        if (!hasBeorningSpellVirtue()) return [];
+        return normalizeBeorningSpellMarks(app.state.beorningSpellMarks);
+    }
+
+    function setBeorningSpellMarks(rawMarks) {
+        app.state.beorningSpellMarks = normalizeBeorningSpellMarks(rawMarks);
+        syncBeorningSpellUI();
+    }
+
+    function triggerBeorningLimitFeedback() {
+        const badge = document.getElementById('beorning_spell_badge');
+        if (badge) {
+            badge.classList.remove('is-limit-hit');
+            badge.classList.add('is-limit-hit');
+        }
+        if (beorningSpellLimitTimer) clearTimeout(beorningSpellLimitTimer);
+        beorningSpellLimitTimer = setTimeout(() => {
+            beorningSpellLimitTimer = null;
+            if (badge) badge.classList.remove('is-limit-hit');
+        }, 500);
+    }
+
+    function toggleBeorningSpellMark(skillId) {
+        if (!hasBeorningSpellVirtue()) return false;
+        if (!Object.prototype.hasOwnProperty.call(STRENGTH_SKILL_NAME_MAP, skillId)) return false;
+
+        const current = normalizeBeorningSpellMarks(app.state.beorningSpellMarks);
+        const existingIdx = current.indexOf(skillId);
+        let stampedNow = false;
+
+        if (existingIdx !== -1) {
+            current.splice(existingIdx, 1);
+        } else {
+            if (current.length >= BEORNING_SPELL_MAX) {
+                triggerBeorningLimitFeedback();
+                return false;
+            }
+            current.push(skillId);
+            stampedNow = true;
+        }
+
+        app.state.beorningSpellMarks = current;
+        syncBeorningSpellUI({ stampedSkillId: stampedNow ? skillId : null });
+
+        if (!app.state.isRestoring && app.storage && app.storage.scheduleAutoSave) {
+            app.storage.scheduleAutoSave(200);
+        }
+        return true;
+    }
+
+    function ensureBeorningSpellControls() {
+        const strengthCol = document.getElementById('strength_skills_column');
+        if (!strengthCol) return;
+
+        const header = strengthCol.querySelector('.skills-col-header');
+        if (header && !document.getElementById('beorning_spell_badge')) {
+            const badge = document.createElement('span');
+            badge.id = 'beorning_spell_badge';
+            badge.className = 'beorning-spell-badge';
+            badge.setAttribute('aria-live', 'polite');
+            badge.title = '贝奥恩的魔咒：在下方选择 3 项体魄技能打上熊爪印记（消耗 1 点希望可取得魔法成功）';
+            badge.innerHTML = `${BEAR_PAW_SVG}<span class="beorning-spell-count">0/${BEORNING_SPELL_MAX}</span>`;
+            header.appendChild(badge);
+        }
+
+        STRENGTH_SKILLS.forEach(skill => {
+            const rankEl = document.getElementById(skill.id);
+            if (!rankEl) return;
+            const skillItem = rankEl.closest('.skill-item');
+            if (!skillItem || skillItem.querySelector('.bear-paw-btn')) return;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'bear-paw-btn';
+            btn.dataset.skillId = skill.id;
+            btn.setAttribute('aria-pressed', 'false');
+            btn.setAttribute('aria-label', `贝奥恩的魔咒熊爪印记：${skill.name}`);
+            btn.title = `点击为「${skill.name}」打上熊爪印记（贝奥恩的魔咒）`;
+            btn.innerHTML = BEAR_PAW_SVG;
+
+            const nameLabel = skillItem.querySelector('.skill-name-label');
+            if (nameLabel && nameLabel.parentNode === skillItem) {
+                skillItem.insertBefore(btn, nameLabel);
+            } else {
+                skillItem.appendChild(btn);
+            }
+        });
+    }
+
+    function syncBeorningSpellUI(options = {}) {
+        const { stampedSkillId = null } = options;
+        ensureBeorningSpellControls();
+
+        const active = hasBeorningSpellVirtue();
+        if (!active && !app.state.isRestoring) {
+            app.state.beorningSpellMarks = [];
+        }
+        const marks = active ? normalizeBeorningSpellMarks(app.state.beorningSpellMarks) : [];
+        if (active) {
+            app.state.beorningSpellMarks = marks;
+        }
+        const isFull = marks.length >= BEORNING_SPELL_MAX;
+
+        const strengthCol = document.getElementById('strength_skills_column');
+        if (strengthCol) {
+            strengthCol.classList.toggle('beorning-spell-active', active);
+            strengthCol.classList.toggle('beorning-spell-full', active && isFull);
+
+            const badge = document.getElementById('beorning_spell_badge');
+            if (badge) {
+                badge.classList.toggle('is-complete', active && isFull);
+                const countEl = badge.querySelector('.beorning-spell-count');
+                if (countEl) {
+                    countEl.textContent = `${marks.length}/${BEORNING_SPELL_MAX}`;
+                }
+            }
+
+            strengthCol.querySelectorAll('.bear-paw-btn').forEach(btn => {
+                const skillId = btn.dataset.skillId;
+                const skillName = STRENGTH_SKILL_NAME_MAP[skillId] || '';
+                const isMarked = active && marks.includes(skillId);
+                const skillItem = btn.closest('.skill-item');
+
+                btn.setAttribute('aria-pressed', isMarked ? 'true' : 'false');
+                btn.classList.toggle('is-marked', isMarked);
+                btn.classList.toggle('is-at-limit', active && isFull && !isMarked);
+                if (skillItem) {
+                    skillItem.classList.toggle('has-bear-paw', isMarked);
+                }
+
+                if (isMarked) {
+                    btn.title = `「${skillName}」已打上熊爪印记（消耗 1 点希望可取得魔法成功；点击取消）`;
+                } else if (isFull) {
+                    btn.title = `已选满 ${BEORNING_SPELL_MAX} 项体魄技能，请先取消任一熊爪印记`;
+                } else {
+                    btn.title = `点击为「${skillName}」打上熊爪印记（贝奥恩的魔咒 ${marks.length}/${BEORNING_SPELL_MAX}）`;
+                }
+
+                if (stampedSkillId && skillId === stampedSkillId && isMarked) {
+                    btn.classList.remove('just-stamped');
+                    btn.classList.add('just-stamped');
+                    setTimeout(() => btn.classList.remove('just-stamped'), 320);
+                }
+            });
+        }
     }
 
     function getVirtueModifiers() {
@@ -806,6 +996,17 @@
             e.target.dataset.prevValue = e.target.value;
         });
 
+        ensureBeorningSpellControls();
+
+        const strengthCol = document.getElementById('strength_skills_column');
+        if (strengthCol) {
+            strengthCol.addEventListener('click', (event) => {
+                const btn = event.target.closest('.bear-paw-btn');
+                if (!btn) return;
+                toggleBeorningSpellMark(btn.dataset.skillId);
+            });
+        }
+
         document.addEventListener('change', (e) => {
             if (e.target.matches('.virtue-select')) {
                 const descId = e.target.dataset.descId;
@@ -848,6 +1049,11 @@
         applyCustomRewardSelections,
         getCustomRewardLibraryData,
         applyCustomRewardLibraryData,
+        hasBeorningSpellVirtue,
+        getBeorningSpellMarks,
+        setBeorningSpellMarks,
+        toggleBeorningSpellMark,
+        syncBeorningSpellUI,
         init
     };
 })();

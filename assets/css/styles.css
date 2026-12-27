@@ -997,6 +997,220 @@ input[type="file"] {
 }
 
 /* ==========================================================================
+   Beorning's Spell (贝奥恩的魔咒) — Bear Paw Ink-Stamp Skill Marks
+   ========================================================================== */
+
+.beorning-spell-badge {
+    display: none;
+    align-items: center;
+    gap: 3px;
+    padding: 0 5px 0 4px;
+    height: 16px;
+    border-radius: 999px;
+    border: 1px solid var(--crimson-edge);
+    background: var(--crimson-soft);
+    color: var(--crimson);
+    font-family: var(--font-num);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.beorning-spell-badge .bear-paw-icon {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+}
+
+.beorning-spell-badge .paw-pad,
+.beorning-spell-badge .paw-claw {
+    fill: currentColor;
+    stroke: none;
+}
+
+.beorning-spell-badge.is-complete {
+    background: var(--forest-soft);
+    border-color: rgba(53, 82, 64, 0.45);
+    color: var(--forest);
+}
+
+.beorning-spell-badge.is-limit-hit {
+    animation: pawLimitShake 320ms ease-in-out;
+    background: rgba(158, 30, 36, 0.16);
+    border-color: var(--crimson);
+    color: var(--crimson-dark);
+}
+
+#strength_skills_column.beorning-spell-active .skills-col-en {
+    display: none;
+}
+
+#strength_skills_column.beorning-spell-active .beorning-spell-badge {
+    display: inline-flex;
+}
+
+.bear-paw-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 18px;
+    padding: 0;
+    margin: 0 -2px 0 -1px;
+    border: none;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--crimson);
+    cursor: pointer;
+    flex-shrink: 0;
+    position: relative;
+    transition: transform var(--transition-fast), opacity var(--transition-fast), background-color var(--transition-fast), color var(--transition-fast);
+}
+
+#strength_skills_column.beorning-spell-active .bear-paw-btn {
+    display: inline-flex;
+}
+
+.bear-paw-btn .bear-paw-icon {
+    width: 16px;
+    height: 16px;
+    overflow: visible;
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter var(--transition-fast);
+}
+
+/* Unstamped ghost bear paw: engraved sepia-crimson outline waiting to be stamped */
+.bear-paw-btn[aria-pressed="false"] {
+    color: var(--ink-stone);
+    opacity: 0.44;
+}
+
+.bear-paw-btn[aria-pressed="false"] .paw-pad {
+    fill: rgba(158, 30, 36, 0.05);
+    stroke: currentColor;
+    stroke-width: 1.45;
+    stroke-linejoin: round;
+}
+
+.bear-paw-btn[aria-pressed="false"] .paw-claw {
+    fill: currentColor;
+    opacity: 0.72;
+}
+
+.bear-paw-btn[aria-pressed="false"]:hover {
+    opacity: 0.95;
+    color: var(--crimson);
+    background-color: var(--crimson-soft);
+}
+
+.bear-paw-btn[aria-pressed="false"]:hover .bear-paw-icon {
+    transform: scale(1.14) rotate(-5deg);
+}
+
+.bear-paw-btn[aria-pressed="false"]:hover .paw-pad {
+    fill: rgba(158, 30, 36, 0.16);
+}
+
+/* Softly recede unselected slots once 3/3 limit is reached */
+.bear-paw-btn.is-at-limit[aria-pressed="false"] {
+    opacity: 0.17;
+    cursor: not-allowed;
+}
+
+.bear-paw-btn.is-at-limit[aria-pressed="false"]:hover {
+    opacity: 0.34;
+    background-color: transparent;
+}
+
+.bear-paw-btn.is-at-limit[aria-pressed="false"]:hover .bear-paw-icon {
+    transform: none;
+}
+
+/* Stamped bear paw: bold Rubric Crimson ink seal pressed onto parchment */
+.bear-paw-btn[aria-pressed="true"] {
+    color: var(--crimson);
+    opacity: 1;
+}
+
+.bear-paw-btn[aria-pressed="true"] .bear-paw-icon {
+    transform: rotate(-5deg);
+    filter: drop-shadow(0 1px 1px rgba(120, 19, 24, 0.28));
+}
+
+.bear-paw-btn[aria-pressed="true"] .paw-pad {
+    fill: var(--crimson);
+    stroke: var(--crimson-dark);
+    stroke-width: 0.55;
+    stroke-linejoin: round;
+}
+
+.bear-paw-btn[aria-pressed="true"] .paw-claw {
+    fill: var(--crimson-dark);
+}
+
+.bear-paw-btn[aria-pressed="true"]:hover {
+    background-color: var(--crimson-soft);
+}
+
+.bear-paw-btn[aria-pressed="true"]:hover .bear-paw-icon {
+    transform: scale(1.08) rotate(-2deg);
+    opacity: 0.86;
+}
+
+.bear-paw-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+    opacity: 1;
+}
+
+.bear-paw-btn.just-stamped .bear-paw-icon {
+    animation: pawStamp 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Subtle illuminated row highlight for bear-paw enchanted Strength skills */
+#strength_skills_column.beorning-spell-active .skill-item.has-bear-paw {
+    background: linear-gradient(90deg, rgba(158, 30, 36, 0.075) 0%, rgba(158, 30, 36, 0.015) 75%, transparent 100%);
+    box-shadow: inset 2px 0 0 rgba(158, 30, 36, 0.62);
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+}
+
+#strength_skills_column.beorning-spell-active .skill-item.has-bear-paw > .skill-name-label {
+    color: var(--crimson-dark);
+}
+
+@keyframes pawStamp {
+    0% {
+        transform: scale(1.38) rotate(-14deg);
+        opacity: 0.72;
+    }
+    55% {
+        transform: scale(0.92) rotate(-4deg);
+        opacity: 1;
+    }
+    100% {
+        transform: scale(1) rotate(-5deg);
+        opacity: 1;
+    }
+}
+
+@keyframes pawLimitShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-3px); }
+    50% { transform: translateX(3px); }
+    75% { transform: translateX(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bear-paw-btn.just-stamped .bear-paw-icon,
+    .beorning-spell-badge.is-limit-hit {
+        animation: none;
+    }
+}
+
+/* ==========================================================================
    Combat Proficiencies, Valour (英勇) & Wisdom (智慧)
    ========================================================================== */
 
@@ -2599,8 +2813,25 @@ input[type="file"] {
     .creation-points-row,
     .portrait-controls,
     .portrait-remove,
-    .description-box {
+    .description-box,
+    .beorning-spell-badge {
         display: none !important;
+    }
+
+    #strength_skills_column.beorning-spell-active .skills-col-en {
+        display: inline-flex !important;
+    }
+
+    #strength_skills_column.beorning-spell-active .bear-paw-btn[aria-pressed="false"] {
+        visibility: hidden !important;
+    }
+
+    #strength_skills_column.beorning-spell-active .bear-paw-btn[aria-pressed="true"] {
+        opacity: 1 !important;
+    }
+
+    #strength_skills_column.beorning-spell-active .bear-paw-btn[aria-pressed="true"] .bear-paw-icon {
+        filter: none !important;
     }
 
     .character-sheet select {
