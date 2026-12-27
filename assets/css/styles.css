@@ -346,6 +346,19 @@ select {
     background-color: var(--parchment-center);
 }
 
+.character-sheet select optgroup {
+    color: var(--crimson);
+    font-weight: 700;
+    font-style: normal;
+    background-color: var(--parchment-base);
+}
+
+.character-sheet select optgroup:disabled,
+.character-sheet select option:disabled {
+    color: var(--ink-muted);
+    font-weight: 400;
+}
+
 .character-sheet select option:checked:not([value=""]) {
     color: var(--ink-primary);
     font-weight: 600;

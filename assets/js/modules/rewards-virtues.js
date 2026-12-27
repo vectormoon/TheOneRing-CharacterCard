@@ -2,6 +2,7 @@
     const app = window.TorCharacterApp = window.TorCharacterApp || {};
     const emptyRewardText = '请选择您的勋绩';
     const emptyVirtueText = '请选择您的美德';
+    const emptyGeneralVirtueText = '请选择您的通用美德（智慧 1 级不可选文化美德）';
     const customRewardKey = '自定义勋绩';
     const customRewardDescriptionPlaceholder = '请填写自定义勋绩效果。';
     const customRewardEditKey = '__edit_custom_reward__';
@@ -122,13 +123,57 @@
         });
     }
 
+    function isGeneralVirtue(virtueName) {
+        return Boolean(virtueName && Object.prototype.hasOwnProperty.call(generalVirtuesData, virtueName));
+    }
+
+    function isVirtueAllowedInSelect(select, virtueName) {
+        if (!virtueName) return true;
+        if (select && select.dataset.allowCultural === 'false' && !isGeneralVirtue(virtueName)) {
+            return false;
+        }
+        return true;
+    }
+
+    function hasSelectableVirtueOption(select, virtueName) {
+        if (!select || !virtueName) return false;
+        return Array.from(select.options).some(
+            option => option.value === virtueName && option.dataset.culturalLocked !== 'true'
+        );
+    }
+
+    function normalizeSavedVirtuesForSlots(savedVirtues, slotCount) {
+        const result = Array.from({ length: slotCount }, (_, idx) => {
+            const raw = Array.isArray(savedVirtues) ? savedVirtues[idx] : '';
+            return typeof raw === 'string' ? raw : '';
+        });
+        if (slotCount >= 2 && result[0] && !isGeneralVirtue(result[0])) {
+            let swapIndex = result.findIndex((value, idx) => idx >= 1 && isGeneralVirtue(value));
+            if (swapIndex === -1) {
+                swapIndex = result.findIndex((value, idx) => idx >= 1 && !value);
+            }
+            if (swapIndex !== -1) {
+                const temp = result[0];
+                result[0] = result[swapIndex];
+                result[swapIndex] = temp;
+            }
+        }
+        if (slotCount >= 1 && result[0] && !isGeneralVirtue(result[0])) {
+            result[0] = '';
+        }
+        return result;
+    }
+
     function updateVirtueOptions() {
         const virtueSelects = document.querySelectorAll('.virtue-select');
         const selectedValues = Array.from(virtueSelects).map(s => s.value).filter(v => v);
 
         virtueSelects.forEach(select => {
+            const allowCultural = select.dataset.allowCultural !== 'false';
             Array.from(select.options).forEach(option => {
-                if (option.value && selectedValues.includes(option.value) && option.value !== select.value) {
+                if (option.dataset.culturalLocked === 'true' || (!allowCultural && option.value && !isGeneralVirtue(option.value))) {
+                    option.disabled = true;
+                } else if (option.value && selectedValues.includes(option.value) && option.value !== select.value) {
                     option.disabled = true;
                 } else {
                     option.disabled = false;
@@ -1029,12 +1074,12 @@
         const virtuesContainer = document.getElementById('virtues_container');
         virtuesContainer.innerHTML = '';
 
-        const allVirtues = { ...generalVirtuesData };
-        if (culture && cultureSpecificVirtuesData[culture]) {
-            Object.assign(allVirtues, cultureSpecificVirtuesData[culture]);
-        }
+        const cultureVirtues = (culture && cultureSpecificVirtuesData[culture])
+            ? cultureSpecificVirtuesData[culture]
+            : null;
 
         for (let i = 1; i <= safeCount; i++) {
+            const allowCultural = i >= 2;
             const infoItem = document.createElement('div');
             infoItem.className = 'info-item';
 
@@ -1042,24 +1087,47 @@
             select.id = `virtue_select_${i}`;
             select.className = 'virtue-select';
             select.dataset.descId = `virtue_desc_${i}`;
-            select.setAttribute('aria-label', `美德 ${i}`);
+            select.dataset.allowCultural = allowCultural ? 'true' : 'false';
+            select.setAttribute('aria-label', allowCultural ? `美德 ${i}` : `美德 ${i}（仅限通用美德）`);
 
             const option = document.createElement('option');
             option.value = "";
-            option.textContent = "--请选择美德--";
+            option.textContent = allowCultural ? "--请选择美德--" : "--请选择通用美德--";
             select.appendChild(option);
 
-            for (const key in allVirtues) {
+            const generalGroup = document.createElement('optgroup');
+            generalGroup.label = '通用美德';
+            for (const key in generalVirtuesData) {
                 const virtueOption = document.createElement('option');
                 virtueOption.value = key;
                 virtueOption.textContent = key;
-                select.appendChild(virtueOption);
+                generalGroup.appendChild(virtueOption);
+            }
+            select.appendChild(generalGroup);
+
+            if (cultureVirtues) {
+                const culturalGroup = document.createElement('optgroup');
+                culturalGroup.label = allowCultural ? '文化美德' : '文化美德（智慧2级起可选）';
+                if (!allowCultural) {
+                    culturalGroup.disabled = true;
+                }
+                for (const key in cultureVirtues) {
+                    const virtueOption = document.createElement('option');
+                    virtueOption.value = key;
+                    virtueOption.textContent = key;
+                    if (!allowCultural) {
+                        virtueOption.disabled = true;
+                        virtueOption.dataset.culturalLocked = 'true';
+                    }
+                    culturalGroup.appendChild(virtueOption);
+                }
+                select.appendChild(culturalGroup);
             }
 
             const descBox = document.createElement('div');
             descBox.id = `virtue_desc_${i}`;
             descBox.className = 'description-box';
-            descBox.innerText = emptyVirtueText;
+            descBox.innerText = allowCultural ? emptyVirtueText : emptyGeneralVirtueText;
 
             infoItem.appendChild(select);
             infoItem.appendChild(descBox);
@@ -1180,8 +1248,9 @@
 
             const newVirtueSelects = document.querySelectorAll('.virtue-select');
             newVirtueSelects.forEach((select, index) => {
-                if (currentVirtueValues[index]) {
-                    select.value = currentVirtueValues[index];
+                const candidate = currentVirtueValues[index];
+                if (candidate && isVirtueAllowedInSelect(select, candidate) && hasSelectableVirtueOption(select, candidate)) {
+                    select.value = candidate;
                     select.dispatchEvent(new Event('change', { bubbles: true }));
                 }
             });
@@ -1294,12 +1363,17 @@
 
         document.addEventListener('change', (e) => {
             if (e.target.matches('.virtue-select')) {
+                if (e.target.value && !isVirtueAllowedInSelect(e.target, e.target.value)) {
+                    e.target.value = '';
+                }
                 const descId = e.target.dataset.descId;
                 const descBox = document.getElementById(descId);
                 if (descBox) {
                     const selectedVirtue = e.target.value;
                     if (!selectedVirtue) {
-                        descBox.innerText = emptyVirtueText;
+                        descBox.innerText = e.target.dataset.allowCultural === 'false'
+                            ? emptyGeneralVirtueText
+                            : emptyVirtueText;
                     } else {
                         let virtueDescription = generalVirtuesData[selectedVirtue] || '';
                         const currentCulture = heroicCultureSelect.value;
@@ -1324,6 +1398,10 @@
         getEffectiveWisdom,
         syncFeatureCounts,
         updateRewardOptions,
+        isGeneralVirtue,
+        isVirtueAllowedInSelect,
+        hasSelectableVirtueOption,
+        normalizeSavedVirtuesForSlots,
         updateVirtueOptions,
         getVirtueModifiers,
         generateRewardSelectors,

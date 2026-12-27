@@ -620,11 +620,21 @@
             });
             app.rewards.updateRewardOptions();
 
-            const savedVirtues = Array.isArray(charData.virtues) ? charData.virtues : [];
+            const savedVirtues = Array.isArray(charData.virtues)
+                ? charData.virtues.map(v => (v ? normalizeLegacyVirtue(v) : ''))
+                : [];
             const virtueSelects = document.querySelectorAll('.virtue-select');
+            const resolvedVirtues = app.rewards.normalizeSavedVirtuesForSlots
+                ? app.rewards.normalizeSavedVirtuesForSlots(savedVirtues, virtueSelects.length)
+                : savedVirtues;
             virtueSelects.forEach((select, index) => {
-                if (savedVirtues[index]) {
-                    select.value = normalizeLegacyVirtue(savedVirtues[index]);
+                const candidate = resolvedVirtues[index];
+                if (
+                    candidate
+                    && (!app.rewards.isVirtueAllowedInSelect || app.rewards.isVirtueAllowedInSelect(select, candidate))
+                    && (!app.rewards.hasSelectableVirtueOption || app.rewards.hasSelectableVirtueOption(select, candidate))
+                ) {
+                    select.value = candidate;
                     select.dispatchEvent(new Event('change', { bubbles: true }));
                 }
             });
