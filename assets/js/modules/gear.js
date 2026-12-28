@@ -119,7 +119,7 @@
         [
             ['name', 'text', ''],
             ['damage', 'text', 'short-input'],
-            ['injury', 'text', 'short-input'],
+            ['injury', 'text', ''],
             ['load', 'number', 'short-input'],
             ['notes', 'text', '']
         ].forEach(([key, type, extraClass]) => {

@@ -1751,6 +1751,39 @@ input[type="file"] {
     padding-left: 4px;
 }
 
+.gear-table-wide table {
+    table-layout: fixed;
+}
+
+.gear-table-wide th {
+    white-space: nowrap;
+    padding: 3px 4px 5px;
+}
+
+.gear-table-wide td {
+    padding: 3.5px 4px;
+}
+
+.gear-table-wide th:nth-child(1) {
+    width: 18%;
+}
+
+.gear-table-wide th:nth-child(2) {
+    width: 10%;
+}
+
+.gear-table-wide th:nth-child(3) {
+    width: 31%;
+}
+
+.gear-table-wide th:nth-child(4) {
+    width: 8%;
+}
+
+.gear-table-wide th:nth-child(5) {
+    width: 33%;
+}
+
 .gear-table tbody tr {
     cursor: pointer;
     transition: background-color var(--transition-fast);
@@ -1793,12 +1826,22 @@ input[type="file"] {
     max-width: 68px;
 }
 
+#combat_gear_body input[data-key="damage"] {
+    max-width: 48px;
+}
+
+#combat_gear_body input[data-key="injury"] {
+    max-width: none;
+    padding-left: 2px;
+    padding-right: 2px;
+}
+
 #combat_gear_body input[data-key="load"] {
     max-width: 44px;
 }
 
 #combat_gear_body input[data-key="notes"] {
-    max-width: 140px;
+    max-width: none;
 }
 
 .gear-controls {
@@ -4013,6 +4056,7 @@ input[type="file"] {
 
     #combat_gear_body input,
     #combat_gear_body input.short-input,
+    #combat_gear_body input[data-key="damage"],
     #combat_gear_body input[data-key="load"],
     #combat_gear_body input[data-key="notes"] {
         max-width: none;
