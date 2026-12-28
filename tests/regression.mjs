@@ -1516,8 +1516,10 @@ runTest('CR-13: Cultural virtues require Wisdom 2+, optgroups render properly, l
     tab.setInput('wisdom', '1', { change: true });
     const vSel1 = doc.getElementById('virtue_select_1');
     const slot1Item = vSel1.closest('.info-item');
+    const slot1Tag = slot1Item.querySelector('.virtue-slot-tag');
     assert.equal(slot1Item.classList.contains('is-general-only'), true, 'Slot 1 marked is-general-only');
-    assert.equal(slot1Item.querySelector('.virtue-slot-tag').textContent, '仅通用', 'Slot 1 shows 仅通用 tag');
+    assert.equal(slot1Tag.textContent, '仅通用', 'Slot 1 shows 仅通用 tag');
+    assert.equal(slot1Tag.hidden, false, '仅通用 tag visible before selection');
     assert.equal(doc.getElementById('virtue_desc_1').dataset.virtueKind, 'locked', 'Empty slot 1 desc has locked meta');
     assert.equal(doc.getElementById('virtue_cultural_lock_slot'), null, 'No extra locked placeholder card rendered');
 
@@ -1532,10 +1534,17 @@ runTest('CR-13: Cultural virtues require Wisdom 2+, optgroups render properly, l
     tab.setSelect('virtue_select_1', '未全古咒');
     assert.equal(vSel1.value, '', 'Cultural virtue rejected in slot 1');
 
-    // Selecting a general virtue in slot 1 succeeds and updates eyebrow meta
+    // Selecting a general virtue in slot 1 succeeds, hides 仅通用 tag, and updates eyebrow meta
     tab.setSelect('virtue_select_1', '自信');
     assert.equal(vSel1.value, '自信', 'General virtue allowed in slot 1');
+    assert.equal(slot1Tag.hidden, true, '仅通用 tag hidden after selecting a virtue');
+    assert.equal(slot1Item.classList.contains('has-virtue-selected'), true, 'Slot 1 marked has-virtue-selected');
     assert.equal(doc.getElementById('virtue_desc_1').dataset.virtueKind, 'general', 'Selected general virtue sets general meta');
+
+    // Clearing slot 1 restores 仅通用 tag
+    tab.setSelect('virtue_select_1', '');
+    assert.equal(slot1Tag.hidden, false, '仅通用 tag restored when slot 1 cleared');
+    tab.setSelect('virtue_select_1', '自信');
 
     // 3. Legacy JSON with Wisdom 1 + cultural virtue clears slot 1 and notifies user
     const t1 = createTab(createSharedStorage());

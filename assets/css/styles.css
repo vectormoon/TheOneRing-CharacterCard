@@ -1614,8 +1614,13 @@ input[type="file"] {
     color: var(--crimson-dark);
 }
 
-#virtues_container .info-item.is-general-only select {
+#virtues_container .info-item.is-general-only:not(.has-virtue-selected) select {
     padding-right: 48px;
+}
+
+#virtues_container .virtue-slot-tag[hidden],
+#virtues_container .info-item.has-virtue-selected .virtue-slot-tag {
+    display: none;
 }
 
 #virtues_container .virtue-slot-tag {

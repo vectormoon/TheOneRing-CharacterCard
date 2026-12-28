@@ -187,6 +187,15 @@
         if (!select || !descBox) return;
         const allowCultural = select.dataset.allowCultural !== 'false';
         const selectedVirtue = select.value;
+        const infoItem = select.closest('.info-item');
+        if (infoItem) {
+            const hasSelection = Boolean(selectedVirtue);
+            infoItem.classList.toggle('has-virtue-selected', hasSelection);
+            const slotTag = infoItem.querySelector('.virtue-slot-tag');
+            if (slotTag) {
+                slotTag.hidden = hasSelection;
+            }
+        }
         const currentCulture = cultureOverride !== undefined
             ? cultureOverride
             : (app.elements && app.elements.heroicCultureSelect ? app.elements.heroicCultureSelect.value : '');
@@ -1191,7 +1200,6 @@
             const descBox = document.createElement('div');
             descBox.id = `virtue_desc_${i}`;
             descBox.className = 'description-box';
-            updateVirtueDescriptionBox(select, descBox, culture);
 
             infoItem.appendChild(select);
             if (!allowCultural) {
@@ -1202,6 +1210,7 @@
                 infoItem.appendChild(slotTag);
             }
             infoItem.appendChild(descBox);
+            updateVirtueDescriptionBox(select, descBox, culture);
             virtuesContainer.appendChild(infoItem);
         }
     }
