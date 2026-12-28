@@ -248,9 +248,48 @@
         });
     }
 
+    function setupMobilePortraitPlacement() {
+        const portraitBox = document.querySelector('.portrait-box');
+        const headerRight = document.querySelector('.header-right');
+        const identityGroup = document.querySelector('.identity-group');
+        if (!portraitBox || !headerRight || !identityGroup) return;
+
+        const mql = typeof window.matchMedia === 'function'
+            ? window.matchMedia('(max-width: 820px)')
+            : null;
+
+        const syncPortraitPlacement = (forceDesktop = false) => {
+            const useMobilePlacement = !forceDesktop && Boolean(mql && mql.matches);
+            if (useMobilePlacement) {
+                if (portraitBox.parentNode !== identityGroup) {
+                    identityGroup.insertBefore(portraitBox, identityGroup.firstChild);
+                }
+            } else if (portraitBox.parentNode !== headerRight) {
+                headerRight.insertBefore(portraitBox, headerRight.firstChild);
+            }
+        };
+
+        syncPortraitPlacement(false);
+
+        if (mql) {
+            const handleMediaChange = () => syncPortraitPlacement(false);
+            if (typeof mql.addEventListener === 'function') {
+                mql.addEventListener('change', handleMediaChange);
+            } else if (typeof mql.addListener === 'function') {
+                mql.addListener(handleMediaChange);
+            }
+        }
+
+        if (typeof window.addEventListener === 'function') {
+            window.addEventListener('beforeprint', () => syncPortraitPlacement(true));
+            window.addEventListener('afterprint', () => syncPortraitPlacement(false));
+        }
+    }
+
     function init() {
         if (typeof document === 'undefined') return;
         const sheetEl = document.querySelector('.character-sheet');
+        setupMobilePortraitPlacement();
         setupLoreToggles(sheetEl);
         setupMobileNav();
         setupTouchTiles(sheetEl);
