@@ -111,6 +111,9 @@ document.addEventListener('DOMContentLoaded', function() {
     app.gear.init();
     app.portrait.init();
     app.king.init();
+    if (app.mobileUI && app.mobileUI.init) {
+        app.mobileUI.init();
+    }
 
     const skillContainers = [
         'skill_awe',

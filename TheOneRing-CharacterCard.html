@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#171411">
     <title>魔戒TRPG自动卡</title>
     <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,7 +33,7 @@
 
     <div class="grid-container">
         <div class="main-left">
-            <div class="header-info">
+            <div class="header-info" id="section_identity">
                 <div class="identity-group">
                     <div class="info-item char-name"><label for="char_name">角色姓名</label><input type="text" id="char_name" name="char_name"></div>
                     <div class="info-item heroic-culture">
@@ -124,8 +125,8 @@
                         <div class="diamond-box">
                             <div class="diamond-content">
                                 <div class="attr-title">体魄</div>
-                                <div class="attr-tn"><label for="body_tn">TN</label><input type="number" id="body_tn" name="body_tn" min="0" max="20"></div>
-                                <div class="attr-val"><label for="body_val">数值</label><input type="number" id="body_val" name="body_val" min="0" max="20" value="0"></div>
+                                <div class="attr-tn"><label for="body_tn">TN</label><input type="number" inputmode="numeric" id="body_tn" name="body_tn" min="0" max="20"></div>
+                                <div class="attr-val"><label for="body_val">数值</label><input type="number" inputmode="numeric" id="body_val" name="body_val" min="0" max="20" value="0"></div>
                                 <div class="attr-derived">耐力上限<span id="endurance_val">0</span></div>
                             </div>
                         </div>
@@ -135,8 +136,8 @@
                         <div class="diamond-box">
                             <div class="diamond-content">
                                 <div class="attr-title">心志</div>
-                                <div class="attr-tn"><label for="heart_tn">TN</label><input type="number" id="heart_tn" name="heart_tn" min="0" max="20"></div>
-                                <div class="attr-val"><label for="heart_val">数值</label><input type="number" id="heart_val" name="heart_val" min="0" max="20" value="0"></div>
+                                <div class="attr-tn"><label for="heart_tn">TN</label><input type="number" inputmode="numeric" id="heart_tn" name="heart_tn" min="0" max="20"></div>
+                                <div class="attr-val"><label for="heart_val">数值</label><input type="number" inputmode="numeric" id="heart_val" name="heart_val" min="0" max="20" value="0"></div>
                                 <div class="attr-derived">希望上限<span id="hope_val">0</span></div>
                             </div>
                         </div>
@@ -146,8 +147,8 @@
                         <div class="diamond-box">
                             <div class="diamond-content">
                                 <div class="attr-title">才智</div>
-                                <div class="attr-tn"><label for="wits_tn">TN</label><input type="number" id="wits_tn" name="wits_tn" min="0" max="20"></div>
-                                <div class="attr-val"><label for="wits_val">数值</label><input type="number" id="wits_val" name="wits_val" min="0" max="20" value="0"></div>
+                                <div class="attr-tn"><label for="wits_tn">TN</label><input type="number" inputmode="numeric" id="wits_tn" name="wits_tn" min="0" max="20"></div>
+                                <div class="attr-val"><label for="wits_val">数值</label><input type="number" inputmode="numeric" id="wits_val" name="wits_val" min="0" max="20" value="0"></div>
                                 <div class="attr-derived">招架<span id="parry_val">0</span></div>
                             </div>
                         </div>
@@ -185,7 +186,7 @@
             </div>
         </div>
 
-        <div class="combat-features-section">
+        <div class="combat-features-section" id="section_combat">
             <div class="combat-proficiencies">
                 <h2>战斗熟练</h2>
                 <div class="skill-item"><label>斧</label><div class="skill-ranks" id="prof_axes"></div></div>
@@ -199,7 +200,7 @@
                     <span class="feature-title-text">英勇</span>
                     <span class="feature-title-input">
                         <label for="valour" class="visually-hidden">英勇</label>
-                        <input type="number" id="valour" name="valour" min="0" max="10" value="0">
+                        <input type="number" inputmode="numeric" id="valour" name="valour" min="0" max="10" value="0">
                     </span>
                 </h2>
                 <div id="rewards_container">
@@ -211,7 +212,7 @@
                     <span class="feature-title-text">智慧</span>
                     <span class="feature-title-input">
                         <label for="wisdom" class="visually-hidden">智慧</label>
-                        <input type="number" id="wisdom" name="wisdom" min="0" max="10" value="0">
+                        <input type="number" inputmode="numeric" id="wisdom" name="wisdom" min="0" max="10" value="0">
                     </span>
                 </h2>
                 <div id="virtues_container">
@@ -256,7 +257,7 @@
 
         </div>
 
-        <div class="main-right">
+        <div class="main-right" id="section_status">
             <div class="header-right">
                 <div class="portrait-box">
                     <div class="portrait-frame" id="portrait_frame">
@@ -297,25 +298,25 @@
                 </div>
 
                 <div class="points-row">
-                    <div class="info-item adventure-points"><label for="adventure_points">冒险点</label><input type="number" id="adventure_points" name="adventure_points" value="0"></div>
-                    <div class="info-item skill-points"><label for="skill_points">技能点</label><input type="number" id="skill_points" name="skill_points" value="0"></div>
-                    <div class="info-item fellowship-points"><label for="fellowship_points">同盟点</label><input type="number" id="fellowship_points" name="fellowship_points" value="0"></div>
+                    <div class="info-item adventure-points"><label for="adventure_points">冒险点</label><input type="number" inputmode="numeric" id="adventure_points" name="adventure_points" value="0"></div>
+                    <div class="info-item skill-points"><label for="skill_points">技能点</label><input type="number" inputmode="numeric" id="skill_points" name="skill_points" value="0"></div>
+                    <div class="info-item fellowship-points"><label for="fellowship_points">同盟点</label><input type="number" inputmode="numeric" id="fellowship_points" name="fellowship_points" value="0"></div>
                 </div>
 
                 <div class="header-extra">
                     <div class="secondary-stats-container">
                          <div class="diamond-box diamond-box-small square-box-small">
                             <div class="diamond-content">
-                                <div class="attr-tn"><label for="load_val">负重</label><input type="number" id="load_val" name="load_val" min="0" readonly></div>
-                                <div class="attr-val"><label for="fatigue_val">劳顿值</label><input type="number" id="fatigue_val" name="fatigue_val" min="0" value="0"></div>
-                                <div class="attr-derived">当前耐力:<input type="number" id="current_endurance" class="current-stat-input-diamond"></div>
+                                <div class="attr-tn"><label for="load_val">负重</label><input type="number" inputmode="numeric" id="load_val" name="load_val" min="0" readonly></div>
+                                <div class="attr-val"><label for="fatigue_val">劳顿值</label><input type="number" inputmode="numeric" id="fatigue_val" name="fatigue_val" min="0" value="0"></div>
+                                <div class="attr-derived">当前耐力:<input type="number" inputmode="numeric" id="current_endurance" class="current-stat-input-diamond"></div>
                             </div>
                         </div>
                         <div class="diamond-box diamond-box-small square-box-small">
                             <div class="diamond-content">
-                                <div class="attr-tn"><label for="shadow_val">魔影</label><input type="number" id="shadow_val" name="shadow_val" min="0" value="0"></div>
-                                <div class="attr-val"><label for="shadow_scar_val">伤疤</label><input type="number" id="shadow_scar_val" name="shadow_scar_val" min="0" value="0"></div>
-                                <div class="attr-derived">当前希望:<input type="number" id="current_hope" class="current-stat-input-diamond"></div>
+                                <div class="attr-tn"><label for="shadow_val">魔影</label><input type="number" inputmode="numeric" id="shadow_val" name="shadow_val" min="0" value="0"></div>
+                                <div class="attr-val"><label for="shadow_scar_val">伤疤</label><input type="number" inputmode="numeric" id="shadow_scar_val" name="shadow_scar_val" min="0" value="0"></div>
+                                <div class="attr-derived">当前希望:<input type="number" inputmode="numeric" id="current_hope" class="current-stat-input-diamond"></div>
                             </div>
                         </div>
                     </div>
@@ -357,7 +358,7 @@
             </div>
         </div>
 
-        <div class="buttons-section">
+        <div class="buttons-section" id="section_actions">
             <button type="button" id="save-btn" class="btn-secondary">
                 <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0l-3.5-3.5M10 12l3.5-3.5M4 14.5v1.5a1 1 0 001 1h10a1 1 0 001-1v-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <span>导出角色信息</span>
@@ -386,9 +387,32 @@
     <span class="sheet-version" id="sheet_version" title="魔戒角色自动卡 v2.1.1">v2.1.1</span>
 </div>
 
-<div id="combatGearModal" class="modal-overlay hidden">
+<nav class="mobile-nav" id="mobile_nav" aria-label="角色卡快速导航">
+    <a href="#section_identity" class="mobile-nav-item is-active" data-section="section_identity" aria-current="location">
+        <svg class="mobile-nav-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="6.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 16.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span>身份</span>
+    </a>
+    <a href="#skills_section" class="mobile-nav-item" data-section="skills_section">
+        <svg class="mobile-nav-icon" viewBox="0 0 20 20" aria-hidden="true"><polygon points="10,2.5 17.5,10 10,17.5 2.5,10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="10" r="2" fill="currentColor"/></svg>
+        <span>技艺</span>
+    </a>
+    <a href="#section_combat" class="mobile-nav-item" data-section="section_combat">
+        <svg class="mobile-nav-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8l6 2.4v4.4c0 3.7-2.5 6.4-6 7.8-3.5-1.4-6-4.1-6-7.8V5.2l6-2.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <span>战斗</span>
+    </a>
+    <a href="#section_status" class="mobile-nav-item" data-section="section_status">
+        <svg class="mobile-nav-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.8s-6.2-3.9-6.2-8.4A3.6 3.6 0 0110 5.9a3.6 3.6 0 016.2 2.5c0 4.5-6.2 8.4-6.2 8.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <span>状态</span>
+    </a>
+    <a href="#section_actions" class="mobile-nav-item" data-section="section_actions">
+        <svg class="mobile-nav-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v8m0 0l-3-3m3 3l3-3M4 14v1.5a1 1 0 001 1h10a1 1 0 001-1V14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>工具</span>
+    </a>
+</nav>
+
+<div id="combatGearModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="combat_gear_modal_title">
     <div class="modal-content">
-        <h2>作战装备</h2>
+        <h2 id="combat_gear_modal_title">作战装备</h2>
         <form id="combatGearForm">
             <div class="modal-form-item">
                 <label for="modal_combat_preset">选择预设装备</label>
@@ -411,7 +435,7 @@
             </div>
             <div class="modal-form-item">
                 <label for="modal_combat_load">负重</label>
-                <input type="number" id="modal_combat_load">
+                <input type="number" inputmode="numeric" id="modal_combat_load">
             </div>
             <div class="modal-form-item">
                 <label for="modal_combat_notes">备注</label>
@@ -426,9 +450,9 @@
     </div>
 </div>
 
-<div id="protectiveGearModal" class="modal-overlay hidden">
+<div id="protectiveGearModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="protective_gear_modal_title">
     <div class="modal-content">
-        <h2>防护装备</h2>
+        <h2 id="protective_gear_modal_title">防护装备</h2>
         <form id="protectiveGearForm">
             <div class="modal-form-item">
                 <label for="modal_protective_preset">选择预设装备</label>
@@ -447,7 +471,7 @@
             </div>
             <div class="modal-form-item">
                 <label for="modal_protective_load">负重</label>
-                <input type="number" id="modal_protective_load">
+                <input type="number" inputmode="numeric" id="modal_protective_load">
             </div>
             <div class="modal-form-item">
                 <label for="modal_protective_notes">类型</label>
@@ -462,9 +486,9 @@
     </div>
 </div>
 
-<div id="customRewardModal" class="modal-overlay hidden">
+<div id="customRewardModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="custom_reward_modal_title">
     <div class="modal-content custom-reward-modal">
-        <h2>编辑自定义勋绩</h2>
+        <h2 id="custom_reward_modal_title">编辑自定义勋绩</h2>
         <form id="customRewardForm">
             <div class="modal-form-item custom-reward-list-section">
                 <div class="custom-reward-list-actions">
@@ -492,9 +516,9 @@
     </div>
 </div>
 
-<div id="portraitCropModal" class="modal-overlay hidden">
+<div id="portraitCropModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="portrait_crop_modal_title">
     <div class="modal-content portrait-crop-modal">
-        <h2>裁剪头像</h2>
+        <h2 id="portrait_crop_modal_title">裁剪头像</h2>
         <div class="portrait-crop-area">
             <div class="portrait-crop-frame" id="portrait_crop_frame">
                 <img id="portrait_crop_image" alt="头像裁剪预览">
@@ -526,6 +550,7 @@
     <script src="assets/js/modules/king-of-men.js" defer></script>
     <script src="assets/js/modules/portrait.js" defer></script>
     <script src="assets/js/modules/storage.js" defer></script>
+    <script src="assets/js/modules/mobile-ui.js" defer></script>
     <script src="assets/js/main.js" defer></script>
 
 </body>

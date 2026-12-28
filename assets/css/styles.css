@@ -88,11 +88,32 @@ body {
     font-size: 13.5px;
     line-height: 1.45;
     min-height: 100vh;
+    min-height: 100dvh;
     background-color: var(--desk-bg-dark);
     background-image:
         radial-gradient(ellipse 80% 60% at 50% 24%, rgba(235, 224, 200, 0.08) 0%, transparent 65%),
         radial-gradient(ellipse at 50% 50%, var(--desk-bg-mid) 0%, var(--desk-bg-dark) 88%);
     -webkit-font-smoothing: antialiased;
+}
+
+body.modal-open {
+    overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea,
+label,
+a,
+.gear-table tbody tr {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(158, 30, 36, 0.14);
+}
+
+.mobile-nav,
+.mobile-lore-toggle {
+    display: none;
 }
 
 :focus-visible {
@@ -2927,6 +2948,11 @@ input[type="file"] {
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@keyframes modalSheetUp {
+    from { opacity: 0.4; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -2938,17 +2964,22 @@ input[type="file"] {
 }
 
 /* ==========================================================================
-   Responsive Breakpoints (Tablet & Mobile — Zero Horizontal Scroll)
+   Responsive Breakpoints (Tablet & Mobile — Touch-First Manuscript UX)
    ========================================================================== */
 
 @media screen and (max-width: 1080px) {
     html,
     body {
+        overflow-x: hidden;
         overflow-x: clip;
     }
 
     body {
-        padding: 12px 10px 28px;
+        padding:
+            max(12px, env(safe-area-inset-top))
+            max(10px, env(safe-area-inset-right))
+            calc(28px + env(safe-area-inset-bottom))
+            max(10px, env(safe-area-inset-left));
     }
 
     .character-sheet {
@@ -2983,6 +3014,18 @@ input[type="file"] {
 }
 
 @media screen and (max-width: 820px) {
+    body {
+        padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+
+    #section_identity,
+    #skills_section,
+    #section_combat,
+    #section_status,
+    #section_actions {
+        scroll-margin-top: 14px;
+    }
+
     .header-info {
         grid-column: 1 / -1;
         grid-template-columns: minmax(0, 1fr);
@@ -3005,6 +3048,16 @@ input[type="file"] {
 
     .main-left {
         grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .skills-section,
+    .combat-features-section {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        grid-column: 1 / -1;
+        min-width: 0;
     }
 
     .skills-column,
@@ -3018,14 +3071,19 @@ input[type="file"] {
     .attributes-section {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 6px;
+        gap: 8px;
         grid-column: 1 / -1;
         min-width: 0;
+    }
+
+    .diamond-box:not(.diamond-box-small) {
+        margin: 30px auto 26px;
     }
 
     .gear-section {
         grid-column: 1 / -1;
         grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
         min-width: 0;
     }
 
@@ -3034,34 +3092,162 @@ input[type="file"] {
         grid-column: 1 / -1;
     }
 
-    .description-box {
-        width: min(268px, calc(100vw - 40px));
-        max-width: calc(100vw - 40px);
+    /* Touch-Accessible Inline Lore Descriptions (replaces clipped hover tooltips) */
+    .info-item:hover .description-box:not(:empty),
+    .info-item:focus-within .description-box:not(:empty),
+    .trait-box:hover .description-box:not(:empty),
+    .trait-box:focus-within .description-box:not(:empty) {
+        display: none;
     }
 
-    #personal_traits_section .description-box {
+    .info-item.is-lore-open .description-box:not(:empty),
+    .trait-box.is-lore-open .description-box:not(:empty) {
+        display: block;
+        position: static;
+        width: 100%;
+        max-width: none;
+        margin-top: 6px;
+        padding: 10px 12px;
+        font-size: 13.5px;
+        line-height: 1.6;
+        pointer-events: auto;
+        box-shadow: none;
+        background: rgba(252, 250, 243, 0.96);
+        border: 1px solid var(--crimson-edge);
+        border-left: 3px solid var(--crimson);
+        border-radius: 4px;
+    }
+
+    .mobile-lore-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-height: 28px;
+        padding: 3px 10px;
+        margin-top: 5px;
+        align-self: flex-start;
+        border: 1px solid var(--crimson-edge);
+        border-radius: 999px;
+        background: var(--crimson-soft);
+        color: var(--crimson-dark);
+        font-family: var(--font-body);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.2;
+        cursor: pointer;
+        position: relative;
+        transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .mobile-lore-toggle::after {
+        content: '';
+        position: absolute;
+        inset: -7px -5px;
+    }
+
+    .mobile-lore-toggle[hidden] {
+        display: none !important;
+    }
+
+    .mobile-lore-toggle[aria-expanded="true"] {
+        background: var(--crimson);
+        color: #fffaf2;
+        border-color: var(--crimson-dark);
+    }
+
+    .mobile-lore-chevron {
+        width: 11px;
+        height: 11px;
+        transition: transform var(--transition-fast);
+        flex-shrink: 0;
+    }
+
+    .mobile-lore-toggle[aria-expanded="true"] .mobile-lore-chevron {
+        transform: rotate(180deg);
+    }
+
+    /* Sticky Bottom Quick-Jump Navigation (<= 5 items, safe-area aware) */
+    .mobile-nav {
+        position: fixed;
         left: 0;
-        right: auto;
-    }
-
-    #rewards_container .info-item:nth-child(odd) .description-box,
-    #virtues_container .info-item:nth-child(odd) .description-box {
-        left: 0;
-        right: auto;
-    }
-
-    #rewards_container .info-item:nth-child(even) .description-box,
-    #virtues_container .info-item:nth-child(even) .description-box {
-        left: auto;
         right: 0;
+        bottom: 0;
+        z-index: 900;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 2px;
+        background: rgba(252, 250, 243, 0.96);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border-top: 1.5px solid var(--crimson);
+        box-shadow: 0 -4px 18px rgba(23, 20, 17, 0.2);
+        padding:
+            4px
+            max(6px, env(safe-area-inset-right))
+            calc(4px + env(safe-area-inset-bottom))
+            max(6px, env(safe-area-inset-left));
+    }
+
+    .mobile-nav-item {
+        min-height: 50px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        text-decoration: none;
+        color: var(--ink-secondary);
+        font-family: var(--font-body);
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        border-radius: 5px;
+        position: relative;
+        transition: color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .mobile-nav-item::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 24%;
+        right: 24%;
+        height: 2.5px;
+        border-radius: 0 0 2px 2px;
+        background: var(--crimson);
+        opacity: 0;
+        transform: scaleX(0.4);
+        transition: opacity var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .mobile-nav-item.is-active {
+        color: var(--crimson);
+        font-weight: 700;
+        background: var(--crimson-soft);
+    }
+
+    .mobile-nav-item.is-active::before {
+        opacity: 1;
+        transform: scaleX(1);
+    }
+
+    .mobile-nav-item:active {
+        transform: scale(0.95);
+    }
+
+    .mobile-nav-icon {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
     }
 
     .masthead-en {
-        font-size: 13px;
+        font-size: 14px;
     }
 
     .masthead-zh {
-        font-size: 12.5px;
+        font-size: 13.5px;
     }
 
     .buttons-section .btn-danger {
@@ -3070,21 +3256,985 @@ input[type="file"] {
 }
 
 @media screen and (max-width: 600px) {
-    .attributes-section {
-        grid-template-columns: minmax(0, 1fr);
+    body {
+        font-size: 15px;
+        line-height: 1.5;
+        padding:
+            max(8px, env(safe-area-inset-top))
+            max(8px, env(safe-area-inset-right))
+            calc(86px + env(safe-area-inset-bottom))
+            max(8px, env(safe-area-inset-left));
     }
 
-    .header-info .info-row {
-        grid-template-columns: minmax(0, 1fr);
+    .character-sheet {
+        padding: 14px 12px 18px;
+        border-radius: 6px;
     }
 
-    .header-info .info-row .info-item:first-child label,
-    .header-info .info-row .info-item:last-child label {
-        width: 72px;
+    /* Prevent iOS Safari focus auto-zoom across all editable fields */
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+        font-size: 16px;
+    }
+
+    /* Masthead */
+    .sheet-masthead {
+        gap: 8px;
+        margin: 0 0 12px;
+        padding-bottom: 10px;
     }
 
     .masthead-rule {
+        max-width: 22px;
+    }
+
+    .masthead-titles {
+        gap: 6px;
+    }
+
+    .masthead-en {
+        font-size: 14px;
+        letter-spacing: 0.1em;
+    }
+
+    .masthead-zh {
+        font-size: 13.5px;
+        letter-spacing: 0.14em;
+    }
+
+    /* Identity, Calling & Personal Traits: Card-Grouped Touch Form */
+    .header-info {
+        gap: 12px;
+    }
+
+    .identity-group,
+    .second-column-group,
+    .header-info #personal_traits_section {
+        background: rgba(252, 250, 243, 0.72);
+        border: 1px solid var(--rule-line);
+        border-radius: 6px;
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .header-info .info-item,
+    .header-info .trait-box {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+    }
+
+    .header-info .info-item label,
+    .header-info .trait-box label,
+    .identity-group .info-item label,
+    .header-info .info-row .info-item:first-child label,
+    .header-info .info-row .info-item:last-child label,
+    .header-info #personal_traits_section .trait-box label {
+        width: auto;
+        text-align: left;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: var(--ink-secondary);
+        letter-spacing: 0.04em;
+    }
+
+    .header-info .info-item input[type="text"],
+    .header-info .info-item input[type="number"],
+    .header-info .info-item select,
+    .header-info .trait-box select,
+    .header-info .trait-box input[type="text"] {
+        flex: none;
+        width: 100%;
+        min-height: 44px;
+        height: auto;
+        padding: 9px 10px;
+        font-size: 16px;
+        line-height: 1.35;
+        background-color: var(--parchment-center);
+        border: 1px solid var(--rule-line-strong);
+        border-bottom: 1.5px solid rgba(158, 30, 36, 0.45);
+        border-radius: 4px;
+    }
+
+    .header-info .info-item select,
+    .header-info .trait-box select,
+    .header-info .info-row .info-item select {
+        font-size: 16px;
+        padding: 9px 32px 9px 10px;
+        background-position: right 11px center;
+        background-size: 11px 7px;
+    }
+
+    .identity-group .info-item.char-name input[type="text"] {
+        font-size: 17px;
+        font-weight: 700;
+        border-color: rgba(158, 30, 36, 0.45);
+    }
+
+    .header-info input[readonly],
+    .header-info input.readonly {
+        background-color: rgba(236, 228, 208, 0.42);
+        border: 1px solid var(--rule-line);
+        border-bottom: 1.5px dashed var(--rule-line-strong);
+    }
+
+    .header-info .info-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    /* Core Attributes: 3-Column Upright Crimson Crest Strip (Zero Overlap) */
+    .attributes-section {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin: 2px 0 2px;
+    }
+
+    .diamond-box:not(.diamond-box-small) {
+        width: 100%;
+        height: auto;
+        margin: 0;
+        transform: none;
+        border-radius: 6px;
+        border: 1.8px solid var(--crimson);
+        box-shadow:
+            inset 0 0 0 2px var(--parchment-center),
+            inset 0 0 0 3px rgba(158, 30, 36, 0.42),
+            0 2px 6px rgba(43, 36, 29, 0.08);
+        padding: 10px 6px 8px;
+    }
+
+    .diamond-box:not(.diamond-box-small)::before {
+        top: -5px;
+        left: 50%;
+        transform: translateX(-50%) rotate(45deg);
+        width: 8px;
+        height: 8px;
+    }
+
+    .diamond-box:not(.diamond-box-small)::after {
         display: none;
+    }
+
+    .diamond-box:not(.diamond-box-small) .diamond-content {
+        position: static;
+        width: 100%;
+        height: auto;
+        transform: none;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px 4px;
+        align-items: end;
+    }
+
+    .diamond-box:not(.diamond-box-small) .attr-title {
+        position: static;
+        grid-column: 1 / -1;
+        font-size: 14px;
+        letter-spacing: 0.14em;
+        margin-bottom: 1px;
+    }
+
+    .diamond-box:not(.diamond-box-small) .attr-tn,
+    .diamond-box:not(.diamond-box-small) .attr-val {
+        position: static;
+        width: 100%;
+        gap: 3px;
+    }
+
+    .diamond-box:not(.diamond-box-small) .attr-tn label,
+    .diamond-box:not(.diamond-box-small) .attr-val label {
+        font-size: 11px;
+        color: var(--ink-secondary);
+    }
+
+    .diamond-box:not(.diamond-box-small) .attr-tn input,
+    .diamond-box:not(.diamond-box-small) .attr-val input {
+        width: 100%;
+        max-width: 48px;
+        height: 40px;
+        font-size: 16px;
+        border-radius: 3px;
+    }
+
+    .diamond-box:not(.diamond-box-small) .attr-derived {
+        position: static;
+        transform: none;
+        grid-column: 1 / -1;
+        width: 100%;
+        padding-top: 6px;
+        margin-top: 2px;
+        border-top: 1px solid rgba(158, 30, 36, 0.28);
+        font-size: 11px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+    }
+
+    .diamond-box:not(.diamond-box-small) .attr-derived span {
+        display: block;
+        font-size: 15px;
+        line-height: 1.2;
+        font-weight: 700;
+        color: var(--crimson);
+    }
+
+    #king_of_men_bonus {
+        padding: 8px;
+        margin-top: 8px;
+    }
+
+    #king_of_men_bonus button {
+        min-height: 40px;
+        font-size: 13.5px;
+    }
+
+    /* Skills & Combat Proficiencies: Touch-Sized Rows & Rank Boxes */
+    .skills-column,
+    .combat-proficiencies,
+    .feature-box {
+        background: rgba(252, 250, 243, 0.72);
+        border: 1px solid var(--rule-line);
+        border-radius: 6px;
+        padding: 12px 10px;
+    }
+
+    .skills-col-header,
+    .combat-proficiencies h2,
+    .feature-box h2 {
+        font-size: 14.5px;
+        margin-bottom: 10px;
+    }
+
+    .skills-col-en {
+        font-size: 11px;
+    }
+
+    .skill-item {
+        min-height: 44px;
+        padding: 6px 4px;
+        gap: 7px;
+        font-size: 15px;
+        border-bottom: 1px solid rgba(218, 209, 189, 0.65);
+    }
+
+    .skill-item:nth-of-type(even) {
+        background-color: rgba(236, 228, 208, 0.2);
+    }
+
+    .specialization-container {
+        width: 32px;
+        height: 36px;
+        position: relative;
+    }
+
+    .specialization-container input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        border-width: 1.8px;
+    }
+
+    .specialization-container input[type="checkbox"]::before {
+        content: '';
+        position: absolute;
+        inset: -10px;
+    }
+
+    .skill-ranks {
+        gap: 6px;
+    }
+
+    .skill-ranks input[type="checkbox"] {
+        width: 26px;
+        height: 26px;
+        border-width: 1.7px;
+        border-radius: 2px;
+    }
+
+    .skill-ranks input[type="checkbox"]::before {
+        inset: 3.5px;
+    }
+
+    .skill-ranks input[type="checkbox"]::after {
+        content: '';
+        position: absolute;
+        inset: -8px -3px;
+    }
+
+    .skill-ranks input[type="checkbox"]:active,
+    .specialization-container input[type="checkbox"]:active {
+        transform: scale(0.92);
+    }
+
+    .specialization-container input[type="checkbox"]:active {
+        transform: rotate(45deg) scale(0.92);
+    }
+
+    .bear-paw-btn,
+    .anvil-mark-btn {
+        width: 30px;
+        height: 30px;
+        margin: 0;
+    }
+
+    .bear-paw-btn::after,
+    .anvil-mark-btn::after {
+        content: '';
+        position: absolute;
+        inset: -6px -4px;
+    }
+
+    .bear-paw-btn .bear-paw-icon {
+        width: 22px;
+        height: 22px;
+    }
+
+    .anvil-mark-btn .anvil-mark-icon {
+        width: 23px;
+        height: 20px;
+    }
+
+    /* Valour / Wisdom, Rewards & Virtues: Full-Width Selects & Clear Badges */
+    .feature-title-input input[type="number"] {
+        width: 46px;
+        height: 46px;
+        font-size: 17px;
+    }
+
+    #rewards_container,
+    #virtues_container {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    #rewards_container select,
+    #virtues_container select {
+        height: auto;
+        min-height: 44px;
+        font-size: 16px;
+        padding: 9px 34px 9px 10px;
+        background-color: var(--parchment-center);
+        border: 1px solid var(--rule-line-strong);
+        border-bottom: 1.5px solid rgba(158, 30, 36, 0.45);
+        border-radius: 4px;
+        background-position: right 11px center;
+        background-size: 11px 7px;
+    }
+
+    #virtues_container .info-item.is-general-only:not(.has-virtue-selected) select {
+        padding-right: 90px;
+    }
+
+    #virtues_container .info-item.has-beorning-spell-badge select,
+    #virtues_container .info-item.has-broken-spells-badge select {
+        padding-right: 98px;
+    }
+
+    #virtues_container .virtue-slot-tag,
+    #virtues_container .beorning-spell-badge,
+    #virtues_container .broken-spells-badge {
+        top: 11px;
+        right: 32px;
+        height: 22px;
+        padding: 0 7px;
+        font-size: 11px;
+    }
+
+    .beorning-spell-badge .bear-paw-icon {
+        width: 13px;
+        height: 13px;
+    }
+
+    .broken-spells-badge .anvil-mark-icon {
+        width: 14px;
+        height: 12px;
+    }
+
+    /* Gear Section: Card-Based Combat Weapons + Touch Protective Table */
+    .gear-table {
+        overflow-x: visible;
+        background: rgba(252, 250, 243, 0.72);
+        border: 1px solid var(--rule-line);
+        border-radius: 6px;
+        padding: 12px 10px;
+    }
+
+    .gear-table-wide table,
+    .gear-table-wide thead,
+    .gear-table-wide tbody,
+    .gear-table-wide thead tr {
+        display: block;
+        width: 100%;
+    }
+
+    .gear-table-wide thead th:not(:first-child) {
+        display: none;
+    }
+
+    .gear-table-wide thead th:first-child {
+        display: block;
+        width: 100%;
+        font-size: 14.5px;
+        padding: 0 2px 8px;
+        border-bottom: 1.4px solid var(--crimson);
+    }
+
+    #combat_gear_body tr {
+        display: grid;
+        grid-template-columns: 56px 52px minmax(0, 1fr);
+        gap: 6px 8px;
+        padding: 10px 10px 9px;
+        margin-top: 9px;
+        background: var(--parchment-center);
+        border: 1px solid var(--rule-line-strong);
+        border-left: 3px solid var(--crimson);
+        border-radius: 5px;
+        box-shadow: 0 1px 3px rgba(43, 36, 29, 0.06);
+    }
+
+    #combat_gear_body tr:active {
+        background-color: var(--parchment-hover);
+    }
+
+    #combat_gear_body td {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 0;
+        border: none;
+        text-align: left;
+        min-width: 0;
+    }
+
+    #combat_gear_body td::before {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--ink-stone);
+        letter-spacing: 0.04em;
+        margin-bottom: 2px;
+    }
+
+    #combat_gear_body td:nth-child(1) {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 6px;
+        border-bottom: 1px solid rgba(218, 209, 189, 0.72);
+    }
+
+    #combat_gear_body td:nth-child(1)::after {
+        content: '编辑 ›';
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--crimson);
+        flex-shrink: 0;
+        margin-left: 8px;
+    }
+
+    #combat_gear_body td:nth-child(2) {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    #combat_gear_body td:nth-child(2)::before {
+        content: '伤害值';
+    }
+
+    #combat_gear_body td:nth-child(4) {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    #combat_gear_body td:nth-child(4)::before {
+        content: '负重';
+    }
+
+    #combat_gear_body td:nth-child(3) {
+        grid-column: 3;
+        grid-row: 2;
+    }
+
+    #combat_gear_body td:nth-child(3)::before {
+        content: '致伤值';
+    }
+
+    #combat_gear_body td:nth-child(5) {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        padding-top: 6px;
+        border-top: 1px dashed rgba(218, 209, 189, 0.75);
+    }
+
+    #combat_gear_body td:nth-child(5)::before {
+        content: '备注';
+    }
+
+    #combat_gear_body input,
+    #combat_gear_body input.short-input,
+    #combat_gear_body input[data-key="load"],
+    #combat_gear_body input[data-key="notes"] {
+        max-width: none;
+        width: 100%;
+        height: auto;
+        margin: 0;
+        padding: 1px 0;
+        text-align: left;
+        font-size: 14px;
+        line-height: 1.35;
+        pointer-events: none;
+    }
+
+    #combat_gear_body td:nth-child(1) input {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--ink-primary);
+    }
+
+    #combat_gear_body td:nth-child(2) input,
+    #combat_gear_body td:nth-child(4) input {
+        font-family: var(--font-num);
+        font-weight: 700;
+        color: var(--crimson-dark);
+    }
+
+    .gear-controls {
+        margin-top: 10px;
+    }
+
+    .gear-controls button {
+        width: 100%;
+        min-height: 44px;
+        font-size: 16px;
+        border-style: dashed;
+        border-radius: 5px;
+        gap: 4px;
+    }
+
+    #add_combat_gear_btn::after {
+        content: ' 添加作战装备';
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    .protective-gear-table th {
+        font-size: 13px;
+        padding: 2px 6px 8px;
+    }
+
+    .protective-gear-table th:first-child {
+        font-size: 14.5px;
+    }
+
+    .protective-gear-table th:nth-child(2) {
+        width: 74px;
+    }
+
+    .protective-gear-table th:nth-child(3) {
+        width: 56px;
+    }
+
+    .protective-gear-table td {
+        padding: 10px 6px;
+    }
+
+    .protective-gear-table input {
+        font-size: 15px;
+        height: 28px;
+        pointer-events: none;
+    }
+
+    .protective-gear-table input::placeholder {
+        font-size: 14px;
+    }
+
+    /* Right Column (Portrait, Mode, Points, Vitals, Status, Travel Gear) */
+    .main-right {
+        border-top: 1.5px solid var(--crimson-rule);
+        padding-top: 16px;
+        margin-top: 4px;
+    }
+
+    .header-right {
+        gap: 14px;
+    }
+
+    .portrait-frame {
+        width: 152px;
+        height: 152px;
+        padding: 25px;
+    }
+
+    .portrait-remove {
+        width: 34px;
+        height: 34px;
+        top: 6px;
+        right: 6px;
+        font-size: 18px;
+    }
+
+    .portrait-remove::after {
+        content: '';
+        position: absolute;
+        inset: -6px;
+    }
+
+    .header-right .info-item.game-mode > label,
+    .header-right .info-item.status-checks > label,
+    .header-right .travel-gear-item label {
+        font-size: 13.5px;
+        margin-bottom: 8px;
+    }
+
+    .game-mode-group {
+        gap: 10px;
+    }
+
+    .game-mode-group > div {
+        min-height: 44px;
+        padding: 6px 12px;
+        border: 1.2px solid var(--rule-line-strong);
+        border-radius: 5px;
+        background: var(--parchment-center);
+        cursor: pointer;
+    }
+
+    .game-mode-group > div:has(input:checked) {
+        border-color: var(--crimson);
+        background: var(--crimson-soft);
+    }
+
+    .game-mode-group input[type="radio"] {
+        width: 18px;
+        height: 18px;
+    }
+
+    .game-mode-group label {
+        font-size: 15px;
+    }
+
+    .header-right .points-row {
+        gap: 10px;
+    }
+
+    .header-right .points-row:not(.creation-points-row) .info-item input[type="number"] {
+        width: 54px;
+        height: 54px;
+        font-size: 17px;
+    }
+
+    .header-right .points-row:not(.creation-points-row) .info-item label {
+        font-size: 13px;
+        margin-top: 4px;
+    }
+
+    .header-right .header-extra {
+        gap: 14px;
+    }
+
+    .secondary-stats-container {
+        gap: 10px;
+    }
+
+    .diamond-box-small.square-box-small {
+        background: rgba(252, 250, 243, 0.78);
+        border: 1px solid var(--rule-line);
+        border-top: 2px solid var(--crimson);
+        border-radius: 6px;
+        padding: 12px 8px;
+    }
+
+    .square-box-small .attr-tn label,
+    .square-box-small .attr-val label {
+        font-size: 12px;
+    }
+
+    .secondary-stats-container #load_val,
+    .secondary-stats-container #fatigue_val,
+    .secondary-stats-container #shadow_val,
+    .secondary-stats-container #shadow_scar_val {
+        width: 46px;
+        height: 42px;
+        font-size: 16px;
+    }
+
+    .square-box-small .attr-derived {
+        flex-direction: column;
+        gap: 5px;
+        padding-top: 8px;
+        margin-top: 4px;
+        border-top: 1px solid rgba(218, 209, 189, 0.72);
+        font-size: 12.5px;
+    }
+
+    .current-stat-input-diamond {
+        width: 48px !important;
+        height: 48px !important;
+        font-size: 17px !important;
+    }
+
+    .status-checkbox-group {
+        gap: 8px;
+    }
+
+    .status-checkbox-group > div {
+        min-height: 54px;
+        padding: 8px 6px;
+        gap: 6px;
+        border: 1.2px solid var(--rule-line-strong);
+        border-radius: 6px;
+        background: var(--parchment-center);
+        cursor: pointer;
+    }
+
+    .status-checkbox-group > div:has(input:checked) {
+        border-color: var(--crimson);
+        background: var(--crimson-soft);
+    }
+
+    .status-checkbox-group input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+    }
+
+    .status-checkbox-group input[type="checkbox"]::after {
+        inset: 3px;
+    }
+
+    .status-checkbox-group label {
+        font-size: 14px;
+    }
+
+    .header-right .wound-severity {
+        min-height: 46px;
+        padding: 6px 12px;
+        border-radius: 5px;
+    }
+
+    .header-right .wound-severity label {
+        font-size: 13.5px;
+    }
+
+    .header-right .wound-severity input {
+        height: 34px;
+        font-size: 16px;
+    }
+
+    .header-right .travel-gear-item textarea {
+        min-height: 150px;
+        font-size: 16px;
+        line-height: 28px;
+        padding: 4px 10px;
+        border: 1px solid var(--rule-line-strong);
+        border-radius: 5px;
+        background-color: var(--parchment-center);
+        background-image: repeating-linear-gradient(
+            to bottom,
+            transparent 0px,
+            transparent 27px,
+            var(--rule-line) 27px,
+            var(--rule-line) 28px
+        );
+    }
+
+    /* Storage Notice Banner */
+    .storage-notice {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 10px 12px;
+        font-size: 13.5px;
+    }
+
+    .storage-notice-actions {
+        justify-content: flex-end;
+    }
+
+    .storage-notice-btn {
+        min-height: 38px;
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+
+    /* Bottom Action Toolbar: Clear Primary CTA + Balanced 2-Col Grid */
+    .buttons-section {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding-top: 10px;
+    }
+
+    .buttons-section button {
+        width: 100%;
+        min-height: 46px;
+        padding: 10px 12px;
+        font-size: 14.5px;
+        border-radius: 5px;
+    }
+
+    .buttons-section .btn-primary {
+        grid-column: 1 / -1;
+        order: -1;
+        min-height: 48px;
+        font-size: 15.5px;
+    }
+
+    .buttons-section .btn-danger {
+        grid-column: 1 / -1;
+        margin-left: 0;
+        margin-top: 2px;
+        min-height: 44px;
+    }
+
+    /* Footer: Clean Stacked Lines, No Orphan Dots */
+    .project-link {
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        margin-top: 14px;
+        padding: 4px 10px 0;
+        font-size: 12.5px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .project-link-sep {
+        display: none;
+    }
+
+    /* Mobile Bottom-Sheet Modals */
+    .modal-overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .modal-content {
+        max-width: 100%;
+        max-height: 88vh;
+        max-height: 88dvh;
+        border-radius: 14px 14px 0 0;
+        border-bottom: none;
+        padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+        box-shadow:
+            0 -10px 36px rgba(0, 0, 0, 0.45),
+            inset 0 0 0 3px #f7f2e5,
+            inset 0 0 0 4px rgba(158, 30, 36, 0.35);
+        animation: modalSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-content h2 {
+        font-size: 16.5px;
+        margin-bottom: 14px;
+    }
+
+    .modal-form-item {
+        margin-bottom: 14px;
+    }
+
+    .modal-form-item label {
+        font-size: 13.5px;
+        margin-bottom: 5px;
+    }
+
+    .modal-form-item input[type="text"],
+    .modal-form-item input[type="number"],
+    .modal-form-item select,
+    .modal-form-item textarea {
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 16px;
+        border-radius: 5px;
+    }
+
+    .modal-buttons {
+        position: sticky;
+        bottom: calc(-18px - env(safe-area-inset-bottom));
+        background: #f5eedd;
+        margin: 16px -16px calc(-18px - env(safe-area-inset-bottom));
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--rule-line-strong);
+        gap: 8px;
+    }
+
+    .modal-buttons button {
+        min-height: 44px;
+        flex: 1 1 0;
+        font-size: 14.5px;
+        padding: 8px 10px;
+    }
+
+    #clear_combat_gear_btn,
+    #clear_protective_gear_btn {
+        margin-right: 0;
+    }
+
+    .custom-reward-list-actions button,
+    .custom-reward-list button {
+        min-height: 40px;
+        padding: 8px 12px;
+        font-size: 14px;
+    }
+
+    .portrait-crop-controls {
+        padding: 4px 8px;
+    }
+
+    #portrait_zoom {
+        flex: 1 1 auto;
+        max-width: 240px;
+        height: 32px;
+    }
+}
+
+@media screen and (max-width: 360px) {
+    .masthead-rule {
+        display: none;
+    }
+
+    .skill-ranks {
+        gap: 4px;
+    }
+
+    .skill-ranks input[type="checkbox"] {
+        width: 23px;
+        height: 23px;
+    }
+
+    .attributes-section {
+        gap: 6px;
+    }
+
+    .diamond-box:not(.diamond-box-small) {
+        padding: 8px 4px 7px;
+    }
+
+    .diamond-box:not(.diamond-box-small) .attr-tn input,
+    .diamond-box:not(.diamond-box-small) .attr-val input {
+        height: 36px;
+    }
+}
+
+@media screen and (max-height: 500px) and (orientation: landscape) and (max-width: 920px) {
+    .mobile-nav-item {
+        min-height: 42px;
+        flex-direction: row;
+        gap: 5px;
+    }
+
+    .modal-overlay {
+        align-items: center;
+        padding: 10px;
+    }
+
+    .modal-content {
+        max-height: 92vh;
+        max-height: 92dvh;
+        border-radius: 8px;
+        border-bottom: 1.8px solid var(--crimson);
     }
 }
 
@@ -3163,6 +4313,8 @@ input[type="file"] {
     .buttons-section,
     .storage-notice,
     .project-link,
+    .mobile-nav,
+    .mobile-lore-toggle,
     .gear-controls,
     .creation-points-row,
     .portrait-controls,
