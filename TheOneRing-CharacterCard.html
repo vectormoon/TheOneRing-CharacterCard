@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -402,6 +402,19 @@
             </button>
         </div>
     </div>
+
+    <aside class="roster-bookmarks" id="roster_bar" aria-label="人物档案书签">
+        <button type="button" class="roster-bookmark-tab roster-bookmark-archive" id="roster_open_btn" aria-label="打开人物档案库">
+            <span class="roster-bookmark-label">档案</span>
+            <span class="roster-bookmark-count" id="roster_bar_count">1</span>
+        </button>
+        <button type="button" class="roster-bookmark-tab roster-bookmark-new" id="roster_new_btn" title="新建人物" aria-label="新建人物">
+            <svg class="roster-bookmark-plus" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 4.5v11M4.5 10h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="roster-bookmark-new-text">新建人物</span>
+        </button>
+    </aside>
 </div>
 
 <div class="project-link">
@@ -409,7 +422,7 @@
     <span class="project-link-sep" aria-hidden="true">·</span>
     <span>在线使用：<a href="https://tor.littlebean.vip/" target="_blank" rel="noopener noreferrer">tor.littlebean.vip</a></span>
     <span class="project-link-sep" aria-hidden="true">·</span>
-    <span class="sheet-version" id="sheet_version" title="魔戒角色自动卡 v2.1.1">v2.1.1</span>
+    <span class="sheet-version" id="sheet_version" title="魔戒角色自动卡 v2.1.2">v2.1.2</span>
 </div>
 
 <nav class="mobile-nav" id="mobile_nav" aria-label="角色卡快速导航">
@@ -561,6 +574,43 @@
 </div>
 
 
+<div id="characterRosterModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="roster_modal_title">
+    <div class="modal-content roster-modal">
+        <div class="roster-modal-header">
+            <div class="roster-modal-title-group">
+                <h2 id="roster_modal_title">人物档案库</h2>
+                <p class="roster-modal-subtitle" id="roster_modal_subtitle">共 1 位冒险者 · 切换与修改自动保存于本地</p>
+            </div>
+            <button type="button" id="roster_modal_close" class="roster-modal-close" aria-label="关闭人物档案库">×</button>
+        </div>
+
+        <div class="roster-modal-toolbar">
+            <div class="roster-search-wrap" id="roster_search_wrap">
+                <svg class="roster-search-icon" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                    <path d="M13.2 13.2L17 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+                <input type="text" id="roster_search_input" class="roster-search-input" placeholder="搜索姓名、文化、呼召或赞助人..." aria-label="搜索人物">
+                <button type="button" id="roster_search_clear" class="roster-search-clear" aria-label="清空搜索" hidden>×</button>
+            </div>
+            <div class="roster-toolbar-actions">
+                <button type="button" id="roster_modal_import_btn" class="roster-toolbar-btn roster-toolbar-btn-secondary">
+                    <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12V3m0 0L6.5 6.5M10 3l3.5 3.5M4 14.5v1.5a1 1 0 001 1h10a1 1 0 001-1v-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span>导入为新人物</span>
+                </button>
+                <button type="button" id="roster_modal_new_btn" class="roster-toolbar-btn roster-toolbar-btn-primary">
+                    <svg class="btn-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                    <span>新建人物</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="roster_card_list" class="roster-grid" aria-live="polite"></div>
+    </div>
+</div>
+
+<div id="roster_toast" class="roster-toast hidden" role="status" aria-live="polite"></div>
+
     <script src="assets/js/data/traits.js" defer></script>
     <script src="assets/js/data/cultures.js" defer></script>
     <script src="assets/js/data/callings.js" defer></script>
@@ -575,6 +625,7 @@
     <script src="assets/js/modules/king-of-men.js" defer></script>
     <script src="assets/js/modules/portrait.js" defer></script>
     <script src="assets/js/modules/storage.js" defer></script>
+    <script src="assets/js/modules/roster.js" defer></script>
     <script src="assets/js/modules/mobile-ui.js" defer></script>
     <script src="assets/js/main.js" defer></script>
 

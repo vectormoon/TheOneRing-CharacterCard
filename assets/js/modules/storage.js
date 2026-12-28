@@ -770,8 +770,7 @@
             || '角色-未知文化-未知呼召-英勇0-智慧0';
     }
 
-    function exportCharacter() {
-        const charData = buildCharacterData();
+    function exportCharacterData(charData) {
         const json = JSON.stringify(charData, null, 2);
         const blob = new Blob([json], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -789,6 +788,10 @@
         link.click();
         link.remove();
         URL.revokeObjectURL(url);
+    }
+
+    function exportCharacter() {
+        exportCharacterData(buildCharacterData());
     }
 
     function saveToLocalStorage(options = {}) {
@@ -840,6 +843,9 @@
             app.state.isDirty = false;
             app.state.storageConflict = false;
             hideStorageNotice({ preserveInfo: true });
+            if (app.roster && app.roster.syncActiveCharacter) {
+                app.roster.syncActiveCharacter(charData);
+            }
             return { ok: true };
         } catch (err) {
             app.state.isDirty = true;
@@ -964,6 +970,7 @@
         buildCharacterData,
         applyCharacterData,
         getSafeExportBaseName,
+        exportCharacterData,
         exportCharacter,
         markDirty,
         cancelPendingAutoSave,

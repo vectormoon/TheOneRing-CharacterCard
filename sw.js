@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'tor-sheet-v2.1.1-pwa1';
+const CACHE_VERSION = 'tor-sheet-v2.1.2-pwa1';
 const APP_SHELL_ASSETS = [
     './',
     './TheOneRing-CharacterCard.html',
@@ -24,6 +24,7 @@ const APP_SHELL_ASSETS = [
     './assets/js/modules/king-of-men.js',
     './assets/js/modules/portrait.js',
     './assets/js/modules/storage.js',
+    './assets/js/modules/roster.js',
     './assets/js/modules/mobile-ui.js',
     './assets/js/main.js'
 ];

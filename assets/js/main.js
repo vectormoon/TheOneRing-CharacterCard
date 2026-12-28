@@ -81,6 +81,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const hasPortrait = Boolean(currentSrc) && currentSrc !== defaultPortraitSrc;
         if (portraitBox) portraitBox.classList.toggle('has-portrait', hasPortrait);
     };
+    app.updatePortraitPlaceholder = updatePortraitPlaceholder;
     if (app.elements.portraitPreview) {
         app.elements.portraitPreview.addEventListener('load', updatePortraitPlaceholder);
     }
@@ -170,99 +171,107 @@ document.addEventListener('DOMContentLoaded', function() {
             document.title = originalTitle;
         }, 1000);
     });
+    const resetCurrentSheet = () => {
+        app.storage.cancelPendingAutoSave();
+        app.state.isRestoring = true;
+        try {
+            const modeNormal = document.getElementById('mode_normal');
+            if (modeNormal) modeNormal.checked = true;
+            app.state.baseTN = 20;
+
+            const defaultZeroIds = [
+                'body_val',
+                'heart_val',
+                'wits_val',
+                'fatigue_val',
+                'shadow_scar_val',
+                'valour',
+                'wisdom',
+                'adventure_points',
+                'skill_points',
+                'fellowship_points',
+                'shadow_val'
+            ];
+
+            document.querySelectorAll('.character-sheet input, .character-sheet textarea, .character-sheet select').forEach(el => {
+                if (el.closest('.modal-content') || el.closest('#rewards_container')) return;
+
+                if (el.type === 'checkbox' || el.type === 'radio') {
+                    if (el.name !== 'game_mode') el.checked = false;
+                } else if (el.tagName === 'SELECT') {
+                    el.selectedIndex = 0;
+                } else if (!['button', 'submit', 'reset', 'file'].includes(el.type)) {
+                    if (defaultZeroIds.includes(el.id)) {
+                        el.value = '0';
+                    } else {
+                        el.value = '';
+                    }
+                }
+            });
+
+            app.elements.rewardsContainer.innerHTML = '';
+            const virtuesContainer = document.getElementById('virtues_container');
+            if (virtuesContainer) virtuesContainer.innerHTML = '';
+            app.state.customRewards = [];
+            app.state.customRewardNextId = 1;
+            app.state.beorningSpellMarks = [];
+            app.state.brokenSpellMarks = [];
+            if (app.rewards && app.rewards.syncBeorningSpellUI) {
+                app.rewards.syncBeorningSpellUI();
+            }
+            if (app.rewards && app.rewards.syncBrokenSpellsUI) {
+                app.rewards.syncBrokenSpellsUI();
+            }
+            if (app.rewards && app.rewards.syncFeatureCounts) {
+                app.rewards.syncFeatureCounts();
+            }
+
+            if (defaultPortraitSrc) {
+                app.elements.portraitPreview.src = defaultPortraitSrc;
+            }
+            app.elements.portraitUploadInput.value = '';
+            updatePortraitPlaceholder();
+
+            document.getElementById('combat_gear_body').innerHTML = '';
+            document.querySelectorAll('#protective_gear_body tr').forEach(row => {
+                row.querySelectorAll('input[data-key]').forEach(input => { input.value = ''; });
+                row.dataset.notes = '';
+                delete row.dataset.parryBonus;
+            });
+
+            app.king.removeKingOfMenBonus(true);
+
+            app.core.applyCultureSelection('', { clearTraits: true, clearCurrent: true, applyLivingStandard: true });
+            app.elements.callingSelect.dispatchEvent(new Event('change'));
+
+            if (app.core && app.core.syncValidAttributes) {
+                app.core.syncValidAttributes();
+            }
+            app.core.updateAttributes();
+            app.king.updateKingOfMenUI();
+            app.gear.updateTotalLoad();
+            if (app.creation && app.creation.snapshotBaseRanksFromCulture) {
+                app.creation.snapshotBaseRanksFromCulture('');
+            }
+            if (app.creation && app.creation.reset) {
+                app.creation.reset();
+            }
+        } finally {
+            app.state.isRestoring = false;
+        }
+        if (app.core && app.core.updateProficiencyOrHints) {
+            app.core.updateProficiencyOrHints();
+        }
+    };
+    app.resetCurrentSheet = resetCurrentSheet;
+
     document.getElementById('reset-btn').addEventListener('click', () => {
         if (confirm('确定要重置所有数据吗？此操作不可撤销。')) {
-            app.storage.cancelPendingAutoSave();
-            app.state.isRestoring = true;
-            try {
-                const modeNormal = document.getElementById('mode_normal');
-                if (modeNormal) modeNormal.checked = true;
-                app.state.baseTN = 20;
-
-                const defaultZeroIds = [
-                    'body_val',
-                    'heart_val',
-                    'wits_val',
-                    'fatigue_val',
-                    'shadow_scar_val',
-                    'valour',
-                    'wisdom',
-                    'adventure_points',
-                    'skill_points',
-                    'fellowship_points',
-                    'shadow_val'
-                ];
-
-                document.querySelectorAll('.character-sheet input, .character-sheet textarea, .character-sheet select').forEach(el => {
-                    if (el.closest('.modal-content') || el.closest('#rewards_container')) return;
-
-                    if (el.type === 'checkbox' || el.type === 'radio') {
-                        if (el.name !== 'game_mode') el.checked = false;
-                    } else if (el.tagName === 'SELECT') {
-                        el.selectedIndex = 0;
-                    } else if (!['button', 'submit', 'reset', 'file'].includes(el.type)) {
-                        if (defaultZeroIds.includes(el.id)) {
-                            el.value = '0';
-                        } else {
-                            el.value = '';
-                        }
-                    }
-                });
-
-                app.elements.rewardsContainer.innerHTML = '';
-                const virtuesContainer = document.getElementById('virtues_container');
-                if (virtuesContainer) virtuesContainer.innerHTML = '';
-                app.state.customRewards = [];
-                app.state.customRewardNextId = 1;
-                app.state.beorningSpellMarks = [];
-                app.state.brokenSpellMarks = [];
-                if (app.rewards && app.rewards.syncBeorningSpellUI) {
-                    app.rewards.syncBeorningSpellUI();
-                }
-                if (app.rewards && app.rewards.syncBrokenSpellsUI) {
-                    app.rewards.syncBrokenSpellsUI();
-                }
-                if (app.rewards && app.rewards.syncFeatureCounts) {
-                    app.rewards.syncFeatureCounts();
-                }
-
-                if (defaultPortraitSrc) {
-                    app.elements.portraitPreview.src = defaultPortraitSrc;
-                }
-                app.elements.portraitUploadInput.value = '';
-                updatePortraitPlaceholder();
-
-                document.getElementById('combat_gear_body').innerHTML = '';
-                document.querySelectorAll('#protective_gear_body tr').forEach(row => {
-                    row.querySelectorAll('input[data-key]').forEach(input => { input.value = ''; });
-                    row.dataset.notes = '';
-                    delete row.dataset.parryBonus;
-                });
-
-                app.king.removeKingOfMenBonus(true);
-
-                app.core.applyCultureSelection('', { clearTraits: true, clearCurrent: true, applyLivingStandard: true });
-                app.elements.callingSelect.dispatchEvent(new Event('change'));
-
-                if (app.core && app.core.syncValidAttributes) {
-                    app.core.syncValidAttributes();
-                }
-                app.core.updateAttributes();
-                app.king.updateKingOfMenUI();
-                app.gear.updateTotalLoad();
-                if (app.creation && app.creation.snapshotBaseRanksFromCulture) {
-                    app.creation.snapshotBaseRanksFromCulture('');
-                }
-                if (app.creation && app.creation.reset) {
-                    app.creation.reset();
-                }
-            } finally {
-                app.state.isRestoring = false;
-            }
-            if (app.core && app.core.updateProficiencyOrHints) {
-                app.core.updateProficiencyOrHints();
-            }
+            resetCurrentSheet();
             app.storage.clearAutoSave();
+            if (app.roster && app.roster.onCurrentSheetReset) {
+                app.roster.onCurrentSheetReset();
+            }
             alert('人物卡已重置。');
         }
     });
@@ -280,6 +289,9 @@ document.addEventListener('DOMContentLoaded', function() {
             } else if (action === 'reload') {
                 app.storage.loadFromLocalStorage();
                 updatePortraitPlaceholder();
+                if (app.roster && app.roster.syncActiveCharacter) {
+                    app.roster.syncActiveCharacter(app.storage.buildCharacterData(), { persist: false });
+                }
             } else if (action === 'dismiss') {
                 app.storage.hideStorageNotice();
             }
@@ -289,6 +301,9 @@ document.addEventListener('DOMContentLoaded', function() {
     app.core.updateAttributes();
     app.storage.loadFromLocalStorage();
     updatePortraitPlaceholder();
+    if (app.roster && app.roster.init) {
+        app.roster.init();
+    }
 
     const sheetEl = document.querySelector('.character-sheet');
     const handleSheetEdit = (event) => {

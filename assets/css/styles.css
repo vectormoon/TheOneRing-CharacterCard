@@ -1,4 +1,4 @@
-﻿/* ==========================================================================
+/* ==========================================================================
    The One Ring 2nd Edition — Official Manuscript Parchment Theme
    Two-Ink Aesthetic: Rubric Crimson (#9e1e24) & Warm Sepia-Charcoal (#2b241d)
    on Luminous Aged Vellum (#f7f2e5)
@@ -4714,6 +4714,748 @@ input[type="file"] {
 }
 
 /* ==========================================================================
+   Character Roster Bookmark Index Tabs (Outer Parchment Edge), Modal & Toast
+   ========================================================================== */
+
+.roster-bookmarks {
+    position: absolute;
+    left: calc(100% - 1px);
+    top: 54px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    z-index: 4;
+}
+
+.roster-bookmark-tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 35px;
+    padding: 10px 5px 8px 6px;
+    border-radius: 0 5px 5px 0;
+    border: 1px solid rgba(158, 30, 36, 0.42);
+    border-left: none;
+    font-family: var(--font-body);
+    cursor: pointer;
+    overflow: hidden;
+    transition:
+        width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        padding-left 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 200ms ease,
+        border-color 200ms ease,
+        box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        color 200ms ease;
+}
+
+.roster-bookmark-tab:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px #1c1814, 0 0 0 4px #d78b7e;
+}
+
+.roster-bookmark-archive {
+    gap: 6px;
+    background: linear-gradient(90deg, #dcd0b4 0%, #ede3cc 20%, #f6efe0 100%);
+    color: var(--crimson);
+    box-shadow:
+        inset 6px 0 8px -4px rgba(43, 36, 29, 0.38),
+        2px 3px 10px rgba(0, 0, 0, 0.36);
+}
+
+.roster-bookmark-archive::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    bottom: 3px;
+    left: -1px;
+    border: 1px solid rgba(158, 30, 36, 0.22);
+    border-left: none;
+    border-radius: 0 3px 3px 0;
+    pointer-events: none;
+    transition: border-color 200ms ease;
+}
+
+.roster-bookmark-archive:hover {
+    width: 43px;
+    padding-left: 12px;
+    background: linear-gradient(90deg, #dfd4b9 0%, #f2e9d6 22%, #fcf8ee 100%);
+    border-color: rgba(158, 30, 36, 0.76);
+    box-shadow:
+        inset 7px 0 9px -4px rgba(43, 36, 29, 0.34),
+        5px 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.roster-bookmark-archive:hover::before {
+    border-color: rgba(158, 30, 36, 0.36);
+}
+
+.roster-bookmark-archive:active {
+    width: 39px;
+    padding-left: 9px;
+}
+
+.roster-bookmark-label {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    line-height: 1;
+}
+
+.roster-bookmark-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--crimson);
+    color: #fffaf2;
+    font-family: var(--font-num);
+    font-size: 10.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 1px 3px rgba(120, 19, 24, 0.35);
+}
+
+.roster-bookmark-new {
+    height: 32px;
+    padding: 0 5px 0 6px;
+    background: linear-gradient(90deg, #6d1015 0%, #961b21 28%, #a9242a 100%);
+    border-color: rgba(230, 213, 179, 0.38);
+    color: #fffaf2;
+    box-shadow:
+        inset 6px 0 8px -4px rgba(20, 6, 6, 0.52),
+        2px 3px 10px rgba(0, 0, 0, 0.4);
+}
+
+.roster-bookmark-new:hover {
+    width: 43px;
+    padding-left: 12px;
+    background: linear-gradient(90deg, #7a1318 0%, #aa2228 28%, #bc2c33 100%);
+    border-color: rgba(247, 238, 216, 0.65);
+    box-shadow:
+        inset 7px 0 9px -4px rgba(20, 6, 6, 0.45),
+        5px 6px 16px rgba(0, 0, 0, 0.48);
+}
+
+.roster-bookmark-new:active {
+    width: 39px;
+    padding-left: 9px;
+}
+
+.roster-bookmark-plus {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.roster-bookmark-new-text {
+    display: none;
+}
+
+/* Keep outer bookmark tabs visible on narrower desktop / split-screen viewports */
+@media screen and (max-width: 1220px) and (min-width: 821px) {
+    .character-sheet {
+        max-width: calc(100% - 38px);
+        margin-right: 38px;
+    }
+}
+
+/* Character Roster Modal */
+.modal-content.roster-modal {
+    max-width: 660px;
+    padding: 18px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.roster-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(158, 30, 36, 0.28);
+}
+
+.roster-modal-title-group {
+    min-width: 0;
+}
+
+.roster-modal .roster-modal-header h2 {
+    margin: 0 0 3px;
+    justify-content: flex-start;
+    text-align: left;
+    font-size: 17px;
+    letter-spacing: 0.14em;
+    color: var(--crimson);
+}
+
+.roster-modal .roster-modal-header h2::before,
+.roster-modal .roster-modal-header h2::after {
+    display: none;
+}
+
+.roster-modal-subtitle {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-muted);
+}
+
+.roster-modal-close {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--rule-line-strong);
+    background: var(--parchment-center);
+    color: var(--ink-secondary);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.roster-modal-close:hover {
+    border-color: var(--crimson);
+    color: var(--crimson);
+    background: #ffffff;
+}
+
+.roster-modal-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.roster-search-wrap {
+    position: relative;
+    flex: 1 1 240px;
+    display: flex;
+    align-items: center;
+}
+
+.roster-search-wrap[hidden] {
+    display: none;
+}
+
+.roster-search-icon {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 15px;
+    color: var(--ink-muted);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.roster-search-wrap input[type="text"].roster-search-input {
+    width: 100%;
+    min-height: 36px;
+    padding: 7px 32px 7px 34px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--ink-primary);
+    background-color: var(--parchment-center);
+    border: 1px solid var(--rule-line-strong);
+    border-bottom: 1.4px solid var(--ink-stone);
+    border-radius: var(--radius-xs);
+}
+
+.roster-search-wrap input[type="text"].roster-search-input:hover:not([readonly]):not(:disabled) {
+    background-color: #ffffff;
+    border-color: var(--ink-stone);
+    border-bottom-color: var(--crimson);
+}
+
+.roster-search-wrap input[type="text"].roster-search-input:focus {
+    outline: none;
+    background-color: #ffffff;
+    border-color: var(--crimson);
+    border-bottom-color: var(--crimson);
+    box-shadow: 0 0 0 2px rgba(158, 30, 36, 0.14);
+}
+
+.roster-search-clear {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.roster-search-clear:hover {
+    background: var(--crimson-soft);
+    color: var(--crimson);
+}
+
+.roster-search-clear[hidden] {
+    display: none;
+}
+
+.roster-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.roster-toolbar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 14px;
+    border-radius: var(--radius-xs);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: transform var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.roster-toolbar-btn-primary {
+    background: var(--crimson);
+    color: #fffaf2;
+    border: 1.4px solid var(--crimson-dark);
+    box-shadow: 0 2px 6px rgba(120, 19, 24, 0.24);
+}
+
+.roster-toolbar-btn-primary:hover {
+    background: var(--crimson-light);
+    transform: translateY(-1px);
+}
+
+.roster-toolbar-btn-secondary {
+    background: var(--parchment-center);
+    color: var(--ink-primary);
+    border: 1.3px solid var(--ink-stone);
+}
+
+.roster-toolbar-btn-secondary:hover {
+    border-color: var(--crimson);
+    color: var(--crimson);
+    background: #ffffff;
+    transform: translateY(-1px);
+}
+
+.roster-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    max-height: 58vh;
+    overflow-y: auto;
+    padding: 2px 2px 4px;
+}
+
+.roster-empty-state {
+    grid-column: 1 / -1;
+    padding: 32px 16px;
+    text-align: center;
+    color: var(--ink-muted);
+    font-size: 13.5px;
+    border: 1px dashed var(--rule-line-strong);
+    border-radius: var(--radius-sm);
+    background: rgba(252, 250, 243, 0.6);
+}
+
+.roster-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 13px 14px 11px;
+    border-radius: var(--radius-sm);
+    background: var(--parchment-center);
+    border: 1.2px solid var(--rule-line-strong);
+    box-shadow: 0 1px 4px rgba(43, 36, 29, 0.08);
+    cursor: pointer;
+    transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+.roster-card:hover {
+    border-color: var(--crimson-edge);
+    background: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(43, 36, 29, 0.13);
+}
+
+.roster-card:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+.roster-card.is-active {
+    border-color: var(--crimson);
+    background: #fffdf7;
+    box-shadow: 0 0 0 1px var(--crimson), 0 4px 14px rgba(158, 30, 36, 0.12);
+}
+
+.roster-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.roster-card-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, #f2e8d2 0%, #e5d7ba 100%);
+    border: 1.5px solid var(--crimson-edge);
+}
+
+.roster-card.is-active .roster-card-avatar {
+    border-color: var(--crimson);
+}
+
+.roster-card-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.roster-card-avatar-placeholder {
+    width: 24px;
+    height: 24px;
+    color: var(--ink-muted);
+    opacity: 0.72;
+    display: block;
+}
+
+.roster-card-title-wrap {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.roster-card-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.roster-card-name {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.roster-card-name.is-unnamed {
+    color: var(--ink-muted);
+    font-style: italic;
+}
+
+.roster-active-badge {
+    flex-shrink: 0;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--crimson);
+    color: #fffaf2;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+.roster-card-subtitle {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.roster-card-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.roster-stat-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 4px;
+    border-radius: var(--radius-xs);
+    background: rgba(236, 228, 208, 0.52);
+    border: 1px solid rgba(194, 182, 158, 0.55);
+}
+
+.roster-stat-label {
+    font-size: 10px;
+    color: var(--ink-muted);
+    line-height: 1.2;
+}
+
+.roster-stat-val {
+    font-family: var(--font-num);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-primary);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+}
+
+.roster-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule-line);
+}
+
+.roster-card-time {
+    font-size: 11px;
+    color: var(--ink-muted);
+    white-space: nowrap;
+}
+
+.roster-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.roster-card-btn {
+    min-height: 26px;
+    padding: 2px 9px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--rule-line-strong);
+    background: var(--parchment-light);
+    color: var(--ink-secondary);
+    font-family: var(--font-body);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.roster-card-btn:hover {
+    border-color: var(--ink-stone);
+    color: var(--ink-primary);
+    background: #ffffff;
+}
+
+.roster-card-btn-danger:hover {
+    border-color: var(--crimson);
+    color: var(--crimson);
+    background: var(--crimson-soft);
+}
+
+.roster-card-btn-confirm-delete {
+    border-color: var(--crimson-dark);
+    background: var(--crimson);
+    color: #fffaf2;
+}
+
+.roster-card-btn-confirm-delete:hover {
+    background: var(--crimson-dark);
+    color: #fffaf2;
+    border-color: var(--crimson-dark);
+}
+
+/* Floating Manuscript Toast */
+.roster-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%) translateY(10px);
+    z-index: 1200;
+    max-width: calc(100vw - 32px);
+    padding: 10px 18px;
+    border-radius: 3px;
+    background: rgba(31, 25, 20, 0.96);
+    color: #fbf5e8;
+    border: 1px solid rgba(218, 204, 174, 0.34);
+    border-left: 3.5px solid var(--crimson);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.roster-toast.hidden {
+    display: none;
+}
+
+.roster-toast.is-visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+@media screen and (max-width: 820px) {
+    .roster-bookmarks {
+        position: static;
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin: 4px 0 2px;
+    }
+
+    .roster-bookmark-tab {
+        width: 100%;
+        height: 42px;
+        flex-direction: row;
+        padding: 0 12px;
+        gap: 6px;
+        border-radius: var(--radius-xs);
+        border: 1.3px solid var(--ink-stone);
+        box-shadow: 0 1px 4px rgba(43, 36, 29, 0.1);
+    }
+
+    .roster-bookmark-archive {
+        background: var(--parchment-center);
+        color: var(--ink-primary);
+    }
+
+    .roster-bookmark-archive::before {
+        display: none;
+    }
+
+    .roster-bookmark-archive:hover,
+    .roster-bookmark-archive:active {
+        width: 100%;
+        padding: 0 12px;
+        border-color: var(--crimson);
+        color: var(--crimson);
+        background: #ffffff;
+    }
+
+    .roster-bookmark-label {
+        writing-mode: horizontal-tb;
+        text-orientation: mixed;
+        font-size: 14px;
+        letter-spacing: 0.06em;
+    }
+
+    .roster-bookmark-label::before {
+        content: '人物';
+    }
+
+    .roster-bookmark-new {
+        height: 42px;
+        border-color: var(--crimson-dark);
+        background: var(--crimson);
+        color: #fffaf2;
+        box-shadow: 0 2px 6px rgba(120, 19, 24, 0.22);
+    }
+
+    .roster-bookmark-new:hover,
+    .roster-bookmark-new:active {
+        width: 100%;
+        padding: 0 12px;
+        background: var(--crimson-light);
+    }
+
+    .roster-bookmark-new-text {
+        display: inline;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+    }
+
+    .modal-content.roster-modal {
+        max-width: 100%;
+        padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
+        gap: 12px;
+    }
+
+    .roster-modal-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .roster-search-wrap input[type="text"].roster-search-input {
+        min-height: 42px;
+        padding: 9px 36px 9px 36px;
+        font-size: 16px;
+    }
+
+    .roster-toolbar-actions {
+        width: 100%;
+        margin-left: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .roster-toolbar-btn {
+        min-height: 42px;
+        font-size: 13.5px;
+    }
+
+    .roster-grid {
+        grid-template-columns: 1fr;
+        max-height: 54vh;
+    }
+
+    .roster-card-btn {
+        min-height: 34px;
+        padding: 4px 11px;
+        font-size: 12.5px;
+    }
+
+    .roster-toast {
+        bottom: calc(74px + env(safe-area-inset-bottom));
+        font-size: 13.5px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .roster-card,
+    .roster-bookmark-tab,
+    .roster-toolbar-btn,
+    .roster-toast {
+        transition: none;
+    }
+}
+
+/* ==========================================================================
    Print / PDF Export (Single-Page A4 Landscape: 297mm × 210mm)
    ========================================================================== */
 
@@ -4792,6 +5534,9 @@ input[type="file"] {
         min-height: 112px;
     }
 
+    .roster-bookmarks,
+    #characterRosterModal,
+    .roster-toast,
     .buttons-section,
     .storage-notice,
     .project-link,

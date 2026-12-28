@@ -5,7 +5,8 @@
         ['combatGearModal', 'cancel_combat_gear_btn'],
         ['protectiveGearModal', 'cancel_protective_gear_btn'],
         ['customRewardModal', 'custom_reward_modal_cancel'],
-        ['portraitCropModal', 'portrait_crop_cancel']
+        ['portraitCropModal', 'portrait_crop_cancel'],
+        ['characterRosterModal', 'roster_modal_close']
     ];
 
     function createLoreToggleButton(box) {

@@ -655,6 +655,7 @@ function createTab(sharedStorage) {
         'assets/js/modules/king-of-men.js',
         'assets/js/modules/portrait.js',
         'assets/js/modules/storage.js',
+        'assets/js/modules/roster.js',
         'assets/js/main.js'
     ];
     for (const rel of scripts) {
@@ -1578,6 +1579,87 @@ runTest('CR-13: Cultural virtues require Wisdom 2+, optgroups render properly, l
     assert.equal(noCultureGroups.length, 2, 'No-culture slot 2 still displays cultural guidance optgroup');
     assert.equal(noCultureGroups[1].disabled, true, 'No-culture cultural optgroup is disabled');
     assert(noCultureGroups[1].label.includes('请先选择英雄所属文化'), 'Guidance asks user to select culture');
+});
+
+runTest('CR-14: Multi-character roster supports creating, switching, duplicating, deleting, searching, and persisting characters', () => {
+    const shared = createSharedStorage();
+    const tab1 = createTab(shared);
+    const doc1 = tab1.document;
+    const app1 = tab1.window.TorCharacterApp;
+
+    // 1. Fill first character (Aragorn)
+    tab1.setInput('char_name', '阿拉贡', { change: true });
+    tab1.setSelect('heroic_culture', '北方的游民');
+    tab1.setSelect('calling', '守望者');
+    tab1.setInput('body_val', '6', { change: true });
+    tab1.setInput('heart_val', '5', { change: true });
+    tab1.setInput('valour', '2', { change: true });
+    tab1.flushTimers();
+
+    assert.equal(doc1.getElementById('roster_bar_count').textContent, '1', 'Roster count is 1');
+    assert(doc1.getElementById('roster_open_btn').title.includes('阿拉贡'), 'Roster button tooltip shows active character name');
+    const firstId = app1.roster.getRosterState().activeId;
+
+    // 2. Create a new character via the New Character button
+    doc1.getElementById('roster_new_btn').click();
+    assert.equal(doc1.getElementById('char_name').value, '', 'New character starts with blank name');
+    assert.equal(doc1.getElementById('heroic_culture').value, '', 'New character starts with blank culture');
+    assert.equal(doc1.getElementById('roster_bar_count').textContent, '2', 'Roster count increments to 2');
+
+    // Fill second character (Frodo)
+    tab1.setInput('char_name', '弗罗多', { change: true });
+    tab1.setSelect('heroic_culture', '夏尔的霍比特人');
+    tab1.setSelect('calling', '寻宝客');
+    tab1.setInput('wisdom', '2', { change: true });
+    tab1.flushTimers();
+
+    assert(doc1.getElementById('roster_open_btn').title.includes('弗罗多'), 'Roster button tooltip updates to second character');
+    const secondId = app1.roster.getRosterState().activeId;
+    assert.notEqual(firstId, secondId, 'Second character has distinct ID');
+
+    // 3. Open roster modal, verify cards & search filtering
+    doc1.getElementById('roster_open_btn').click();
+    const modal = doc1.getElementById('characterRosterModal');
+    assert.equal(modal.classList.contains('hidden'), false, 'Roster modal opens');
+    assert.equal(doc1.getElementById('roster_card_list').querySelectorAll('.roster-card').length, 2, 'Modal renders 2 character cards');
+
+    tab1.setInput('roster_search_input', '游民');
+    assert.equal(doc1.getElementById('roster_card_list').querySelectorAll('.roster-card').length, 1, 'Search filters by culture');
+    tab1.setInput('roster_search_input', '');
+    assert.equal(doc1.getElementById('roster_card_list').querySelectorAll('.roster-card').length, 2, 'Clearing search restores all cards');
+
+    // 4. Switch back to Aragorn and verify all fields restore
+    app1.roster.switchCharacter(firstId);
+    assert.equal(modal.classList.contains('hidden'), true, 'Switching closes roster modal');
+    assert.equal(doc1.getElementById('char_name').value, '阿拉贡', 'Switched back to Aragorn');
+    assert.equal(doc1.getElementById('heroic_culture').value, '北方的游民', 'Aragorn culture restored');
+    assert.equal(doc1.getElementById('calling').value, '守望者', 'Aragorn calling restored');
+    assert.equal(doc1.getElementById('valour').value, '2', 'Aragorn valour restored');
+
+    // 5. Duplicate Frodo & verify persistence across page reload
+    const dupId = app1.roster.duplicateCharacter(secondId);
+    assert.ok(dupId, 'Duplicate returns new character ID');
+    assert.equal(app1.roster.getRosterState().characters.length, 3, 'Roster now has 3 characters');
+
+    const tab2 = createTab(shared);
+    const doc2 = tab2.document;
+    const app2 = tab2.window.TorCharacterApp;
+    assert.equal(doc2.getElementById('char_name').value, '阿拉贡', 'Active character persists across reload');
+    assert.equal(doc2.getElementById('roster_bar_count').textContent, '3', 'All 3 characters persist across reload');
+
+    // 6. Resetting current character preserves other saved characters
+    doc2.getElementById('reset-btn').click();
+    assert.equal(doc2.getElementById('char_name').value, '', 'Reset clears current sheet');
+    assert.equal(app2.roster.getRosterState().characters.length, 3, 'Reset keeps other characters in roster');
+
+    // 7. Delete duplicate and active character; auto-switches to remaining character
+    app2.roster.deleteCharacter(dupId);
+    assert.equal(app2.roster.getRosterState().characters.length, 2, 'Deleting non-active character reduces count to 2');
+
+    app2.roster.deleteCharacter(firstId);
+    assert.equal(app2.roster.getRosterState().characters.length, 1, 'Deleting active character leaves 1 character');
+    assert.equal(doc2.getElementById('char_name').value, '弗罗多', 'Deleting active character switches to remaining Frodo');
+    assert.equal(doc2.getElementById('heroic_culture').value, '夏尔的霍比特人', 'Remaining character culture loaded');
 });
 
 const failed = results.filter(r => !r.pass);
