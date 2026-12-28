@@ -1213,19 +1213,22 @@ runTest('CR-09: Peoples of Wilderland cultures (Beornings, Mirkwood Elves, Woodm
         tab.setSelect('trait1_select', c.trait);
         assert.notEqual(doc.getElementById('trait1_desc').textContent, '', `${c.culture} trait desc`);
 
-        tab.setInput('wisdom', '1', { change: true });
-        const vSel = doc.getElementById('virtue_select_1');
-        assert(vSel.options.some(o => o.value === c.virtue), `${c.culture} offers virtue ${c.virtue}`);
-        tab.setSelect('virtue_select_1', c.virtue);
+        tab.setInput('wisdom', '2', { change: true });
+        const vSel1 = doc.getElementById('virtue_select_1');
+        const vSel1CulturalOpt = vSel1.options.find(o => o.value === c.virtue);
+        assert(vSel1CulturalOpt && vSel1CulturalOpt.disabled, `${c.culture} locks ${c.virtue} at wisdom 1 slot`);
+        const vSel = doc.getElementById('virtue_select_2');
+        assert(vSel.options.some(o => o.value === c.virtue && !o.disabled), `${c.culture} offers virtue ${c.virtue} at wisdom 2+`);
+        tab.setSelect('virtue_select_2', c.virtue);
         assert.equal(doc.getElementById(c.virtueStat[0]).textContent, c.virtueStat[1], `${c.culture} virtue bonus`);
-        assert.notEqual(doc.getElementById('virtue_desc_1').innerText, '', `${c.culture} virtue desc`);
+        assert.notEqual(doc.getElementById('virtue_desc_2').innerText, '', `${c.culture} virtue desc`);
 
         tab.flushTimers();
         const exported = tab.exportJson();
         const tab2 = createTab(createSharedStorage());
         tab2.triggerImportText(JSON.stringify(exported));
         assert.equal(tab2.document.getElementById('heroic_culture').value, c.culture, `${c.culture} import culture`);
-        assert.equal(tab2.document.getElementById('virtue_select_1').value, c.virtue, `${c.culture} import virtue`);
+        assert.equal(tab2.document.getElementById('virtue_select_2').value, c.virtue, `${c.culture} import virtue`);
         assert.equal(tab2.document.getElementById(c.virtueStat[0]).textContent, c.virtueStat[1], `${c.culture} import stat`);
     }
 });
@@ -1243,15 +1246,15 @@ runTest('CR-10: Beorning\'s Spell activates bear paw marks on Strength skills (m
     assert.equal(strengthCol.classList.contains('beorning-spell-active'), false, 'Inactive by default');
     assert.equal(doc.getElementById('beorning_spell_badge'), null, 'Badge absent when virtue not selected');
 
-    // Select Beornings + Wisdom 1 + Beorning's Spell
+    // Select Beornings + Wisdom 2 + Beorning's Spell (cultural virtues unlock at Wisdom 2+)
     tab.setSelect('heroic_culture', '贝奥恩一族');
-    tab.setInput('wisdom', '1', { change: true });
-    tab.setSelect('virtue_select_1', '贝奥恩的魔咒');
+    tab.setInput('wisdom', '2', { change: true });
+    tab.setSelect('virtue_select_2', '贝奥恩的魔咒');
 
     assert.equal(strengthCol.classList.contains('beorning-spell-active'), true, 'Active when Beorning\'s Spell selected');
     const pawBadge = doc.getElementById('beorning_spell_badge');
     assert(pawBadge && pawBadge.hidden === false, 'Badge visible inside Beorning\'s Spell virtue slot');
-    assert.equal(pawBadge.parentNode, doc.getElementById('virtue_select_1').closest('.info-item'), 'Badge mounted in active virtue slot');
+    assert.equal(pawBadge.parentNode, doc.getElementById('virtue_select_2').closest('.info-item'), 'Badge mounted in active virtue slot');
     const pawButtons = strengthCol.querySelectorAll('.bear-paw-btn');
     assert.equal(pawButtons.length, 6, 'All 6 Strength skills have bear paw toggle buttons');
     assert.equal(doc.getElementById('beorning_spell_badge').querySelector('.beorning-spell-count').textContent, '0/3');
@@ -1279,9 +1282,9 @@ runTest('CR-10: Beorning\'s Spell activates bear paw marks on Strength skills (m
     getPawBtn('skill_awareness').click();
     assert.deepEqual(Array.from(tab.app.rewards.getBeorningSpellMarks()), ['skill_awe', 'skill_athletics', 'skill_awareness']);
 
-    // Raising Wisdom from 1 to 2 preserves bear paw marks
-    tab.setInput('wisdom', '2', { change: true });
-    assert.equal(doc.getElementById('virtue_select_1').value, '贝奥恩的魔咒');
+    // Raising Wisdom from 2 to 3 preserves bear paw marks
+    tab.setInput('wisdom', '3', { change: true });
+    assert.equal(doc.getElementById('virtue_select_2').value, '贝奥恩的魔咒');
     assert.deepEqual(Array.from(tab.app.rewards.getBeorningSpellMarks()), ['skill_awe', 'skill_athletics', 'skill_awareness']);
 
     // Autosave + reload preserves bear paw marks
@@ -1308,7 +1311,7 @@ runTest('CR-10: Beorning\'s Spell activates bear paw marks on Strength skills (m
     assert.deepEqual(Array.from(tabImported.app.rewards.getBeorningSpellMarks()), ['skill_awe', 'skill_athletics', 'skill_awareness'], 'Invalid JSON preserves previous marks');
 
     // Changing virtue away clears marks and hides UI
-    tabImported.setSelect('virtue_select_1', '巨熊之友');
+    tabImported.setSelect('virtue_select_2', '巨熊之友');
     assert.equal(tabImported.document.getElementById('strength_skills_column').classList.contains('beorning-spell-active'), false);
     assert.equal(tabImported.document.getElementById('beorning_spell_badge'), null, 'Badge removed after switching virtue away');
     assert.deepEqual(Array.from(tabImported.app.rewards.getBeorningSpellMarks()), []);
@@ -1341,16 +1344,17 @@ runTest('CR-11: Core rulebook blessings, calling features, rewards, virtues & le
         calling: '寻宝客',
         heart_val: '4',
         trait1_select: '内敛',
-        wisdom: 3,
-        virtues: ['不屈灵魂', '破碎咒语', '矮人的战斧啊！']
+        wisdom: 4,
+        virtues: ['不屈灵魂', '机敏', '破碎咒语', '矮人的战斧啊！']
     };
     tab.triggerImportText(JSON.stringify(dwarfLegacy));
     assert.equal(doc.getElementById('trait1_select').value, '隐秘', 'legacy trait 内敛 migrates to 隐秘');
     assert.notEqual(doc.getElementById('trait1_desc').textContent, '', 'migrated trait has description');
     assert.equal(doc.getElementById('trait3_calling_feature').value, '飞贼', 'calling feature updates to 飞贼');
-    assert.equal(doc.getElementById('virtue_select_1').value, '不屈精魄', 'legacy virtue 不屈灵魂 migrates to 不屈精魄');
-    assert.equal(doc.getElementById('virtue_select_2').value, '未全古咒', 'legacy virtue 破碎咒语 migrates to 未全古咒');
-    assert.equal(doc.getElementById('virtue_select_3').value, '“矮人的战斧啊！”', 'legacy virtue 矮人的战斧啊！ migrates');
+    assert.equal(doc.getElementById('virtue_select_1').value, '机敏', 'general virtue swapped into wisdom 1 slot');
+    assert.equal(doc.getElementById('virtue_select_2').value, '不屈精魄', 'legacy virtue 不屈灵魂 migrates to 不屈精魄');
+    assert.equal(doc.getElementById('virtue_select_3').value, '未全古咒', 'legacy virtue 破碎咒语 migrates to 未全古咒');
+    assert.equal(doc.getElementById('virtue_select_4').value, '“矮人的战斧啊！”', 'legacy virtue 矮人的战斧啊！ migrates');
     assert.equal(doc.getElementById('hope_val').textContent, '13', '不屈精魄 +1 hope bonus applied (4 + 8 + 1)');
 
     // 3. Verify remaining legacy virtue aliases across Bardings, Elves, Hobbits, Rangers
@@ -1367,11 +1371,12 @@ runTest('CR-11: Core rulebook blessings, calling features, rewards, virtues & le
         t.triggerImportText(JSON.stringify({
             char_name: 'AliasTest',
             heroic_culture: check.culture,
-            wisdom: 1,
-            virtues: [check.oldVirtue]
+            wisdom: 2,
+            virtues: [check.oldVirtue, '']
         }));
-        assert.equal(t.document.getElementById('virtue_select_1').value, check.newVirtue, `${check.oldVirtue} -> ${check.newVirtue}`);
-        assert.notEqual(t.document.getElementById('virtue_desc_1').innerText, '', `${check.newVirtue} has description`);
+        assert.equal(t.document.getElementById('virtue_select_1').value, '', `${check.oldVirtue} moved out of wisdom 1 slot`);
+        assert.equal(t.document.getElementById('virtue_select_2').value, check.newVirtue, `${check.oldVirtue} -> ${check.newVirtue}`);
+        assert.notEqual(t.document.getElementById('virtue_desc_2').innerText, '', `${check.newVirtue} has description`);
     }
 });
 
@@ -1388,17 +1393,17 @@ runTest('CR-12: Broken Spells activates anvil marks across all 18 skills, enforc
     assert.equal(skillsSection.classList.contains('broken-spells-active'), false, 'Inactive by default');
     assert.equal(doc.getElementById('broken_spells_badge'), null, 'Badge absent when virtue not selected');
 
-    // Select Durin's Folk + Wisdom 1 + 未全古咒
+    // Select Durin's Folk + Wisdom 2 + 未全古咒 (cultural virtues unlock at Wisdom 2+)
     // Durin's Folk base ranks: awe=2, athletics=1, travel=3, search=3, explore=2, song=1, courtesy=1, riddle=2, craft=2, battle=1, lore=1
     // Rank 0 skills: enhearten=0, persuade=0, stealth=0, awareness=0, insight=0, hunting=0, healing=0
     tab.setSelect('heroic_culture', '都林一族的矮人');
-    tab.setInput('wisdom', '1', { change: true });
-    tab.setSelect('virtue_select_1', '未全古咒');
+    tab.setInput('wisdom', '2', { change: true });
+    tab.setSelect('virtue_select_2', '未全古咒');
 
     assert.equal(skillsSection.classList.contains('broken-spells-active'), true, 'Active when 未全古咒 selected');
     const brokenBadge = doc.getElementById('broken_spells_badge');
     assert(brokenBadge && brokenBadge.hidden === false, 'Badge visible inside 未全古咒 virtue slot');
-    assert.equal(brokenBadge.parentNode, doc.getElementById('virtue_select_1').closest('.info-item'), 'Badge mounted in active virtue slot');
+    assert.equal(brokenBadge.parentNode, doc.getElementById('virtue_select_2').closest('.info-item'), 'Badge mounted in active virtue slot');
     const anvilButtons = skillsSection.querySelectorAll('.anvil-mark-btn');
     assert.equal(anvilButtons.length, 18, 'All 18 skills have anvil toggle buttons');
     assert.equal(doc.getElementById('broken_spells_badge').querySelector('.broken-spells-count').textContent, '0/3');
@@ -1455,8 +1460,8 @@ runTest('CR-12: Broken Spells activates anvil marks across all 18 skills, enforc
     assert.equal(doc.getElementById('broken_spells_badge').querySelector('.broken-spells-count').textContent, '3/3');
 
     // Raising Wisdom preserves anvil marks
-    tab.setInput('wisdom', '2', { change: true });
-    assert.equal(doc.getElementById('virtue_select_1').value, '未全古咒');
+    tab.setInput('wisdom', '3', { change: true });
+    assert.equal(doc.getElementById('virtue_select_2').value, '未全古咒');
     assert.deepEqual(Array.from(tab.app.rewards.getBrokenSpellMarks()), ['skill_travel', 'skill_riddle', 'skill_stealth']);
 
     // Autosave + reload preserves anvil marks (requires skill ranks to be restored before filtering!)
@@ -1489,10 +1494,61 @@ runTest('CR-12: Broken Spells activates anvil marks across all 18 skills, enforc
     assert.deepEqual(Array.from(tabImported.app.rewards.getBrokenSpellMarks()), ['skill_travel', 'skill_riddle', 'skill_stealth']);
 
     // Switching virtue away clears marks and hides UI
-    tabImported.setSelect('virtue_select_1', '坚如磐石');
+    tabImported.setSelect('virtue_select_2', '坚如磐石');
     assert.equal(tabImported.document.getElementById('skills_section').classList.contains('broken-spells-active'), false);
     assert.equal(tabImported.document.getElementById('broken_spells_badge'), null);
     assert.deepEqual(Array.from(tabImported.app.rewards.getBrokenSpellMarks()), []);
+});
+
+// =========================================================================
+// CR-13: Wisdom 1 locks cultural virtues, optgroup grouping, legacy slot normalization & 调查 label
+// =========================================================================
+runTest('CR-13: Cultural virtues require Wisdom 2+, optgroups render properly, legacy saves normalize slot 1, and skill_search is labeled 调查', () => {
+    const tab = createTab(createSharedStorage());
+    const doc = tab.document;
+
+    // 1. skill_search label is 调查
+    const searchSkillItem = doc.getElementById('skill_search').closest('.skill-item');
+    assert.equal(searchSkillItem.querySelector('.skill-name-label').textContent, '调查', 'skill_search label should be 调查');
+
+    // 2. Wisdom 1 only allows general virtues and locks cultural optgroup
+    tab.setSelect('heroic_culture', '都林一族的矮人');
+    tab.setInput('wisdom', '1', { change: true });
+    const vSel1 = doc.getElementById('virtue_select_1');
+    const groups1 = vSel1.querySelectorAll('optgroup');
+    assert.equal(groups1.length, 2, 'Slot 1 has general and cultural optgroups');
+    assert.equal(groups1[0].label, '通用美德');
+    assert.equal(groups1[0].disabled, false);
+    assert.equal(groups1[1].label, '文化美德（智慧2级起可选）');
+    assert.equal(groups1[1].disabled, true);
+
+    // Attempting to select a cultural virtue in slot 1 resets to empty
+    tab.setSelect('virtue_select_1', '未全古咒');
+    assert.equal(vSel1.value, '', 'Cultural virtue rejected in slot 1');
+
+    // Selecting a general virtue in slot 1 succeeds
+    tab.setSelect('virtue_select_1', '自信');
+    assert.equal(vSel1.value, '自信', 'General virtue allowed in slot 1');
+
+    // 3. Legacy JSON with Wisdom 1 + cultural virtue clears slot 1
+    const t1 = createTab(createSharedStorage());
+    t1.triggerImportText(JSON.stringify({
+        char_name: 'LegacyW1',
+        heroic_culture: '都林一族的矮人',
+        wisdom: 1,
+        virtues: ['坚如磐石']
+    }));
+    assert.equal(t1.document.getElementById('virtue_select_1').value, '', 'Legacy wisdom 1 cultural virtue cleared');
+
+    // 4. Wisdom 2 unlocks cultural optgroup in slot 2 while keeping slot 1 general-only
+    tab.setInput('wisdom', '2', { change: true });
+    const vSel2 = doc.getElementById('virtue_select_2');
+    const groups2 = vSel2.querySelectorAll('optgroup');
+    assert.equal(groups2.length, 2, 'Slot 2 has general and cultural optgroups');
+    assert.equal(groups2[1].label, '文化美德');
+    assert.equal(groups2[1].disabled, false);
+    tab.setSelect('virtue_select_2', '坚如磐石');
+    assert.equal(vSel2.value, '坚如磐石', 'Cultural virtue allowed in slot 2');
 });
 
 const failed = results.filter(r => !r.pass);
