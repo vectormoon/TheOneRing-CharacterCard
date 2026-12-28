@@ -1511,10 +1511,16 @@ runTest('CR-13: Cultural virtues require Wisdom 2+, optgroups render properly, l
     const searchSkillItem = doc.getElementById('skill_search').closest('.skill-item');
     assert.equal(searchSkillItem.querySelector('.skill-name-label').textContent, '调查', 'skill_search label should be 调查');
 
-    // 2. Wisdom 1 only allows general virtues and locks cultural optgroup
+    // 2. Wisdom 1 only allows general virtues and displays 仅通用 tag
     tab.setSelect('heroic_culture', '都林一族的矮人');
     tab.setInput('wisdom', '1', { change: true });
     const vSel1 = doc.getElementById('virtue_select_1');
+    const slot1Item = vSel1.closest('.info-item');
+    assert.equal(slot1Item.classList.contains('is-general-only'), true, 'Slot 1 marked is-general-only');
+    assert.equal(slot1Item.querySelector('.virtue-slot-tag').textContent, '仅通用', 'Slot 1 shows 仅通用 tag');
+    assert.equal(doc.getElementById('virtue_desc_1').dataset.virtueKind, 'locked', 'Empty slot 1 desc has locked meta');
+    assert.equal(doc.getElementById('virtue_cultural_lock_slot'), null, 'No extra locked placeholder card rendered');
+
     const groups1 = vSel1.querySelectorAll('optgroup');
     assert.equal(groups1.length, 2, 'Slot 1 has general and cultural optgroups');
     assert.equal(groups1[0].label, '通用美德');
@@ -1526,11 +1532,12 @@ runTest('CR-13: Cultural virtues require Wisdom 2+, optgroups render properly, l
     tab.setSelect('virtue_select_1', '未全古咒');
     assert.equal(vSel1.value, '', 'Cultural virtue rejected in slot 1');
 
-    // Selecting a general virtue in slot 1 succeeds
+    // Selecting a general virtue in slot 1 succeeds and updates eyebrow meta
     tab.setSelect('virtue_select_1', '自信');
     assert.equal(vSel1.value, '自信', 'General virtue allowed in slot 1');
+    assert.equal(doc.getElementById('virtue_desc_1').dataset.virtueKind, 'general', 'Selected general virtue sets general meta');
 
-    // 3. Legacy JSON with Wisdom 1 + cultural virtue clears slot 1
+    // 3. Legacy JSON with Wisdom 1 + cultural virtue clears slot 1 and notifies user
     const t1 = createTab(createSharedStorage());
     t1.triggerImportText(JSON.stringify({
         char_name: 'LegacyW1',
@@ -1539,8 +1546,12 @@ runTest('CR-13: Cultural virtues require Wisdom 2+, optgroups render properly, l
         virtues: ['坚如磐石']
     }));
     assert.equal(t1.document.getElementById('virtue_select_1').value, '', 'Legacy wisdom 1 cultural virtue cleared');
+    const t1Banner = t1.document.getElementById('storage_status_banner');
+    assert.equal(t1Banner.classList.contains('hidden'), false, 'Clearing legacy cultural virtue shows notice banner');
+    assert.equal(t1Banner.dataset.kind, 'info', 'Virtue adjustment notice uses info kind');
+    assert(t1Banner.querySelector('.storage-notice-text').textContent.includes('坚如磐石'), 'Notice names cleared virtue');
 
-    // 4. Wisdom 2 unlocks cultural optgroup in slot 2 while keeping slot 1 general-only
+    // 4. Wisdom 2 unlocks cultural optgroup in slot 2 and keeps slot 1 general-only
     tab.setInput('wisdom', '2', { change: true });
     const vSel2 = doc.getElementById('virtue_select_2');
     const groups2 = vSel2.querySelectorAll('optgroup');
@@ -1549,6 +1560,15 @@ runTest('CR-13: Cultural virtues require Wisdom 2+, optgroups render properly, l
     assert.equal(groups2[1].disabled, false);
     tab.setSelect('virtue_select_2', '坚如磐石');
     assert.equal(vSel2.value, '坚如磐石', 'Cultural virtue allowed in slot 2');
+    assert.equal(doc.getElementById('virtue_desc_2').dataset.virtueKind, 'cultural', 'Selected cultural virtue sets cultural meta');
+
+    // 5. Wisdom 2 without culture selected shows disabled culture guidance optgroup
+    const tNoCulture = createTab(createSharedStorage());
+    tNoCulture.setInput('wisdom', '2', { change: true });
+    const noCultureGroups = tNoCulture.document.getElementById('virtue_select_2').querySelectorAll('optgroup');
+    assert.equal(noCultureGroups.length, 2, 'No-culture slot 2 still displays cultural guidance optgroup');
+    assert.equal(noCultureGroups[1].disabled, true, 'No-culture cultural optgroup is disabled');
+    assert(noCultureGroups[1].label.includes('请先选择英雄所属文化'), 'Guidance asks user to select culture');
 });
 
 const failed = results.filter(r => !r.pass);

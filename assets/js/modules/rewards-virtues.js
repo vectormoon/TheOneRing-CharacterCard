@@ -2,7 +2,7 @@
     const app = window.TorCharacterApp = window.TorCharacterApp || {};
     const emptyRewardText = '请选择您的勋绩';
     const emptyVirtueText = '请选择您的美德';
-    const emptyGeneralVirtueText = '请选择您的通用美德（智慧 1 级不可选文化美德）';
+    const emptyGeneralVirtueText = '智慧 1 级仅可选择通用美德；将智慧提升至 2 级后解锁文化美德。';
     const customRewardKey = '自定义勋绩';
     const customRewardDescriptionPlaceholder = '请填写自定义勋绩效果。';
     const customRewardEditKey = '__edit_custom_reward__';
@@ -61,6 +61,7 @@
     ].join('');
     let beorningSpellLimitTimer = null;
     let brokenSpellsLimitTimer = null;
+    let wisdomUnlockTimer = null;
     const MAX_FEATURE_SLOTS = 10;
     let lastValidValour = 0;
     let lastValidWisdom = 0;
@@ -162,6 +163,54 @@
             result[0] = '';
         }
         return result;
+    }
+
+    function describeVirtueSlotNormalization(savedVirtues, resolvedVirtues, slotCount) {
+        if (!Array.isArray(savedVirtues) || !Array.isArray(resolvedVirtues) || slotCount < 1) {
+            return null;
+        }
+        const rawFirst = typeof savedVirtues[0] === 'string' ? savedVirtues[0] : '';
+        if (!rawFirst || isGeneralVirtue(rawFirst)) {
+            return null;
+        }
+        const movedIndex = resolvedVirtues.findIndex((value, idx) => idx >= 1 && value === rawFirst);
+        if (movedIndex !== -1) {
+            return { type: 'moved', virtue: rawFirst, targetSlot: movedIndex + 1 };
+        }
+        if (resolvedVirtues[0] !== rawFirst) {
+            return { type: 'cleared', virtue: rawFirst };
+        }
+        return null;
+    }
+
+    function updateVirtueDescriptionBox(select, descBox, cultureOverride) {
+        if (!select || !descBox) return;
+        const allowCultural = select.dataset.allowCultural !== 'false';
+        const selectedVirtue = select.value;
+        const currentCulture = cultureOverride !== undefined
+            ? cultureOverride
+            : (app.elements && app.elements.heroicCultureSelect ? app.elements.heroicCultureSelect.value : '');
+
+        if (!selectedVirtue) {
+            descBox.dataset.virtueKind = allowCultural ? 'empty' : 'locked';
+            descBox.dataset.virtueMeta = allowCultural ? '智慧 2 级+ · 通用 / 文化美德' : '智慧 1 级 · 仅限通用美德';
+            descBox.innerText = allowCultural ? emptyVirtueText : emptyGeneralVirtueText;
+            return;
+        }
+
+        if (isGeneralVirtue(selectedVirtue)) {
+            descBox.dataset.virtueKind = 'general';
+            descBox.dataset.virtueMeta = allowCultural ? '通用美德' : '通用美德 · 智慧 1 级栏位';
+            descBox.innerText = generalVirtuesData[selectedVirtue] || '';
+            return;
+        }
+
+        const cultureVirtues = currentCulture && cultureSpecificVirtuesData[currentCulture]
+            ? cultureSpecificVirtuesData[currentCulture]
+            : null;
+        descBox.dataset.virtueKind = 'cultural';
+        descBox.dataset.virtueMeta = currentCulture ? `文化美德 · ${currentCulture}` : '文化美德';
+        descBox.innerText = (cultureVirtues && cultureVirtues[selectedVirtue]) || '';
     }
 
     function updateVirtueOptions() {
@@ -1081,7 +1130,7 @@
         for (let i = 1; i <= safeCount; i++) {
             const allowCultural = i >= 2;
             const infoItem = document.createElement('div');
-            infoItem.className = 'info-item';
+            infoItem.className = allowCultural ? 'info-item' : 'info-item is-general-only';
 
             const select = document.createElement('select');
             select.id = `virtue_select_${i}`;
@@ -1092,7 +1141,7 @@
 
             const option = document.createElement('option');
             option.value = "";
-            option.textContent = allowCultural ? "--请选择美德--" : "--请选择通用美德--";
+            option.textContent = allowCultural ? "--请选择美德--" : "--通用美德--";
             select.appendChild(option);
 
             const generalGroup = document.createElement('optgroup');
@@ -1122,14 +1171,36 @@
                     culturalGroup.appendChild(virtueOption);
                 }
                 select.appendChild(culturalGroup);
+            } else {
+                const hintGroup = document.createElement('optgroup');
+                hintGroup.label = allowCultural
+                    ? '文化美德（请先选择英雄所属文化）'
+                    : '文化美德（智慧2级起可选）';
+                hintGroup.disabled = true;
+                const hintOption = document.createElement('option');
+                hintOption.value = allowCultural ? '__no_culture_hint__' : '__cultural_locked_hint__';
+                hintOption.textContent = allowCultural
+                    ? '选择英雄文化后显示对应文化美德'
+                    : '选择英雄文化后，智慧 2 级起可选';
+                hintOption.disabled = true;
+                hintOption.dataset.culturalLocked = 'true';
+                hintGroup.appendChild(hintOption);
+                select.appendChild(hintGroup);
             }
 
             const descBox = document.createElement('div');
             descBox.id = `virtue_desc_${i}`;
             descBox.className = 'description-box';
-            descBox.innerText = allowCultural ? emptyVirtueText : emptyGeneralVirtueText;
+            updateVirtueDescriptionBox(select, descBox, culture);
 
             infoItem.appendChild(select);
+            if (!allowCultural) {
+                const slotTag = document.createElement('span');
+                slotTag.className = 'virtue-slot-tag';
+                slotTag.setAttribute('aria-hidden', 'true');
+                slotTag.textContent = '仅通用';
+                infoItem.appendChild(slotTag);
+            }
             infoItem.appendChild(descBox);
             virtuesContainer.appendChild(infoItem);
         }
@@ -1240,7 +1311,9 @@
         function applyWisdomCount(count) {
             const currentCulture = heroicCultureSelect.value;
             const currentVirtueValues = [];
-            document.querySelectorAll('.virtue-select').forEach(select => {
+            const prevSelects = document.querySelectorAll('.virtue-select');
+            const prevCount = prevSelects.length;
+            prevSelects.forEach(select => {
                 currentVirtueValues.push(select.value);
             });
 
@@ -1254,6 +1327,19 @@
                     select.dispatchEvent(new Event('change', { bubbles: true }));
                 }
             });
+
+            if (!app.state.isRestoring && prevCount < 2 && count >= 2) {
+                const unlockedSlot = document.getElementById('virtue_select_2');
+                const unlockedItem = unlockedSlot ? unlockedSlot.closest('.info-item') : null;
+                if (unlockedItem) {
+                    unlockedItem.classList.add('just-unlocked-cultural');
+                    if (wisdomUnlockTimer) clearTimeout(wisdomUnlockTimer);
+                    wisdomUnlockTimer = setTimeout(() => {
+                        wisdomUnlockTimer = null;
+                        unlockedItem.classList.remove('just-unlocked-cultural');
+                    }, 550);
+                }
+            }
 
             updateVirtueOptions();
             if (app.core && app.core.updateAttributes) {
@@ -1368,21 +1454,7 @@
                 }
                 const descId = e.target.dataset.descId;
                 const descBox = document.getElementById(descId);
-                if (descBox) {
-                    const selectedVirtue = e.target.value;
-                    if (!selectedVirtue) {
-                        descBox.innerText = e.target.dataset.allowCultural === 'false'
-                            ? emptyGeneralVirtueText
-                            : emptyVirtueText;
-                    } else {
-                        let virtueDescription = generalVirtuesData[selectedVirtue] || '';
-                        const currentCulture = heroicCultureSelect.value;
-                        if (currentCulture && cultureSpecificVirtuesData[currentCulture] && cultureSpecificVirtuesData[currentCulture][selectedVirtue]) {
-                            virtueDescription = cultureSpecificVirtuesData[currentCulture][selectedVirtue];
-                        }
-                        descBox.innerText = virtueDescription;
-                    }
-                }
+                updateVirtueDescriptionBox(e.target, descBox);
                 updateVirtueOptions();
                 if (!app.state.isRestoring && app.core && app.core.updateAttributes) {
                     app.core.updateAttributes();
@@ -1402,6 +1474,7 @@
         isVirtueAllowedInSelect,
         hasSelectableVirtueOption,
         normalizeSavedVirtuesForSlots,
+        describeVirtueSlotNormalization,
         updateVirtueOptions,
         getVirtueModifiers,
         generateRewardSelectors,

@@ -266,9 +266,11 @@
         }
     }
 
-    function hideStorageNotice() {
+    function hideStorageNotice(options = {}) {
+        const { preserveInfo = false } = options;
         const banner = document.getElementById('storage_status_banner');
         if (!banner) return;
+        if (preserveInfo && banner.dataset.kind === 'info') return;
         banner.classList.add('hidden');
         banner.dataset.kind = '';
     }
@@ -279,10 +281,13 @@
         const textEl = banner.querySelector('.storage-notice-text');
         const overwriteBtn = banner.querySelector('[data-action="overwrite"]');
         const reloadBtn = banner.querySelector('[data-action="reload"]');
+        const exportBtn = banner.querySelector('[data-action="export"]');
         if (textEl) textEl.textContent = message;
         const isConflict = kind === 'conflict';
+        const isInfo = kind === 'info';
         if (overwriteBtn) overwriteBtn.hidden = !isConflict;
         if (reloadBtn) reloadBtn.hidden = !isConflict;
+        if (exportBtn) exportBtn.hidden = isInfo;
         banner.dataset.kind = kind;
         banner.classList.remove('hidden');
     }
@@ -524,6 +529,7 @@
         const wasDirty = Boolean(app.state.isDirty);
 
         app.state.isRestoring = true;
+        let pendingVirtueNoticeText = null;
         try {
             resetSheetBeforeApply();
 
@@ -627,6 +633,9 @@
             const resolvedVirtues = app.rewards.normalizeSavedVirtuesForSlots
                 ? app.rewards.normalizeSavedVirtuesForSlots(savedVirtues, virtueSelects.length)
                 : savedVirtues;
+            const virtueAdjustment = app.rewards.describeVirtueSlotNormalization
+                ? app.rewards.describeVirtueSlotNormalization(savedVirtues, resolvedVirtues, virtueSelects.length)
+                : null;
             virtueSelects.forEach((select, index) => {
                 const candidate = resolvedVirtues[index];
                 if (
@@ -639,6 +648,11 @@
                 }
             });
             app.rewards.updateVirtueOptions();
+            if (virtueAdjustment) {
+                pendingVirtueNoticeText = virtueAdjustment.type === 'moved'
+                    ? `规则提示：智慧 1 级栏位仅限通用美德，已自动将原第 1 栏的文化美德「${virtueAdjustment.virtue}」调整至第 ${virtueAdjustment.targetSlot} 栏。`
+                    : `规则提示：智慧 1 级栏位仅限通用美德，旧存档第 1 栏的文化美德「${virtueAdjustment.virtue}」无法保留，已自动清空（将智慧升至 2 级后可重新选择）。`;
+            }
             if (app.rewards && app.rewards.setBeorningSpellMarks) {
                 app.rewards.setBeorningSpellMarks(
                     Array.isArray(charData.beorningSpellMarks) ? charData.beorningSpellMarks : []
@@ -731,10 +745,16 @@
             if (saveResult && !saveResult.ok && !saveResult.skipped) {
                 alert('角色信息已读取，但浏览器自动暂存失败，请及时使用「导出角色信息」保存备份。');
             } else {
+                if (pendingVirtueNoticeText) {
+                    showStorageNotice('info', pendingVirtueNoticeText);
+                }
                 alert('角色信息已读取。');
             }
         } else {
             app.state.isDirty = false;
+            if (pendingVirtueNoticeText) {
+                showStorageNotice('info', pendingVirtueNoticeText);
+            }
         }
         return true;
     }
@@ -819,7 +839,7 @@
             app.state.storageUpdatedAt = now;
             app.state.isDirty = false;
             app.state.storageConflict = false;
-            hideStorageNotice();
+            hideStorageNotice({ preserveInfo: true });
             return { ok: true };
         } catch (err) {
             app.state.isDirty = true;

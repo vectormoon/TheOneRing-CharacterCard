@@ -1593,6 +1593,70 @@ input[type="file"] {
     right: 0;
 }
 
+#virtues_container .description-box[data-virtue-meta]::before {
+    content: attr(data-virtue-meta);
+    display: block;
+    margin: -1px 0 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--rule-line);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--crimson);
+}
+
+#virtues_container .description-box[data-virtue-kind="general"]::before,
+#virtues_container .description-box[data-virtue-kind="empty"]::before {
+    color: var(--ink-stone);
+}
+
+#virtues_container .description-box[data-virtue-kind="locked"]::before {
+    color: var(--crimson-dark);
+}
+
+#virtues_container .info-item.is-general-only select {
+    padding-right: 48px;
+}
+
+#virtues_container .virtue-slot-tag {
+    position: absolute;
+    right: 14px;
+    top: 4px;
+    z-index: 2;
+    pointer-events: none;
+    display: inline-flex;
+    align-items: center;
+    height: 15px;
+    padding: 0 3.5px;
+    border-radius: 999px;
+    border: 1px solid var(--rule-line-strong);
+    background: rgba(247, 242, 229, 0.92);
+    color: var(--ink-muted);
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+#virtues_container .info-item.just-unlocked-cultural select {
+    animation: virtueSlotUnlock 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes virtueSlotUnlock {
+    0% {
+        background-color: rgba(158, 30, 36, 0.16);
+        border-bottom-color: var(--crimson);
+        transform: translateY(2px);
+        opacity: 0.72;
+    }
+    100% {
+        background-color: transparent;
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
 /* ==========================================================================
    Gear Ledger Tables (Official Open-Line WAR GEAR & ARMOUR Style)
    ========================================================================== */
@@ -2779,6 +2843,13 @@ input[type="file"] {
     line-height: 1.45;
 }
 
+.storage-notice[data-kind="info"] {
+    border-color: var(--rule-line-strong);
+    border-left: 3px solid var(--crimson);
+    background-color: var(--parchment-center);
+    color: var(--ink-primary);
+}
+
 .storage-notice.hidden {
     display: none;
 }
@@ -3093,7 +3164,8 @@ input[type="file"] {
     .portrait-remove,
     .description-box,
     .beorning-spell-badge,
-    .broken-spells-badge {
+    .broken-spells-badge,
+    .virtue-slot-tag {
         display: none !important;
     }
 
@@ -3113,6 +3185,7 @@ input[type="file"] {
     }
 
     .character-sheet select,
+    #virtues_container .info-item.is-general-only select,
     #virtues_container .info-item.has-beorning-spell-badge select,
     #virtues_container .info-item.has-broken-spells-badge select {
         background-image: none !important;
