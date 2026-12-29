@@ -651,13 +651,13 @@
         }
     }
 
-    function getVirtueModifiers() {
+    function getVirtueModifiersFromData(virtues, wisdom) {
         const modifiers = { endurance: 0, hope: 0, parry: 0 };
-        const wisdomValue = getEffectiveWisdom();
         const bonusData = typeof virtueBonusData === 'undefined' ? null : virtueBonusData;
-        document.querySelectorAll('.virtue-select').forEach(select => {
-            const virtueKey = select.value;
-            if (!virtueKey || !bonusData || !bonusData[virtueKey]) return;
+        if (!bonusData || !Array.isArray(virtues)) return modifiers;
+        const wisdomValue = clampFeatureCount(wisdom);
+        virtues.forEach(virtueKey => {
+            if (!virtueKey || !bonusData[virtueKey]) return;
             const virtueBonus = bonusData[virtueKey];
             if (virtueBonus.enduranceUsesWisdom) {
                 const scaledEndurance = Math.max(virtueBonus.endurance || 0, wisdomValue);
@@ -669,6 +669,11 @@
             if (virtueBonus.parry) modifiers.parry += virtueBonus.parry;
         });
         return modifiers;
+    }
+
+    function getVirtueModifiers() {
+        const virtues = Array.from(document.querySelectorAll('.virtue-select')).map(select => select.value);
+        return getVirtueModifiersFromData(virtues, getEffectiveWisdom());
     }
 
     function buildRewardSelectOptions(select) {
@@ -1485,6 +1490,7 @@
         normalizeSavedVirtuesForSlots,
         describeVirtueSlotNormalization,
         updateVirtueOptions,
+        getVirtueModifiersFromData,
         getVirtueModifiers,
         generateRewardSelectors,
         generateVirtueSelectors,

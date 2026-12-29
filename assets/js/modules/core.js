@@ -89,26 +89,110 @@
         return container.querySelectorAll('input:checked').length;
     }
 
-    /** 「或」类 2 级未点满前，在两项熟练格上显示浅色提示（与 creation 点数无关）。 */
+    function isCreationChoiceHintActive() {
+        if (app.state && (app.state.isRestoring || app.state.creationGuideDone)) return false;
+        if (app.creation && app.creation.hasGrowthSignal && app.creation.hasGrowthSignal()) return false;
+        return true;
+    }
+
+    /** 文化初始战斗熟练二选一：未有任一侧升至 2 级前，在两项熟练容器上显示开卡提示。 */
     function updateProficiencyOrHints() {
         proficiencyRankContainers.forEach((id) => {
             const el = document.getElementById(id);
-            if (el) el.classList.remove('prof-or-hint');
+            if (!el) return;
+            el.classList.remove('prof-or-hint');
+            if (el.dataset.orHintTitle === '1') {
+                el.removeAttribute('title');
+                delete el.dataset.orHintTitle;
+            }
         });
-        if (app.state.isRestoring) return;
+        if (!isCreationChoiceHintActive()) return;
         const cultureEl = document.getElementById('heroic_culture');
         const culture = cultureEl ? cultureEl.value : '';
-        const pair = cultureCombatProficiencyOrPair[culture];
+        const pair = typeof cultureCombatProficiencyOrPair !== 'undefined'
+            ? cultureCombatProficiencyOrPair[culture]
+            : null;
         if (!pair) return;
         const [a, b] = pair;
         const ra = getProficiencyRank(a);
         const rb = getProficiencyRank(b);
-        const orResolved = (ra >= 2 && rb <= 1) || (rb >= 2 && ra <= 1);
-        if (orResolved) return;
-        const elA = document.getElementById(a);
-        const elB = document.getElementById(b);
-        if (elA) elA.classList.add('prof-or-hint');
-        if (elB) elB.classList.add('prof-or-hint');
+        if (ra >= 2 || rb >= 2) return;
+        [a, b].forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('prof-or-hint');
+            el.setAttribute('title', '文化初始战斗熟练二选一（择一升至 2 级）');
+            el.dataset.orHintTitle = '1';
+        });
+    }
+
+    /** 文化初始专精技能二选一：未勾选对应两项专精菱形框中的任一项前，显示开卡提示。 */
+    function updateFavouredSkillOrHints() {
+        const ids = typeof specCheckboxIds !== 'undefined' ? specCheckboxIds : [];
+        ids.forEach((id) => {
+            const input = document.getElementById(id);
+            const container = input ? input.closest('.specialization-container') : null;
+            if (!container) return;
+            container.classList.remove('spec-or-hint');
+            if (container.dataset.orHintTitle === '1') {
+                container.removeAttribute('title');
+                delete container.dataset.orHintTitle;
+            }
+        });
+        if (!isCreationChoiceHintActive()) return;
+        const cultureEl = document.getElementById('heroic_culture');
+        const culture = cultureEl ? cultureEl.value : '';
+        const pair = typeof cultureFavouredSkillOrPair !== 'undefined'
+            ? cultureFavouredSkillOrPair[culture]
+            : null;
+        if (!pair) return;
+        const inputs = pair.map((id) => document.getElementById(id)).filter(Boolean);
+        if (inputs.some((input) => input.checked)) return;
+        inputs.forEach((input) => {
+            const container = input.closest('.specialization-container');
+            if (!container) return;
+            container.classList.add('spec-or-hint');
+            container.setAttribute('title', '文化初始专精技能二选一（择一勾选）');
+            container.dataset.orHintTitle = '1';
+        });
+    }
+
+    function updateCreationChoiceHints() {
+        updateProficiencyOrHints();
+        updateFavouredSkillOrHints();
+    }
+
+    function computeDerivedStats({ culture = '', body = 0, heart = 0, wits = 0, virtueModifiers = null, shieldParryBonus = 0 } = {}) {
+        const cultureKey = String(culture || '').trim();
+        const hasCulture = Boolean(cultureKey && typeof cultureData !== 'undefined' && cultureData[cultureKey]);
+        const fallbackModifiers = (typeof cultureData !== 'undefined' && cultureData[''] && cultureData[''].modifiers)
+            ? cultureData[''].modifiers
+            : { endurance: 0, hope: 0, parry: 0 };
+        const modifiers = hasCulture ? cultureData[cultureKey].modifiers : fallbackModifiers;
+        const vMods = virtueModifiers || { endurance: 0, hope: 0, parry: 0 };
+        return {
+            hasCulture,
+            enduranceMax: body + modifiers.endurance + (vMods.endurance || 0),
+            hopeMax: heart + modifiers.hope + (vMods.hope || 0),
+            parry: wits + modifiers.parry + (vMods.parry || 0) + (shieldParryBonus || 0)
+        };
+    }
+
+    function computeDerivedStatsFromData(charData) {
+        const data = charData && typeof charData === 'object' ? charData : {};
+        const body = parseIntegerInput(data.body_val) ?? 0;
+        const heart = parseIntegerInput(data.heart_val) ?? 0;
+        const wits = parseIntegerInput(data.wits_val) ?? 0;
+        const virtueModifiers = app.rewards && app.rewards.getVirtueModifiersFromData
+            ? app.rewards.getVirtueModifiersFromData(data.virtues, data.wisdom)
+            : { endurance: 0, hope: 0, parry: 0 };
+        return computeDerivedStats({
+            culture: data.heroic_culture,
+            body,
+            heart,
+            wits,
+            virtueModifiers
+        });
     }
 
     function createRankCheckboxes(containerId, count = 5) {
@@ -135,19 +219,28 @@
         });
     }
 
+    function clearAllSpecializations() {
+        const ids = typeof specCheckboxIds !== 'undefined' ? specCheckboxIds : [];
+        ids.forEach((id) => {
+            const input = document.getElementById(id);
+            if (input) input.checked = false;
+        });
+    }
+
     function applyCultureSkillRanks(selectedCulture) {
         if (app.state.isRestoring) return;
         const ranks = cultureSkillRanks[selectedCulture];
+        clearAllSpecializations();
         if (!ranks) {
             skillRankContainers.forEach(containerId => setSkillRanks(containerId, 0));
             proficiencyRankContainers.forEach((id) => setSkillRanks(id, 0));
-            if (app.creation && app.creation.snapshotBaseRanksAfterCulture) {
-                app.creation.snapshotBaseRanksAfterCulture();
+            if (app.creation && app.creation.resetGuideForCultureChange) {
+                app.creation.resetGuideForCultureChange();
             }
             if (app.rewards && app.rewards.syncBrokenSpellsUI) {
                 app.rewards.syncBrokenSpellsUI({ pruneInvalid: true });
             }
-            updateProficiencyOrHints();
+            updateCreationChoiceHints();
             return;
         }
         skillRankContainers.forEach(containerId => {
@@ -155,13 +248,13 @@
             setSkillRanks(containerId, rank);
         });
         proficiencyRankContainers.forEach((id) => setSkillRanks(id, 0));
-        if (app.creation && app.creation.snapshotBaseRanksAfterCulture) {
-            app.creation.snapshotBaseRanksAfterCulture();
+        if (app.creation && app.creation.resetGuideForCultureChange) {
+            app.creation.resetGuideForCultureChange();
         }
         if (app.rewards && app.rewards.syncBrokenSpellsUI) {
             app.rewards.syncBrokenSpellsUI({ pruneInvalid: true });
         }
-        updateProficiencyOrHints();
+        updateCreationChoiceHints();
     }
 
     function handleModeChange() {
@@ -214,18 +307,23 @@
         if (document.activeElement !== heartTN) heartTN.value = app.state.baseTN - hVal;
         if (document.activeElement !== witsTN) witsTN.value = app.state.baseTN - wVal;
         const selectedCulture = heroicCultureSelect.value;
-        const modifiers = cultureData[selectedCulture]?.modifiers || cultureData[""].modifiers;
         const virtueModifiers = app.rewards && app.rewards.getVirtueModifiers
             ? app.rewards.getVirtueModifiers()
             : { endurance: 0, hope: 0, parry: 0 };
-        const enduranceMax = bVal + modifiers.endurance + virtueModifiers.endurance;
-        const hopeMax = hVal + modifiers.hope + virtueModifiers.hope;
         const shieldParryBonus = app.gear && app.gear.getShieldParryBonus
             ? app.gear.getShieldParryBonus()
             : 0;
+        const { enduranceMax, hopeMax, parry } = computeDerivedStats({
+            culture: selectedCulture,
+            body: bVal,
+            heart: hVal,
+            wits: wVal,
+            virtueModifiers,
+            shieldParryBonus
+        });
         enduranceVal.textContent = enduranceMax;
         hopeVal.textContent = hopeMax;
-        parryVal.textContent = wVal + modifiers.parry + virtueModifiers.parry + shieldParryBonus;
+        parryVal.textContent = parry;
 
         const currentEnduranceInput = document.getElementById('current_endurance');
         if (currentEnduranceInput) {
@@ -355,7 +453,6 @@
         if (!app.state.isRestoring) {
             updateAttributes();
         }
-        if (app.king && app.king.updateKingOfMenUI) app.king.updateKingOfMenUI();
         if (app.gear && app.gear.updateTotalLoad) app.gear.updateTotalLoad();
         applyCultureSkillRanks(selectedCulture);
     }
@@ -425,9 +522,6 @@
         });
 
         heroicCultureSelect.addEventListener('change', (event) => {
-            if (app.king && app.king.removeKingOfMenBonus) {
-                app.king.removeKingOfMenBonus(true);
-            }
             const selectedCulture = event.target.value;
             applyCultureSelection(selectedCulture, { clearTraits: true, clearCurrent: true });
         });
@@ -441,6 +535,13 @@
 
         trait1Select.addEventListener('change', updateTraitDescriptionsAndDuplicates);
         trait2Select.addEventListener('change', updateTraitDescriptionsAndDuplicates);
+
+        const specIds = typeof specCheckboxIds !== 'undefined' ? specCheckboxIds : [];
+        specIds.forEach((id) => {
+            const input = document.getElementById(id);
+            if (!input) return;
+            input.addEventListener('change', updateFavouredSkillOrHints);
+        });
     }
 
     app.core = {
@@ -449,6 +550,10 @@
         setSkillRanks,
         applyCultureSkillRanks,
         updateProficiencyOrHints,
+        updateFavouredSkillOrHints,
+        updateCreationChoiceHints,
+        computeDerivedStats,
+        computeDerivedStatsFromData,
         handleModeChange,
         syncValidAttributes,
         getEffectiveAttributes,

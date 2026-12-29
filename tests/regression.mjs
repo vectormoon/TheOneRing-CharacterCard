@@ -652,7 +652,6 @@ function createTab(sharedStorage) {
         'assets/js/modules/creation.js',
         'assets/js/modules/rewards-virtues.js',
         'assets/js/modules/gear.js',
-        'assets/js/modules/king-of-men.js',
         'assets/js/modules/portrait.js',
         'assets/js/modules/storage.js',
         'assets/js/modules/roster.js',
@@ -1137,21 +1136,21 @@ runTest('CR-09: Peoples of Wilderland cultures (Beornings, Mirkwood Elves, Woodm
             culture: '贝奥恩一族', blessing: '狂怒', living: '普通',
             attrs: ['5', '7', '2'], expect: { endurance: '27', hope: '13', parry: '14' },
             skills: { skill_awe: 3, skill_insight: 3, skill_athletics: 2, skill_lore: 0 },
-            orPair: ['prof_axes', 'prof_spears'], trait: '朴实',
+            trait: '朴实',
             virtue: '巨熊之友', virtueStat: ['endurance_val', '28']
         },
         {
             culture: '黑森林的精灵', blessing: '薄暮之子', living: '节俭',
             attrs: ['5', '2', '7'], expect: { endurance: '23', hope: '10', parry: '21' },
             skills: { skill_stealth: 3, skill_search: 2, skill_lore: 2, skill_courtesy: 0 },
-            orPair: ['prof_bows', 'prof_spears'], trait: '隐秘',
+            trait: '隐秘',
             virtue: '夜战骁将', virtueStat: ['parry_val', '21']
         },
         {
             culture: '大荒野的林中居民', blessing: '伐木者', living: '节俭',
             attrs: ['2', '5', '7'], expect: { endurance: '24', hope: '13', parry: '17' },
             skills: { skill_awareness: 3, skill_hunting: 3, skill_healing: 2, skill_riddle: 1 },
-            orPair: ['prof_axes', 'prof_bows'], trait: '忠贞',
+            trait: '忠贞',
             virtue: '止血之歌', virtueStat: ['hope_val', '14']
         }
     ];
@@ -1175,38 +1174,6 @@ runTest('CR-09: Peoples of Wilderland cultures (Beornings, Mirkwood Elves, Woodm
         for (const [id, rank] of Object.entries(c.skills)) {
             assert.equal(doc.getElementById(id).querySelectorAll('input:checked').length, rank, `${c.culture} ${id}`);
         }
-        for (const id of c.orPair) {
-            assert.equal(doc.getElementById(id).classList.contains('prof-or-hint'), true, `${c.culture} or-hint ${id}`);
-        }
-
-        // Verify creation point tracking respects free "or" proficiency (2 in first + 1 in second = 0 spent, +1 more = 4 spent)
-        const [profA, profB] = c.orPair;
-        const profABoxes = doc.getElementById(profA).querySelectorAll('input[type="checkbox"]');
-        const profBBoxes = doc.getElementById(profB).querySelectorAll('input[type="checkbox"]');
-        profABoxes[1].checked = true;
-        profABoxes[1].dispatchEvent(new FakeEvent('click', { bubbles: true }));
-        profBBoxes[0].checked = true;
-        profBBoxes[0].dispatchEvent(new FakeEvent('click', { bubbles: true }));
-        assert.equal(doc.getElementById(profA).classList.contains('prof-or-hint'), false, `${c.culture} or-hint cleared`);
-        const readRanks = () => {
-            const map = {};
-            doc.querySelectorAll('.skill-ranks').forEach(el => {
-                map[el.id] = el.querySelectorAll('input:checked').length;
-            });
-            return map;
-        };
-        assert.equal(
-            tab.app.creation.computeSpentPoints(tab.app.creation.getEffectiveCreationBaseRanks(), readRanks()),
-            0,
-            `${c.culture} free profs cost 0`
-        );
-        profABoxes[2].checked = true;
-        profABoxes[2].dispatchEvent(new FakeEvent('click', { bubbles: true }));
-        assert.equal(
-            tab.app.creation.computeSpentPoints(tab.app.creation.getEffectiveCreationBaseRanks(), readRanks()),
-            6,
-            `${c.culture} upgrading primary prof from 2 to 3 costs 6`
-        );
 
         const traitSelect = doc.getElementById('trait1_select');
         assert(traitSelect.options.some(o => o.value === c.trait), `${c.culture} offers trait ${c.trait}`);
@@ -1660,6 +1627,277 @@ runTest('CR-14: Multi-character roster supports creating, switching, duplicating
     assert.equal(app2.roster.getRosterState().characters.length, 1, 'Deleting active character leaves 1 character');
     assert.equal(doc2.getElementById('char_name').value, '弗罗多', 'Deleting active character switches to remaining Frodo');
     assert.equal(doc2.getElementById('heroic_culture').value, '夏尔的霍比特人', 'Remaining character culture loaded');
+});
+
+// =========================================================================
+// CR-15: Roster cards display accurate endurance/hope max (including virtues & Toughness wisdom scaling)
+//        and legacy JSON with creationBaseRanks still imports cleanly
+// =========================================================================
+runTest('CR-15: Roster cards show current/max endurance & hope with culture + virtue bonuses, and legacy creationBaseRanks imports cleanly', () => {
+    const shared = createSharedStorage();
+    const tab = createTab(shared);
+    const doc = tab.document;
+
+    // 1. Dwarf with Toughness (scales with Wisdom = 3 -> +3 endurance) + Confidence (+2 hope)
+    tab.setInput('char_name', '索林', { change: true });
+    tab.setSelect('heroic_culture', '都林一族的矮人'); // modifiers: endurance 22, hope 8
+    tab.setInput('body_val', '5', { focus: true, blur: true });
+    tab.setInput('heart_val', '4', { focus: true, blur: true });
+    tab.setInput('wisdom', '3', { change: true });
+    tab.setSelect('virtue_select_1', '顽强'); // max(2, wisdom=3) = +3 endurance -> 5 + 22 + 3 = 30
+    tab.setSelect('virtue_select_2', '自信'); // +2 hope -> 4 + 8 + 2 = 14
+    tab.setInput('current_endurance', '18', { change: true });
+    tab.setInput('current_hope', '9', { change: true });
+    tab.flushTimers();
+
+    assert.equal(doc.getElementById('endurance_val').textContent, '30', 'Live sheet endurance max includes Toughness');
+    assert.equal(doc.getElementById('hope_val').textContent, '14', 'Live sheet hope max includes Confidence');
+
+    // 2. Create a second character with culture selected & current endurance knocked to 0
+    doc.getElementById('roster_new_btn').click();
+    tab.setInput('char_name', '巴德', { change: true });
+    tab.setSelect('heroic_culture', '巴德一族的人类'); // modifiers: endurance 20, hope 8
+    tab.setInput('body_val', '4', { focus: true, blur: true });
+    tab.setInput('heart_val', '3', { focus: true, blur: true });
+    tab.setInput('current_endurance', '0', { change: true });
+    tab.setInput('current_hope', '', { change: true });
+    tab.flushTimers();
+
+    // 3. Create a third draft character with no culture selected
+    doc.getElementById('roster_new_btn').click();
+    tab.setInput('char_name', '草稿英雄', { change: true });
+    tab.setInput('current_endurance', '7', { change: true });
+    tab.flushTimers();
+
+    // Open roster modal and inspect rendered stat chips
+    doc.getElementById('roster_open_btn').click();
+    const cards = doc.getElementById('roster_card_list').querySelectorAll('.roster-card');
+    assert.equal(cards.length, 3, 'Three roster cards rendered');
+
+    const getCardStats = (cardName) => {
+        const card = cards.find(c => c.querySelector('.roster-card-name').textContent === cardName);
+        assert(card, `Expected roster card for ${cardName}`);
+        const stats = {};
+        card.querySelectorAll('.roster-stat-chip').forEach(el => {
+            const label = el.querySelector('.roster-stat-label').textContent;
+            const val = el.querySelector('.roster-stat-val').textContent;
+            stats[label] = val;
+        });
+        return stats;
+    };
+
+    const thorinStats = getCardStats('索林');
+    assert.equal(thorinStats['耐力'], '18/30', 'Roster card endurance includes culture + Toughness scaling');
+    assert.equal(thorinStats['希望'], '9/14', 'Roster card hope includes culture + Confidence');
+
+    const bardStats = getCardStats('巴德');
+    assert.equal(bardStats['耐力'], '0/24', 'Roster card preserves 0 current endurance with max');
+    assert.equal(bardStats['希望'], '11/11', 'Roster card fills blank current hope with max');
+
+    const draftStats = getCardStats('草稿英雄');
+    assert.equal(draftStats['耐力'], '7', 'No-culture card falls back to current endurance without /max');
+    assert.equal(draftStats['希望'], '0', 'No-culture card falls back to 0 without /max');
+
+    // 4. Legacy JSON containing removed creationBaseRanks still imports cleanly and does not re-export it
+    const legacyTab = createTab(createSharedStorage());
+    legacyTab.triggerImportText(JSON.stringify({
+        char_name: '旧版角色',
+        heroic_culture: '林顿的精灵',
+        body_val: '4',
+        heart_val: '5',
+        creationBaseRanks: { skill_lore: 3, prof_bows: 0 }
+    }));
+    assert.equal(legacyTab.document.getElementById('char_name').value, '旧版角色', 'Legacy JSON with creationBaseRanks imports');
+    assert.equal(legacyTab.document.getElementById('endurance_val').textContent, '24', 'Legacy JSON derives endurance max');
+    const reExported = legacyTab.exportJson();
+    assert.equal(Object.prototype.hasOwnProperty.call(reExported, 'creationBaseRanks'), false, 'Re-export omits removed creationBaseRanks');
+});
+
+// =========================================================================
+// CR-16: New-character 10-point creation guide auto-hides at 0, warns on overspend,
+//        supports manual dismiss & permanently graduates on growth signals / legacy saves
+// =========================================================================
+runTest('CR-16: New-character creation points guide shows after culture select, hides at 0, warns on overspend, and graduates on dismiss/growth/legacy', () => {
+    const clickRank = (doc, containerId, targetRank) => {
+        const boxes = doc.getElementById(containerId).querySelectorAll('input[type="checkbox"]');
+        const idx = targetRank - 1;
+        boxes[idx].checked = !boxes[idx].checked;
+        boxes[idx].dispatchEvent(new FakeEvent('click', { bubbles: true }));
+    };
+
+    const shared = createSharedStorage();
+    const tab = createTab(shared);
+    const doc = tab.document;
+    const row = doc.getElementById('creation_points_row');
+    const remainingEl = doc.getElementById('creation_points_remaining');
+    const dismissBtn = doc.getElementById('creation_points_dismiss');
+    assert(row && remainingEl && dismissBtn, 'Creation guide DOM nodes exist');
+
+    // 1. Hidden on blank card before selecting culture
+    assert.equal(row.classList.contains('creation-points-inactive'), true, 'Hidden before culture is selected');
+
+    // 2. Selecting culture shows remaining 10
+    tab.setSelect('heroic_culture', '巴德一族的人类'); // OR pair: prof_bows / prof_swords
+    assert.equal(row.classList.contains('creation-points-inactive'), false, 'Visible after selecting culture');
+    assert.equal(remainingEl.textContent, '10', 'Starts with 10 remaining points');
+    assert.equal(row.classList.contains('creation-points-overspent'), false, 'Not overspent initially');
+
+    // 3. Smooth cultural combat proficiency free allowance (rank 1 -> rank 2 -> +1 in other = always 0 spent)
+    clickRank(doc, 'prof_bows', 1);
+    assert.equal(remainingEl.textContent, '10', 'Clicking cultural prof rank 1 does not charge points');
+    clickRank(doc, 'prof_bows', 2);
+    assert.equal(remainingEl.textContent, '10', 'Clicking cultural prof rank 2 stays free');
+    clickRank(doc, 'prof_swords', 1);
+    assert.equal(remainingEl.textContent, '10', 'Adding +1 cultural pick stays free');
+
+    // Upgrading primary prof from 2 -> 3 costs 6 (remaining 4)
+    clickRank(doc, 'prof_bows', 3);
+    assert.equal(remainingEl.textContent, '4', 'Upgrading prof 2->3 costs 6 (4 remaining)');
+
+    // Spending 4 more points: skill_awareness (base 0) -> 1 (1) -> 2 (+2 = 3), skill_stealth (base 0) -> 1 (+1 = 4) => remaining 0
+    clickRank(doc, 'skill_awareness', 2);
+    assert.equal(remainingEl.textContent, '1', 'Raising 0->2 skill costs 3 (1 remaining)');
+    clickRank(doc, 'skill_stealth', 1);
+    assert.equal(remainingEl.textContent, '0', 'Exact 10 spent reaches 0 remaining');
+    assert.equal(row.classList.contains('creation-points-inactive'), true, 'Guide auto-hides when remaining === 0');
+
+    // 4. Unchecking a rank while still in creation re-shows the guide
+    clickRank(doc, 'skill_stealth', 1);
+    assert.equal(row.classList.contains('creation-points-inactive'), false, 'Guide reappears if points freed during creation');
+    assert.equal(remainingEl.textContent, '1', 'Remaining returns to 1');
+
+    // 5. Overspending shows crimson warning
+    clickRank(doc, 'skill_stealth', 2); // costs 1+2=3 -> spent 12 -> remaining -2
+    assert.equal(row.classList.contains('creation-points-inactive'), false, 'Guide stays visible on overspend');
+    assert.equal(row.classList.contains('creation-points-overspent'), true, 'Overspend adds crimson warning class');
+    assert.equal(remainingEl.textContent, '-2', 'Shows negative remaining on overspend');
+
+    // 6. Manual dismiss via × hides guide and persists across reload
+    dismissBtn.click();
+    tab.flushTimers();
+    assert.equal(row.classList.contains('creation-points-inactive'), true, 'Dismiss button hides guide');
+    const reloaded = createTab(shared);
+    assert.equal(reloaded.document.getElementById('creation_points_row').classList.contains('creation-points-inactive'), true, 'Dismissed state persists across reload');
+
+    // 7. Growth signal (skill_points > 0 then back to 0) permanently graduates guide (never flashes red)
+    const growthTab = createTab(createSharedStorage());
+    const gDoc = growthTab.document;
+    const gRow = gDoc.getElementById('creation_points_row');
+    growthTab.setSelect('heroic_culture', '夏尔的霍比特人');
+    assert.equal(gRow.classList.contains('creation-points-inactive'), false, 'Guide visible on fresh Hobbit');
+    growthTab.setInput('skill_points', '3', { change: true });
+    assert.equal(gRow.classList.contains('creation-points-inactive'), true, 'Guide hides when skill_points > 0');
+    // Spend points beyond 10 and set skill_points back to 0
+    clickRank(gDoc, 'skill_awe', 4); // base 0 -> 4 costs 1+2+3+5 = 11 (> 10)
+    growthTab.setInput('skill_points', '0', { change: true });
+    assert.equal(gRow.classList.contains('creation-points-inactive'), true, 'Guide stays permanently hidden after skill_points returns to 0');
+    assert.equal(gRow.classList.contains('creation-points-overspent'), false, 'No overspend warning for graduated character');
+
+    // 8. Valour/Wisdom >= 2 also graduates guide
+    const valourTab = createTab(createSharedStorage());
+    valourTab.setSelect('heroic_culture', '北方的游民');
+    assert.equal(valourTab.document.getElementById('creation_points_row').classList.contains('creation-points-inactive'), false);
+    valourTab.setInput('valour', '2', { change: true });
+    assert.equal(valourTab.document.getElementById('creation_points_row').classList.contains('creation-points-inactive'), true, 'Valour >= 2 graduates guide');
+
+    // 9. Legacy save without creationGuideDone that already spent >= 10 points does not flash red
+    const legacyTab = createTab(createSharedStorage());
+    legacyTab.triggerImportText(JSON.stringify({
+        char_name: '老兵',
+        heroic_culture: '布理的人类',
+        skill_points: '0',
+        valour: '1',
+        wisdom: '1',
+        skill_awe: 4 // base 0 -> 4 costs 11
+    }));
+    assert.equal(legacyTab.document.getElementById('creation_points_row').classList.contains('creation-points-inactive'), true, 'Legacy save with >=10 spent does not show overspend bar');
+
+    // 10. Resetting sheet and picking a new culture re-enables the guide
+    legacyTab.document.getElementById('reset-btn').click();
+    assert.equal(legacyTab.document.getElementById('creation_points_row').classList.contains('creation-points-inactive'), true, 'Hidden after reset');
+    legacyTab.setSelect('heroic_culture', '林顿的精灵');
+    assert.equal(legacyTab.document.getElementById('creation_points_row').classList.contains('creation-points-inactive'), false, 'Guide re-enables for newly created character after reset');
+});
+
+// =========================================================================
+// CR-17: Cultural combat proficiency (.prof-or-hint) and cultural favoured skill (.spec-or-hint)
+//        two-choice hints match all 9 rulebook cultures, clear on selection, and hide on graduation
+// =========================================================================
+runTest('CR-17: Cultural .prof-or-hint and .spec-or-hint cover all 9 cultures, clear on choice, reset on culture switch, and hide on graduation', () => {
+    const expectedPairs = [
+        ['巴德一族的人类', ['prof_bows', 'prof_swords'], ['spec_athletics', 'spec_enhearten']],
+        ['都林一族的矮人', ['prof_axes', 'prof_swords'], ['spec_craft', 'spec_travel']],
+        ['林顿的精灵', ['prof_bows', 'prof_spears'], ['spec_song', 'spec_lore']],
+        ['夏尔的霍比特人', ['prof_bows', 'prof_swords'], ['spec_courtesy', 'spec_stealth']],
+        ['布理的人类', ['prof_axes', 'prof_spears'], ['spec_insight', 'spec_riddle']],
+        ['北方的游民', ['prof_spears', 'prof_swords'], ['spec_hunting', 'spec_lore']],
+        ['贝奥恩一族', ['prof_axes', 'prof_spears'], ['spec_athletics', 'spec_search']],
+        ['黑森林的精灵', ['prof_bows', 'prof_spears'], ['spec_awareness', 'spec_stealth']],
+        ['大荒野的林中居民', ['prof_axes', 'prof_bows'], ['spec_hunting', 'spec_healing']]
+    ];
+
+    const shared = createSharedStorage();
+    const tab = createTab(shared);
+    const doc = tab.document;
+
+    // 1. Verify all 9 cultures highlight their exact prof-or-hint and spec-or-hint pairs
+    for (const [culture, profPair, specPair] of expectedPairs) {
+        tab.setSelect('heroic_culture', culture);
+        const hintedProfs = doc.querySelectorAll('.prof-or-hint').map(el => el.id).sort();
+        assert.deepEqual(hintedProfs, [...profPair].sort(), `${culture} prof-or-hint pair`);
+
+        const hintedSpecs = doc.querySelectorAll('.specialization-container.spec-or-hint input').map(el => el.id).sort();
+        assert.deepEqual(hintedSpecs, [...specPair].sort(), `${culture} spec-or-hint pair`);
+    }
+
+    // 2. Selecting one cultural favoured skill clears spec-or-hint; unchecking re-shows it
+    tab.setSelect('heroic_culture', '林顿的精灵'); // spec_song / spec_lore, prof_bows / prof_spears
+    const songSpec = doc.getElementById('spec_song');
+    songSpec.checked = true;
+    songSpec.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+    assert.equal(doc.querySelectorAll('.spec-or-hint').length, 0, 'Checking spec_song clears spec-or-hint');
+
+    songSpec.checked = false;
+    songSpec.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+    assert.equal(doc.querySelectorAll('.spec-or-hint').length, 2, 'Unchecking spec_song during creation re-shows spec-or-hint');
+
+    // 3. Checking spec_lore then switching culture clears old spec_lore and shows new culture's spec-or-hint
+    const loreSpec = doc.getElementById('spec_lore');
+    loreSpec.checked = true;
+    loreSpec.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+    tab.setSelect('heroic_culture', '贝奥恩一族');
+    assert.equal(loreSpec.checked, false, 'Switching culture manually clears previous specialization');
+    assert.deepEqual(
+        doc.querySelectorAll('.specialization-container.spec-or-hint input').map(el => el.id).sort(),
+        ['spec_athletics', 'spec_search'],
+        'New culture highlights Beorning favoured skills'
+    );
+
+    // 4. Raising one cultural combat proficiency to rank 2 clears prof-or-hint
+    const axesBoxes = doc.getElementById('prof_axes').querySelectorAll('input[type="checkbox"]');
+    axesBoxes[0].checked = true;
+    axesBoxes[0].dispatchEvent(new FakeEvent('click', { bubbles: true }));
+    assert.equal(doc.querySelectorAll('.prof-or-hint').length, 2, 'Rank 1 keeps prof-or-hint until rank 2 is chosen');
+    axesBoxes[1].checked = true;
+    axesBoxes[1].dispatchEvent(new FakeEvent('click', { bubbles: true }));
+    assert.equal(doc.querySelectorAll('.prof-or-hint').length, 0, 'Rank 2 clears prof-or-hint');
+
+    // 5. Dismissing creation guide or hitting growth signal hides both prof-or-hint and spec-or-hint
+    tab.setSelect('heroic_culture', '夏尔的霍比特人');
+    assert.equal(doc.querySelectorAll('.prof-or-hint').length, 2, 'Hobbit prof-or-hint active');
+    assert.equal(doc.querySelectorAll('.spec-or-hint').length, 2, 'Hobbit spec-or-hint active');
+    doc.getElementById('creation_points_dismiss').click();
+    assert.equal(doc.querySelectorAll('.prof-or-hint').length, 0, 'Dismissing guide hides prof-or-hint');
+    assert.equal(doc.querySelectorAll('.spec-or-hint').length, 0, 'Dismissing guide hides spec-or-hint');
+
+    // 6. Growth signal (valour >= 2) also hides both hints
+    const growthTab = createTab(createSharedStorage());
+    growthTab.setSelect('heroic_culture', '北方的游民');
+    assert.equal(growthTab.document.querySelectorAll('.prof-or-hint').length, 2);
+    assert.equal(growthTab.document.querySelectorAll('.spec-or-hint').length, 2);
+    growthTab.setInput('valour', '2', { change: true });
+    assert.equal(growthTab.document.querySelectorAll('.prof-or-hint').length, 0, 'Valour >= 2 hides prof-or-hint');
+    assert.equal(growthTab.document.querySelectorAll('.spec-or-hint').length, 0, 'Valour >= 2 hides spec-or-hint');
 });
 
 const failed = results.filter(r => !r.pass);

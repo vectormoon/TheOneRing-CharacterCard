@@ -38,7 +38,7 @@
     --crimson-edge: rgba(158, 30, 36, 0.42);
     --crimson-rule: rgba(158, 30, 36, 0.52);
 
-    /* Subtle Woodland Accent (Creation Points Active State) */
+    /* Subtle Woodland Accent */
     --forest: #355240;
     --forest-soft: rgba(53, 82, 64, 0.09);
 
@@ -687,24 +687,6 @@ input[type="file"] {
     right: 0;
 }
 
-#king_of_men_bonus {
-    margin-top: 6px;
-    padding: 5px;
-    background-color: var(--parchment-center);
-    border: 1px solid var(--crimson);
-    border-radius: var(--radius-xs);
-}
-#king_of_men_bonus:not(.hidden) {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 5px;
-}
-#king_of_men_bonus button {
-    margin: 0;
-    padding: 2px 4px;
-    font-family: var(--font-body);
-}
-
 .hidden {
     display: none;
 }
@@ -1001,6 +983,18 @@ input[type="file"] {
     transform: scale(1);
 }
 
+/* New-Character Cultural Favoured Skill Two-Choice Hint (.spec-or-hint) */
+.specialization-container.spec-or-hint input[type="checkbox"] {
+    border-color: var(--forest);
+    background: rgba(53, 82, 64, 0.16);
+    box-shadow: 0 0 0 2.5px rgba(53, 82, 64, 0.24);
+}
+
+.specialization-container.spec-or-hint input[type="checkbox"]:hover {
+    background: rgba(53, 82, 64, 0.24);
+    box-shadow: 0 0 0 3px rgba(53, 82, 64, 0.34);
+}
+
 /* Official 5 Hollow Crimson-Bordered Skill Rank Squares */
 .skill-ranks {
     display: flex;
@@ -1043,6 +1037,20 @@ input[type="file"] {
 
 .skill-ranks input[type="checkbox"]:checked::before {
     transform: scale(1);
+}
+
+/* New-Character Cultural Combat Proficiency Two-Choice Hint (.prof-or-hint) */
+.combat-proficiencies .skill-ranks.prof-or-hint {
+    padding: 3px 5px;
+    margin: -3px -5px;
+    border-radius: 3px;
+    background: var(--forest-soft);
+    box-shadow: inset 0 0 0 1px rgba(53, 82, 64, 0.36);
+    transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.combat-proficiencies .skill-ranks.prof-or-hint input[type="checkbox"]:nth-child(-n+2) {
+    border-color: var(--forest);
 }
 
 /* ==========================================================================
@@ -2151,7 +2159,7 @@ input[type="file"] {
     box-shadow: var(--focus-ring);
 }
 
-/* Creation Points Ribbon */
+/* New-Character Creation Points Guide Ribbon */
 .header-right .creation-points-row {
     display: flex;
 }
@@ -2162,7 +2170,7 @@ input[type="file"] {
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    padding: 4px 9px;
+    padding: 4px 7px 4px 9px;
     font-size: 11.5px;
     line-height: 1.3;
     background: var(--forest-soft);
@@ -2179,8 +2187,35 @@ input[type="file"] {
 }
 
 .creation-points-figures {
+    margin-left: auto;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
+    white-space: nowrap;
+}
+
+.creation-points-dismiss {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.creation-points-dismiss:hover,
+.creation-points-dismiss:focus-visible {
+    background: rgba(53, 82, 64, 0.16);
+    color: var(--forest);
 }
 
 .header-right .creation-points-row.creation-points-overspent .creation-points-status {
@@ -2193,6 +2228,12 @@ input[type="file"] {
 .header-right .creation-points-row.creation-points-overspent .creation-points-figures {
     color: var(--crimson);
     font-weight: 700;
+}
+
+.header-right .creation-points-row.creation-points-overspent .creation-points-dismiss:hover,
+.header-right .creation-points-row.creation-points-overspent .creation-points-dismiss:focus-visible {
+    background: rgba(158, 30, 36, 0.15);
+    color: var(--crimson);
 }
 
 .header-right .creation-points-row.creation-points-inactive {
@@ -3776,16 +3817,6 @@ input[type="file"] {
         color: var(--crimson);
     }
 
-    #king_of_men_bonus {
-        padding: 8px;
-        margin-top: 8px;
-    }
-
-    #king_of_men_bonus button {
-        min-height: 40px;
-        font-size: 13.5px;
-    }
-
     /* Skills & Combat Proficiencies: Touch-Sized Rows & Rank Boxes */
     .skills-column,
     .combat-proficiencies,
@@ -4308,6 +4339,17 @@ input[type="file"] {
     .header-right .points-row:not(.creation-points-row) .info-item label {
         font-size: 13px;
         margin-top: 4px;
+    }
+
+    .header-right .creation-points-row .creation-points-status {
+        padding: 8px 10px 8px 12px;
+        font-size: 13px;
+    }
+
+    .creation-points-dismiss {
+        width: 28px;
+        height: 28px;
+        font-size: 16px;
     }
 
     .header-right .header-extra {
@@ -5570,6 +5612,20 @@ input[type="file"] {
     .broken-spells-badge,
     .virtue-slot-tag {
         display: none !important;
+    }
+
+    .combat-proficiencies .skill-ranks.prof-or-hint {
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    .combat-proficiencies .skill-ranks.prof-or-hint input[type="checkbox"]:nth-child(-n+2),
+    .specialization-container.spec-or-hint input[type="checkbox"] {
+        border-color: var(--crimson) !important;
+        background: var(--parchment-center) !important;
+        box-shadow: none !important;
     }
 
     #strength_skills_column.beorning-spell-active .bear-paw-btn[aria-pressed="false"],

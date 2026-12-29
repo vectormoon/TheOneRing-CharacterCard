@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', function() {
     app.state = {
         currentProtectiveSlot: null,
         currentCombatGearRow: null,
-        creationBaseRanks: {},
+        creationGuideDone: false,
         baseTN: 20,
         isRestoring: false,
         isDirty: false,
@@ -111,7 +111,6 @@ document.addEventListener('DOMContentLoaded', function() {
     app.rewards.init();
     app.gear.init();
     app.portrait.init();
-    app.king.init();
     if (app.mobileUI && app.mobileUI.init) {
         app.mobileUI.init();
     }
@@ -145,8 +144,8 @@ document.addEventListener('DOMContentLoaded', function() {
     if (app.creation && app.creation.init) {
         app.creation.init();
     }
-    if (app.core && app.core.updateProficiencyOrHints) {
-        app.core.updateProficiencyOrHints();
+    if (app.core && app.core.updateCreationChoiceHints) {
+        app.core.updateCreationChoiceHints();
     }
 
     document.getElementById('save-btn').addEventListener('click', app.storage.exportCharacter);
@@ -239,8 +238,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 delete row.dataset.parryBonus;
             });
 
-            app.king.removeKingOfMenBonus(true);
-
             app.core.applyCultureSelection('', { clearTraits: true, clearCurrent: true, applyLivingStandard: true });
             app.elements.callingSelect.dispatchEvent(new Event('change'));
 
@@ -248,19 +245,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 app.core.syncValidAttributes();
             }
             app.core.updateAttributes();
-            app.king.updateKingOfMenUI();
             app.gear.updateTotalLoad();
-            if (app.creation && app.creation.snapshotBaseRanksFromCulture) {
-                app.creation.snapshotBaseRanksFromCulture('');
-            }
             if (app.creation && app.creation.reset) {
                 app.creation.reset();
             }
         } finally {
             app.state.isRestoring = false;
         }
-        if (app.core && app.core.updateProficiencyOrHints) {
-            app.core.updateProficiencyOrHints();
+        if (app.core && app.core.updateCreationChoiceHints) {
+            app.core.updateCreationChoiceHints();
         }
     };
     app.resetCurrentSheet = resetCurrentSheet;

@@ -33,7 +33,7 @@
         'combatGear',
         'protectiveGear',
         'portraitSrc',
-        'creationBaseRanks',
+        'creationGuideDone',
         'beorningSpellMarks',
         'brokenSpellMarks'
     ]);
@@ -117,6 +117,12 @@
         if (Object.prototype.hasOwnProperty.call(charData, 'portraitSrc') && charData.portraitSrc != null) {
             if (typeof charData.portraitSrc !== 'string') {
                 return { valid: false, reason: '头像字段（portraitSrc）必须是字符串。' };
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'creationGuideDone') && charData.creationGuideDone != null) {
+            if (typeof charData.creationGuideDone !== 'boolean') {
+                return { valid: false, reason: '开卡指引状态字段（creationGuideDone）必须是布尔值。' };
             }
         }
 
@@ -222,18 +228,6 @@
                 }
                 if (Object.prototype.hasOwnProperty.call(slotData, 'parryBonus') && slotData.parryBonus != null && !isNumericLike(slotData.parryBonus)) {
                     return { valid: false, reason: `防护装备招架加值（${slot}.parryBonus）格式不正确。` };
-                }
-            }
-        }
-
-        if (Object.prototype.hasOwnProperty.call(charData, 'creationBaseRanks') && charData.creationBaseRanks != null) {
-            if (!isPlainObject(charData.creationBaseRanks)) {
-                return { valid: false, reason: '开卡基础技艺记录（creationBaseRanks）必须是对象。' };
-            }
-            for (const key of Object.keys(charData.creationBaseRanks)) {
-                const value = charData.creationBaseRanks[key];
-                if (value != null && !isNumericLike(value)) {
-                    return { valid: false, reason: '开卡基础技艺记录包含非数字等级。' };
                 }
             }
         }
@@ -439,9 +433,7 @@
         });
 
         charData.portraitSrc = app.elements.portraitPreview.src;
-        if (app.state.creationBaseRanks && typeof app.state.creationBaseRanks === 'object') {
-            charData.creationBaseRanks = { ...app.state.creationBaseRanks };
-        }
+        charData.creationGuideDone = Boolean(app.state.creationGuideDone);
         return charData;
     }
 
@@ -485,6 +477,7 @@
         }
         app.state.customRewards = [];
         app.state.customRewardNextId = 1;
+        app.state.creationGuideDone = false;
         app.state.beorningSpellMarks = [];
         app.state.brokenSpellMarks = [];
         if (app.rewards && app.rewards.syncBeorningSpellUI) {
@@ -677,10 +670,8 @@
                 );
             }
 
-            if (app.creation) {
-                const cult = charData.heroic_culture || app.elements.heroicCultureSelect.value;
-                app.creation.snapshotBaseRanksFromCulture(cult);
-                app.creation.updateCreationPointsUI();
+            if (app.creation && app.creation.syncGuideStateFromLoadedData) {
+                app.creation.syncGuideStateFromLoadedData(charData);
             }
 
             (Array.isArray(charData.combatGear) ? charData.combatGear : []).forEach(rowData => app.gear.addCombatGearRow(rowData));
@@ -718,7 +709,6 @@
                 app.core.syncValidAttributes();
             }
             app.core.updateAttributes();
-            app.king.updateKingOfMenUI();
             app.gear.updateTotalLoad();
         } catch (err) {
             app.state.isRestoring = false;
@@ -736,8 +726,8 @@
             cancelPendingAutoSave();
         }
 
-        if (app.core && app.core.updateProficiencyOrHints) {
-            app.core.updateProficiencyOrHints();
+        if (app.core && app.core.updateCreationChoiceHints) {
+            app.core.updateCreationChoiceHints();
         }
         if (!isSilent) {
             app.state.isDirty = true;

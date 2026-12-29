@@ -57,20 +57,12 @@
         const wisdom = (data.wisdom ?? '0').toString().trim() || '0';
         const currentEndurance = (data.current_endurance ?? '').toString().trim();
         const currentHope = (data.current_hope ?? '').toString().trim();
-        const bodyVal = parseInt(data.body_val, 10);
-        const heartVal = parseInt(data.heart_val, 10);
 
-        let maxEndurance = '';
-        let maxHope = '';
-        if (culture && app.data && app.data.cultures && app.data.cultures[culture]) {
-            const cData = app.data.cultures[culture];
-            if (!Number.isNaN(bodyVal) && typeof cData.enduranceBase === 'number') {
-                maxEndurance = String(cData.enduranceBase + bodyVal);
-            }
-            if (!Number.isNaN(heartVal) && typeof cData.hopeBase === 'number') {
-                maxHope = String(cData.hopeBase + heartVal);
-            }
-        }
+        const derived = app.core && app.core.computeDerivedStatsFromData
+            ? app.core.computeDerivedStatsFromData(data)
+            : null;
+        const maxEndurance = derived && derived.hasCulture ? String(derived.enduranceMax) : '';
+        const maxHope = derived && derived.hasCulture ? String(derived.hopeMax) : '';
 
         const enduranceText = maxEndurance
             ? `${currentEndurance || maxEndurance}/${maxEndurance}`

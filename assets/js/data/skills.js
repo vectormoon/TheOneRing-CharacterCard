@@ -7,7 +7,7 @@ const proficiencyRankContainers = [
 ];
 
 /**
- * 「弓类或剑类 2」等：两项战斗熟练 id，由玩家在二者之一上点满 2 级（不预填默认项）。
+ * 「弓类或剑类 2」等：文化初始战斗熟练二选一分组，供开卡点数计算扣除免费额度。
  */
 const cultureCombatProficiencyOrPair = {
     "巴德一族的人类": ["prof_bows", "prof_swords"],
@@ -19,6 +19,45 @@ const cultureCombatProficiencyOrPair = {
     "贝奥恩一族": ["prof_axes", "prof_spears"],
     "黑森林的精灵": ["prof_bows", "prof_spears"],
     "大荒野的林中居民": ["prof_axes", "prof_bows"]
+};
+
+/**
+ * 18 项技艺的专精菱形复选框 id（与人物卡 spec_* 节点一致）。
+ */
+const specCheckboxIds = [
+    'spec_awe',
+    'spec_athletics',
+    'spec_awareness',
+    'spec_hunting',
+    'spec_song',
+    'spec_craft',
+    'spec_enhearten',
+    'spec_travel',
+    'spec_insight',
+    'spec_healing',
+    'spec_courtesy',
+    'spec_battle',
+    'spec_persuade',
+    'spec_stealth',
+    'spec_search',
+    'spec_explore',
+    'spec_riddle',
+    'spec_lore'
+];
+
+/**
+ * 文化初始专精技能二选一（规则书技能表中的两项下划线技能，开卡时择一标记为专精）。
+ */
+const cultureFavouredSkillOrPair = {
+    "巴德一族的人类": ["spec_athletics", "spec_enhearten"],
+    "都林一族的矮人": ["spec_craft", "spec_travel"],
+    "林顿的精灵": ["spec_song", "spec_lore"],
+    "夏尔的霍比特人": ["spec_courtesy", "spec_stealth"],
+    "布理的人类": ["spec_insight", "spec_riddle"],
+    "北方的游民": ["spec_hunting", "spec_lore"],
+    "贝奥恩一族": ["spec_athletics", "spec_search"],
+    "黑森林的精灵": ["spec_awareness", "spec_stealth"],
+    "大荒野的林中居民": ["spec_hunting", "spec_healing"]
 };
 
 const skillRankContainers = [

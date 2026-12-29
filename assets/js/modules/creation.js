@@ -3,12 +3,7 @@
 
     const CREATION_POINTS_TOTAL = 10;
 
-    const ALL_CREATION_CONTAINERS = skillRankContainers.concat([
-        'prof_axes',
-        'prof_bows',
-        'prof_spears',
-        'prof_swords'
-    ]);
+    const ALL_CREATION_CONTAINERS = skillRankContainers.concat(proficiencyRankContainers);
 
     const SKILL_STEP_COSTS = [1, 2, 3, 5, 5];
     const PROF_STEP_COSTS = [2, 4, 6, 6, 6];
@@ -40,14 +35,33 @@
         return container.querySelectorAll('input:checked').length;
     }
 
+    function parsePositiveInt(elementId) {
+        const el = document.getElementById(elementId);
+        if (!el) return 0;
+        const v = parseInt(el.value, 10);
+        return Number.isNaN(v) ? 0 : v;
+    }
+
     /**
-     * 文化战斗熟练免费部分：「或」类 2 级 +「选一种」1 级，共 3 点。
-     * 「或」落在 A 侧时：允许 ra>=2 且 rb<=1（2 斧 + 1 剑 合法：2 点落在「或」上，1 点为自选落在另一侧）。
-     * 旧实现要求 rb===0 才算 OR 完成，导致一点剑后基准被清空，整段熟练被误判为自费（约 6+2=8 点）。
+     * 成长信号判定：任一成长后字段变化（技能点/冒险点 > 0，或英勇/智慧 >= 2）
+     * 即说明角色已度过开卡阶段，永久关闭开卡指引，避免团后成长加点误报超支。
+     */
+    function hasGrowthSignal() {
+        return parsePositiveInt('skill_points') > 0
+            || parsePositiveInt('adventure_points') > 0
+            || parsePositiveInt('valour') >= 2
+            || parsePositiveInt('wisdom') >= 2;
+    }
+
+    /**
+     * 文化战斗熟练免费部分：「或」类 2 级 +「任选一种」1 级，共 3 点。
+     * 同时对未点满 2 级的中间态和双侧 >=2 场景平滑分配免费额度，避免加点过程跳变。
      */
     function computeCultureProfBaseline(culture, ranks) {
         const out = { prof_axes: 0, prof_bows: 0, prof_spears: 0, prof_swords: 0 };
-        const pair = cultureCombatProficiencyOrPair[culture];
+        const pair = typeof cultureCombatProficiencyOrPair !== 'undefined'
+            ? cultureCombatProficiencyOrPair[culture]
+            : null;
         if (!pair) return out;
         const [a, b] = pair;
         const ra = ranks[a] ?? 0;
@@ -67,7 +81,32 @@
             } else {
                 out[b] = Math.min(rb, 3);
             }
+        } else if (ra < 2 && rb < 2) {
+            if (ra > 0) {
+                out[a] = ra;
+                if (rb > 0) out[b] = rb;
+            } else if (rb > 0) {
+                out[b] = rb;
+            }
+            const pairBothUsed = ra > 0 && rb > 0;
+            if (!pairBothUsed) {
+                for (const id of proficiencyRankContainers) {
+                    if (id === a || id === b) continue;
+                    if ((ranks[id] ?? 0) > 0) {
+                        out[id] = 1;
+                        break;
+                    }
+                }
+            }
+            return out;
         } else {
+            if (rb > ra) {
+                out[b] = 2;
+                out[a] = 1;
+            } else {
+                out[a] = 2;
+                out[b] = 1;
+            }
             return out;
         }
 
@@ -106,50 +145,63 @@
         return current;
     }
 
-    /** 仅记录文化技能表；战斗熟练免费档由 computeCultureProfBaseline 按当前格动态计算。 */
-    function snapshotBaseRanksAfterCulture() {
+    function getEffectiveCreationBaseRanks(cultureOverride) {
         const cultureEl = document.getElementById('heroic_culture');
-        const culture = cultureEl ? cultureEl.value : '';
-        const sr = cultureSkillRanks[culture];
-        const snap = {};
+        const culture = cultureOverride !== undefined
+            ? String(cultureOverride || '').trim()
+            : (cultureEl ? cultureEl.value.trim() : '');
+        const skillBase = {};
+        const sr = typeof cultureSkillRanks !== 'undefined' ? cultureSkillRanks[culture] : null;
         skillRankContainers.forEach((id) => {
-            snap[id] = sr && Object.prototype.hasOwnProperty.call(sr, id) ? sr[id] : 0;
+            skillBase[id] = sr && Object.prototype.hasOwnProperty.call(sr, id) ? sr[id] : 0;
         });
-        proficiencyRankContainers.forEach((id) => {
-            snap[id] = 0;
-        });
-        app.state.creationBaseRanks = snap;
-        console.log('[TOR] creation skill baseline (culture)', snap);
-    }
-
-    function getEffectiveCreationBaseRanks() {
-        const cultureEl = document.getElementById('heroic_culture');
-        const culture = cultureEl ? cultureEl.value : '';
-        const skillSnap = app.state.creationBaseRanks || {};
         const current = getCurrentRanksMap();
         const profFree = computeCultureProfBaseline(culture, current);
-        const merged = { ...skillSnap, ...profFree };
-        return merged;
+        return { ...skillBase, ...profFree };
     }
 
-    function snapshotBaseRanksFromCulture(culture) {
-        const ranks = cultureSkillRanks[culture];
-        const snap = {};
-        skillRankContainers.forEach((id) => {
-            snap[id] = ranks && Object.prototype.hasOwnProperty.call(ranks, id) ? ranks[id] : 0;
-        });
-        proficiencyRankContainers.forEach((id) => {
-            snap[id] = 0;
-        });
-        app.state.creationBaseRanks = snap;
-        console.log('[TOR] creation base ranks from culture (skills only)', culture, snap);
+    function getCurrentSpentPoints(cultureOverride) {
+        const base = getEffectiveCreationBaseRanks(cultureOverride);
+        const current = getCurrentRanksMap();
+        return computeSpentPoints(base, current);
     }
 
-    function isCreationTrackingActive() {
-        const el = document.getElementById('skill_points');
-        if (!el) return false;
-        const v = parseInt(el.value, 10);
-        return el.value === '' || Number.isNaN(v) || v === 0;
+    function setGuideDone(done) {
+        app.state.creationGuideDone = Boolean(done);
+    }
+
+    function syncChoiceHints() {
+        if (app.core && app.core.updateCreationChoiceHints) {
+            app.core.updateCreationChoiceHints();
+        }
+    }
+
+    function syncGuideStateFromLoadedData(charData) {
+        const data = charData && typeof charData === 'object' ? charData : {};
+        const culture = (data.heroic_culture || '').toString().trim();
+        if (typeof data.creationGuideDone === 'boolean') {
+            app.state.creationGuideDone = data.creationGuideDone || hasGrowthSignal();
+        } else {
+            // 老存档无显式字段：若已出现成长信号或已花费 >= 10 点，默认视为已过开卡期
+            const spent = culture ? getCurrentSpentPoints(culture) : 0;
+            app.state.creationGuideDone = hasGrowthSignal() || spent >= CREATION_POINTS_TOTAL;
+        }
+        updateCreationPointsUI();
+    }
+
+    function resetGuideForCultureChange() {
+        app.state.creationGuideDone = hasGrowthSignal();
+        updateCreationPointsUI();
+        syncChoiceHints();
+    }
+
+    function dismissGuide() {
+        app.state.creationGuideDone = true;
+        updateCreationPointsUI();
+        syncChoiceHints();
+        if (app.storage && app.storage.scheduleAutoSave) {
+            app.storage.scheduleAutoSave(200);
+        }
     }
 
     function updateCreationPointsUI() {
@@ -158,48 +210,85 @@
         const spentEl = document.getElementById('creation_points_spent');
         if (!row || !remainingEl) return;
 
-        if (!isCreationTrackingActive()) {
+        const cultureEl = document.getElementById('heroic_culture');
+        const culture = cultureEl ? cultureEl.value.trim() : '';
+        if (!culture || typeof cultureSkillRanks === 'undefined' || !cultureSkillRanks[culture]) {
             row.classList.add('creation-points-inactive');
+            row.classList.remove('creation-points-overspent');
             return;
         }
-        row.classList.remove('creation-points-inactive');
 
-        const base = getEffectiveCreationBaseRanks();
-        const current = getCurrentRanksMap();
-        const spent = computeSpentPoints(base, current);
+        if (hasGrowthSignal()) {
+            app.state.creationGuideDone = true;
+        }
+        if (app.state.creationGuideDone) {
+            row.classList.add('creation-points-inactive');
+            row.classList.remove('creation-points-overspent');
+            return;
+        }
+
+        const spent = getCurrentSpentPoints(culture);
         const remaining = CREATION_POINTS_TOTAL - spent;
 
         remainingEl.textContent = String(remaining);
         if (spentEl) spentEl.textContent = String(spent);
 
+        // 刚好花满 10 点自动隐藏；若玩家反悔减点回到 > 0 则重新浮现
+        if (remaining === 0) {
+            row.classList.add('creation-points-inactive');
+            row.classList.remove('creation-points-overspent');
+            return;
+        }
+
+        row.classList.remove('creation-points-inactive');
         row.classList.toggle('creation-points-overspent', remaining < 0);
     }
 
     function init() {
-        if (!app.state.creationBaseRanks) {
-            app.state.creationBaseRanks = {};
+        if (typeof app.state.creationGuideDone !== 'boolean') {
+            app.state.creationGuideDone = false;
         }
-        const sp = document.getElementById('skill_points');
-        if (sp) {
-            sp.addEventListener('input', updateCreationPointsUI);
-            sp.addEventListener('change', updateCreationPointsUI);
+        const growthSignalIds = ['skill_points', 'adventure_points', 'valour', 'wisdom'];
+        growthSignalIds.forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const onGrowthFieldChange = () => {
+                if (app.state.isRestoring) return;
+                if (hasGrowthSignal()) {
+                    app.state.creationGuideDone = true;
+                }
+                updateCreationPointsUI();
+                syncChoiceHints();
+            };
+            el.addEventListener('input', onGrowthFieldChange);
+            el.addEventListener('change', onGrowthFieldChange);
+        });
+
+        const dismissBtn = document.getElementById('creation_points_dismiss');
+        if (dismissBtn) {
+            dismissBtn.addEventListener('click', dismissGuide);
         }
+
         updateCreationPointsUI();
     }
 
     function reset() {
+        app.state.creationGuideDone = false;
         updateCreationPointsUI();
+        syncChoiceHints();
     }
 
     app.creation = {
         CREATION_POINTS_TOTAL,
-        computeSpentPoints,
-        computeCostFromTo,
+        hasGrowthSignal,
         computeCultureProfBaseline,
-        snapshotBaseRanks: snapshotBaseRanksAfterCulture,
-        snapshotBaseRanksAfterCulture,
+        computeSpentPoints,
         getEffectiveCreationBaseRanks,
-        snapshotBaseRanksFromCulture,
+        getCurrentSpentPoints,
+        setGuideDone,
+        syncGuideStateFromLoadedData,
+        resetGuideForCultureChange,
+        dismissGuide,
         updateCreationPointsUI,
         init,
         reset
