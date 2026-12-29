@@ -760,11 +760,20 @@
             || '角色-未知文化-未知呼召-英勇0-智慧0';
     }
 
-    function exportCharacterData(charData) {
-        const json = JSON.stringify(charData, null, 2);
+    function downloadJsonFile(payload, fileName) {
+        const json = JSON.stringify(payload, null, 2);
         const blob = new Blob([json], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    }
+
+    function exportCharacterData(charData) {
         const safeName = getSafeExportBaseName(
             charData.char_name,
             charData.heroic_culture,
@@ -772,12 +781,7 @@
             charData.valour,
             charData.wisdom
         );
-        link.href = url;
-        link.download = `${safeName}.json`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
+        downloadJsonFile(charData, `${safeName}.json`);
     }
 
     function exportCharacter() {
@@ -941,6 +945,10 @@
                     return;
                 }
                 try {
+                    if (app.roster && app.roster.isRosterBundle && app.roster.isRosterBundle(charData)) {
+                        alert('这是「人物档案库」的批量备份文件，请在人物档案库中点击「导入为新人物」导入。');
+                        return;
+                    }
                     applyCharacterData(charData, false);
                 } finally {
                     input.remove();
@@ -960,6 +968,7 @@
         buildCharacterData,
         applyCharacterData,
         getSafeExportBaseName,
+        downloadJsonFile,
         exportCharacterData,
         exportCharacter,
         markDirty,

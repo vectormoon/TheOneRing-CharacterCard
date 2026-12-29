@@ -691,6 +691,19 @@ function createTab(sharedStorage) {
             assert(lastExportedJson !== null, 'Expected exported JSON');
             return JSON.parse(lastExportedJson);
         },
+        captureExport(fn) {
+            lastExportedJson = null;
+            fn();
+            assert(lastExportedJson !== null, 'Expected exported JSON');
+            return JSON.parse(lastExportedJson);
+        },
+        triggerFileText(fn, rawText) {
+            lastCreatedFileInput = null;
+            fn();
+            assert(lastCreatedFileInput, 'Expected file input to be created');
+            lastCreatedFileInput.files = [{ content: rawText }];
+            lastCreatedFileInput.dispatchEvent(new FakeEvent('change'));
+        },
         setInput(id, val, opts = {}) {
             const el = document.getElementById(id);
             assert(el, `Missing element #${id}`);
@@ -1898,6 +1911,59 @@ runTest('CR-17: Cultural .prof-or-hint and .spec-or-hint cover all 9 cultures, c
     growthTab.setInput('valour', '2', { change: true });
     assert.equal(growthTab.document.querySelectorAll('.prof-or-hint').length, 0, 'Valour >= 2 hides prof-or-hint');
     assert.equal(growthTab.document.querySelectorAll('.spec-or-hint').length, 0, 'Valour >= 2 hides spec-or-hint');
+});
+
+// =========================================================================
+// CR-18: Roster "export all" bundles every character into one JSON file and the bundle
+//        re-imports as new characters (order preserved, invalid entries skipped)
+// =========================================================================
+runTest('CR-18: Roster export-all bundles every character into one JSON and re-imports as new characters', () => {
+    const shared = createSharedStorage();
+    const tab = createTab(shared);
+    const doc = tab.document;
+    const app = tab.window.TorCharacterApp;
+
+    tab.setInput('char_name', '阿拉贡', { change: true });
+    tab.setSelect('heroic_culture', '北方的游民');
+    tab.flushTimers();
+    doc.getElementById('roster_new_btn').click();
+    tab.setInput('char_name', '弗罗多', { change: true });
+    tab.setSelect('heroic_culture', '夏尔的霍比特人');
+    tab.setInput('valour', '2', { change: true });
+    // Do not flush timers: export must still capture the unsaved active sheet
+
+    const bundle = tab.captureExport(() => doc.getElementById('roster_modal_export_all_btn').click());
+    assert.equal(bundle.format, 'tor-character-roster', 'Bundle format marker');
+    assert.equal(bundle.version, 1);
+    assert.equal(bundle.count, 2, 'Bundle count');
+    assert.equal(bundle.characters.length, 2, 'Bundle contains all characters');
+    assert.deepEqual(bundle.characters.map(c => c.char_name), ['弗罗多', '阿拉贡'], 'Bundle keeps roster order');
+    assert.equal(bundle.characters[0].valour, '2', 'Active unsaved edits are included');
+    assert.equal(bundle.activeIndex, 0);
+    assert.ok(app.roster.isRosterBundle(bundle));
+
+    // Single-sheet loader refuses the bundle with a helpful message, leaving the sheet untouched
+    tab.triggerImportText(JSON.stringify(bundle));
+    assert(tab.alerts.some(a => a.includes('导入为新人物')), 'Bottom loader points to roster import');
+    assert.equal(doc.getElementById('char_name').value, '弗罗多', 'Sheet untouched by bundle in single loader');
+
+    // Import bundle into a fresh browser (plus one invalid entry)
+    const tab2 = createTab(createSharedStorage());
+    const app2 = tab2.window.TorCharacterApp;
+    tab2.setInput('char_name', '甘道夫', { change: true });
+    tab2.flushTimers();
+    const withInvalid = { ...bundle, characters: [...bundle.characters, 'broken'] };
+    tab2.triggerFileText(() => app2.roster.importAsNewCharacter(), JSON.stringify(withInvalid));
+    const names = app2.roster.getRosterState().characters.map(c => c.summary.displayName);
+    assert.equal(names.length, 3, 'Two imported + one existing');
+    assert(names[0].includes('弗罗多') && names[1].includes('阿拉贡') && names[2].includes('甘道夫'), `Imported order preserved: ${names.join(',')}`);
+    assert.equal(tab2.document.getElementById('char_name').value, '弗罗多', 'First bundled character becomes active');
+    assert.equal(tab2.document.getElementById('heroic_culture').value, '夏尔的霍比特人');
+    assert(tab2.alerts.some(a => a.includes('1 位')), 'Skipped invalid entry is reported');
+
+    // Existing character data was preserved
+    app2.roster.switchCharacter(app2.roster.getRosterState().characters[2].id);
+    assert.equal(tab2.document.getElementById('char_name').value, '甘道夫', 'Existing character preserved');
 });
 
 const failed = results.filter(r => !r.pass);

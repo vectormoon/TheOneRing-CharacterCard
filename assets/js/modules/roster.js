@@ -631,6 +631,110 @@
         }
     }
 
+    const ROSTER_BUNDLE_FORMAT = 'tor-character-roster';
+    const ROSTER_BUNDLE_VERSION = 1;
+
+    function isRosterBundle(payload) {
+        return Boolean(
+            payload
+            && typeof payload === 'object'
+            && !Array.isArray(payload)
+            && payload.format === ROSTER_BUNDLE_FORMAT
+            && Array.isArray(payload.characters)
+        );
+    }
+
+    function pad2(n) {
+        return String(n).padStart(2, '0');
+    }
+
+    function buildRosterBundle() {
+        flushActiveToRoster();
+        const characters = rosterState.characters.map(entry => cloneData(entry.data));
+        const activeIndex = rosterState.characters.findIndex(entry => entry.id === rosterState.activeId);
+        return {
+            format: ROSTER_BUNDLE_FORMAT,
+            version: ROSTER_BUNDLE_VERSION,
+            exportedAt: new Date().toISOString(),
+            count: characters.length,
+            activeIndex: activeIndex >= 0 ? activeIndex : 0,
+            characters
+        };
+    }
+
+    /** 一键导出档案库内全部人物：打包为单个 JSON 文件，避免浏览器拦截多文件下载。 */
+    function exportAllCharacters() {
+        if (!app.storage || !app.storage.downloadJsonFile) return null;
+        const bundle = buildRosterBundle();
+        if (!bundle.characters.length) {
+            showToast('档案库中没有可导出的人物');
+            return null;
+        }
+        const d = new Date();
+        const stamp = `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}-${pad2(d.getHours())}${pad2(d.getMinutes())}`;
+        const fileName = `魔戒人物档案库-${bundle.count}人-${stamp}.json`;
+        app.storage.downloadJsonFile(bundle, fileName);
+        showToast(`已导出全部 ${bundle.count} 位人物`);
+        return bundle;
+    }
+
+    /**
+     * 导入批量备份：逐个校验并追加为新人物，不覆盖现有角色。
+     * 倒序应用，使备份中的顺序在档案库顶部保持不变，并激活其中第一位。
+     */
+    function importRosterBundle(bundle) {
+        const list = Array.isArray(bundle && bundle.characters) ? bundle.characters : [];
+        if (!list.length) {
+            alert('导入失败：备份文件中没有任何人物。');
+            return { imported: 0, skipped: 0 };
+        }
+        flushActiveToRoster();
+
+        const newEntries = [];
+        let skipped = 0;
+        for (let i = list.length - 1; i >= 0; i--) {
+            const charData = list[i];
+            const validation = app.storage.validateCharacterData
+                ? app.storage.validateCharacterData(charData)
+                : { valid: true };
+            if (!validation.valid || !app.storage.applyCharacterData(charData, true)) {
+                skipped++;
+                continue;
+            }
+            const now = Date.now();
+            newEntries.unshift({
+                id: generateId(),
+                createdAt: now,
+                updatedAt: now,
+                data: cloneData(app.storage.buildCharacterData())
+            });
+        }
+
+        if (!newEntries.length) {
+            alert(`导入失败：备份中的 ${list.length} 位人物数据结构均不正确。`);
+            return { imported: 0, skipped };
+        }
+
+        rosterState.characters.unshift(...newEntries);
+        rosterState.activeId = newEntries[0].id;
+
+        if (app.updatePortraitPlaceholder) {
+            app.updatePortraitPlaceholder();
+        }
+        if (app.mobileUI && app.mobileUI.syncMobileHudValues) {
+            app.mobileUI.syncMobileHudValues();
+        }
+        saveRosterToStorage();
+        app.storage.saveToLocalStorage({ force: true });
+        updateRosterBar();
+        closeModal();
+        showToast(`已导入 ${newEntries.length} 位新人物`);
+        if (skipped > 0) {
+            alert(`已导入 ${newEntries.length} 位人物，另有 ${skipped} 位因数据结构不正确已跳过。`);
+        }
+        return { imported: newEntries.length, skipped };
+    }
+
     function importAsNewCharacter() {
         const input = document.createElement('input');
         input.type = 'file';
@@ -654,6 +758,10 @@
                     return;
                 }
                 try {
+                    if (isRosterBundle(charData)) {
+                        importRosterBundle(charData);
+                        return;
+                    }
                     const validation = app.storage && app.storage.validateCharacterData
                         ? app.storage.validateCharacterData(charData)
                         : { valid: true };
@@ -764,6 +872,7 @@
         const newBtnBar = document.getElementById('roster_new_btn');
         const newBtnModal = document.getElementById('roster_modal_new_btn');
         const importNewBtn = document.getElementById('roster_modal_import_btn');
+        const exportAllBtn = document.getElementById('roster_modal_export_all_btn');
         const closeBtn = document.getElementById('roster_modal_close');
         const modal = document.getElementById('characterRosterModal');
         const searchInput = document.getElementById('roster_search_input');
@@ -773,6 +882,7 @@
         if (newBtnBar) newBtnBar.addEventListener('click', () => createNewCharacter());
         if (newBtnModal) newBtnModal.addEventListener('click', () => createNewCharacter());
         if (importNewBtn) importNewBtn.addEventListener('click', importAsNewCharacter);
+        if (exportAllBtn) exportAllBtn.addEventListener('click', () => exportAllCharacters());
         if (closeBtn) closeBtn.addEventListener('click', closeModal);
         if (modal) {
             modal.addEventListener('click', handleModalClick);
@@ -850,6 +960,9 @@
         deleteCharacter,
         exportCharacterById,
         importAsNewCharacter,
+        exportAllCharacters,
+        importRosterBundle,
+        isRosterBundle,
         syncActiveCharacter,
         onCurrentSheetReset,
         updateRosterBar,
