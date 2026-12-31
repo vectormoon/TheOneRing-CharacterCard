@@ -2364,6 +2364,31 @@ runTest('CR-23: Protective gear table and mobile HUD sum Armor + Helmet protecti
     assert.equal(doc.getElementById('reward_target_2').value, '', 'Clearing helmet unbinds helmet Close-fitting');
 });
 
+runTest('CR-24: Print uses current field values, including scrolled notes, without changing the character', () => {
+    const tab = createTab(createSharedStorage());
+    const { document, window, app } = tab;
+    const name = document.getElementById('char_name');
+    const travel = document.getElementById('travel_gear');
+    name.value = '安格林·灰山';
+    travel.value = '火绒盒、羊毛毯\n'.repeat(20) + '山中地图';
+    const row = app.gear.addCombatGearRow({ name: '长剑', load: '2', notes: '双手持握' });
+    const notes = row.querySelector('input[data-key="notes"]');
+    const before = app.storage.buildCharacterData();
+
+    window.dispatchEvent(new window.Event('beforeprint'));
+    for (const field of [name, travel, notes]) {
+        assert.equal(field.parentNode.dataset.printValue, field.value);
+    }
+    window.dispatchEvent(new window.Event('afterprint'));
+    assert.equal(document.querySelectorAll('[data-print-value]').length, 0);
+    assert.deepEqual(app.storage.buildCharacterData(), before);
+
+    travel.value = '新添的绳索';
+    window.dispatchEvent(new window.Event('beforeprint'));
+    assert.equal(travel.parentNode.dataset.printValue, travel.value);
+    window.dispatchEvent(new window.Event('afterprint'));
+});
+
 const failed = results.filter(r => !r.pass);
 console.log(`\nSummary: ${results.length - failed.length}/${results.length} test suites passed.`);
 if (failed.length > 0) process.exit(1);

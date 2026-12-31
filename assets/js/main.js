@@ -152,6 +152,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.getElementById('save-btn').addEventListener('click', app.storage.exportCharacter);
     document.getElementById('load-btn').addEventListener('click', app.storage.importCharacter);
+    // Print the full live values, even when a field is scrolled. Also covers Ctrl+P.
+    window.addEventListener('beforeprint', () => {
+        const fields = '.header-info .info-item input[type="text"], #wound_severity, .gear-table tbody input, #travel_gear';
+        document.querySelectorAll(fields).forEach(field => {
+            field.parentNode.dataset.printValue = field.value;
+        });
+    });
+    window.addEventListener('afterprint', () => {
+        document.querySelectorAll('[data-print-value]').forEach(el => {
+            delete el.dataset.printValue;
+        });
+    });
     document.getElementById('export-btn').addEventListener('click', () => {
         const originalTitle = document.title;
         const safeName = app.storage.getSafeExportBaseName(

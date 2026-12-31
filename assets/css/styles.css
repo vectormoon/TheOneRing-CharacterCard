@@ -6206,7 +6206,7 @@ input[type="file"] {
 }
 
 /* ==========================================================================
-   Print / PDF Export (Single-Page A4 Landscape: 297mm × 210mm)
+   Print / PDF Export (A4 Landscape: 297mm × 210mm)
    ========================================================================== */
 
 @media print {
@@ -6217,28 +6217,26 @@ input[type="file"] {
 
     html,
     body {
-        width: 297mm;
-        height: 210mm;
+        min-height: 0;
         padding: 0;
         margin: 0;
         background: var(--parchment-base) !important;
-        overflow: hidden;
+        overflow: visible;
     }
 
     * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
+        caret-color: transparent;
+        transition: none !important;
     }
 
     .character-sheet {
-        width: 297mm;
-        height: 210mm;
+        width: 100%;
         min-height: 210mm;
-        max-height: 210mm;
         margin: 0;
         padding: 9px 18px 8px;
         border-radius: 0;
-        overflow: hidden;
         background-color: var(--parchment-base);
         box-shadow: none !important;
     }
@@ -6256,16 +6254,83 @@ input[type="file"] {
         padding-bottom: 4px;
     }
 
+    .grid-container {
+        row-gap: 6px;
+    }
+
     .sheet-footer-ornament {
-        margin: 2px 0 0;
+        margin: 0;
     }
 
     .main-left {
         gap: 6px 11px;
     }
 
-    .diamond-box:not(.diamond-box-small) {
-        margin: 18px auto 16px;
+    .skill-item {
+        padding-block: 1.5px;
+    }
+
+    #rewards_container,
+    #virtues_container {
+        row-gap: 1px;
+    }
+
+    /* Leave room for five rows of rewards/virtues or extra weapons. */
+    .grid-container:has(
+        #combat_gear_body tr:nth-child(5),
+        #rewards_container > :nth-child(7),
+        #virtues_container > :nth-child(7)
+    ) {
+        zoom: 0.89;
+    }
+
+    .gear-table tbody tr {
+        break-inside: avoid;
+    }
+
+    .gear-table tbody td {
+        height: 25px;
+        padding-block: 2px;
+    }
+
+    .gear-table tbody td:first-child {
+        text-align: left;
+    }
+
+    .gear-table tbody tr.has-bound-rewards td:first-child {
+        color: var(--crimson-dark);
+        font-weight: 700;
+    }
+
+    [data-print-value] > input,
+    [data-print-value] > textarea {
+        display: none !important;
+    }
+
+    [data-print-value]::after {
+        content: attr(data-print-value);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .header-info [data-print-value]::after,
+    .wound-severity[data-print-value]::after {
+        flex: 1;
+        min-width: 0;
+        min-height: 25px;
+        font-size: 12.5px;
+        padding: 3px 5px;
+    }
+
+    .header-info [data-print-value]::after {
+        font-weight: 600;
+        border-bottom: 1px solid var(--rule-line-strong);
+    }
+
+    .identity-group .char-name[data-print-value]::after {
+        font-size: 13.5px;
+        font-weight: 400;
+        border-color: var(--crimson-rule);
     }
 
     .portrait-frame {
@@ -6278,19 +6343,22 @@ input[type="file"] {
         gap: 5px;
     }
 
+    .header-right,
+    .header-right .header-extra,
     .header-right .travel-gear-item {
-        background: rgba(252, 250, 243, 0.72);
-        border: 1px solid var(--rule-line);
-        border-radius: 6px;
-        padding: 12px 10px;
+        min-height: min-content;
     }
 
-    .header-right .travel-gear-item textarea {
-        min-height: 112px;
+    .header-right .travel-gear-item[data-print-value]::after {
+        flex: 1 0 auto;
+        padding: 2px 6px;
+        font-size: 13px;
+        line-height: 22px;
+        background: repeating-linear-gradient(transparent 0 21px, var(--rule-line) 21px 22px);
     }
 
     .roster-bookmarks,
-    #characterRosterModal,
+    .modal-overlay,
     .roster-toast,
     .buttons-section,
     .storage-notice,
@@ -6305,6 +6373,7 @@ input[type="file"] {
     .gear-controls,
     .creation-points-row,
     .portrait-controls,
+    .portrait-placeholder span,
     .portrait-remove,
     .description-box,
     .beorning-spell-badge,
@@ -6383,7 +6452,8 @@ input[type="file"] {
     }
 
     .character-sheet input::placeholder,
-    .character-sheet textarea::placeholder {
+    .character-sheet textarea::placeholder,
+    .character-sheet select:has(option[value=""]:checked) {
         color: transparent !important;
     }
 

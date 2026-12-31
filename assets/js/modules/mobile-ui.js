@@ -402,8 +402,9 @@
         const identityGroup = document.querySelector('.identity-group');
         if (!portraitBox || !headerRight || !identityGroup) return;
 
+        // Print preview can report a narrow viewport after beforeprint fires.
         const mql = typeof window.matchMedia === 'function'
-            ? window.matchMedia('(max-width: 820px)')
+            ? window.matchMedia('screen and (max-width: 820px)')
             : null;
 
         const syncHeroPlacement = (forceDesktop = false) => {
