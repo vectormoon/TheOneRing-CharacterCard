@@ -5715,15 +5715,21 @@ input[type="file"] {
     background: rgba(140, 82, 16, 0.24);
 }
 
-/* Reward Gear Target Seal Pill (Single-Row Manuscript Integration) */
+/* Reward Gear Target — Manuscript Diamond-Separator Inscription (贴身 ◆ 皮革甲) */
 #rewards_container .reward-slot-row {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 0;
     width: 100%;
     height: 24px;
     border-bottom: 1px solid rgba(158, 30, 36, 0.45);
     transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+#rewards_container .info-item.has-reward-target .reward-slot-row {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    align-items: center;
 }
 
 #rewards_container .reward-slot-row:has(.reward-select option[value=""]:checked) {
@@ -5736,84 +5742,127 @@ input[type="file"] {
 
 #rewards_container .reward-slot-row .reward-select {
     flex: 1 1 0;
-    min-width: 48px;
-    width: auto;
+    min-width: 0;
+    width: 100%;
     height: 23px;
     border-bottom: none;
     box-shadow: none;
 }
 
+#rewards_container .info-item.has-reward-target .reward-slot-row .reward-select {
+    padding: 1px 2px 1px 3px;
+    background-image: none;
+    border-radius: var(--radius-xs);
+    text-overflow: clip;
+}
+
+#rewards_container .info-item.has-reward-target .reward-slot-row .reward-select:hover,
+#rewards_container .info-item.has-reward-target .reward-slot-row .reward-select:focus {
+    background-color: var(--parchment-hover);
+    color: var(--crimson-dark);
+}
+
 #rewards_container .reward-slot-row .reward-select:focus {
     box-shadow: none;
-    background-color: transparent;
 }
 
 #rewards_container .reward-target-pill-wrap {
     position: relative;
-    flex: 0 1 auto;
-    max-width: 58%;
-    height: 17px;
-    padding: 0 6px;
-    display: inline-flex;
+    width: 100%;
+    min-width: 0;
+    height: 23px;
+    padding: 1px 12px 1px 16px;
+    display: flex;
     align-items: center;
-    justify-content: center;
-    border-radius: 999px;
-    border: 1px solid var(--rule-line-strong);
-    background: var(--parchment-center);
+    justify-content: flex-start;
+    border: none;
+    border-radius: var(--radius-xs);
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-position: right 3px center;
+    background-size: 7px 5px;
     color: var(--ink-muted);
-    font-size: 10px;
+    font-size: 11.5px;
     font-weight: 600;
-    line-height: 1;
+    line-height: 1.2;
     cursor: pointer;
     overflow: hidden;
-    transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+    transition: background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+/* Crisp rotated crimson diamond echoing the sheet masthead motif (◆ bound / ◇ unbound) */
+#rewards_container .reward-target-pill-wrap::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 50%;
+    width: 4.5px;
+    height: 4.5px;
+    transform: translateY(-50%) rotate(45deg);
+    border: 1px solid var(--crimson);
+    background: var(--crimson);
+    opacity: 0.82;
+    pointer-events: none;
+    transition: transform var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
 }
 
 #rewards_container .reward-target-pill-wrap[hidden] {
     display: none;
 }
 
-#rewards_container .reward-target-pill-wrap:hover {
-    border-color: var(--crimson);
-    background: var(--crimson-soft);
-    color: var(--crimson-dark);
+#rewards_container .reward-target-pill-wrap:hover,
+#rewards_container .reward-target-pill-wrap:focus-within {
+    background-color: var(--parchment-hover);
+    background-image: var(--svg-chevron-crimson);
+}
+
+#rewards_container .reward-target-pill-wrap:hover::before {
+    transform: translateY(-50%) rotate(45deg) scale(1.15);
+    opacity: 1;
 }
 
 #rewards_container .reward-target-pill-wrap:focus-within {
-    box-shadow: var(--focus-ring);
+    box-shadow: inset 0 0 0 1px var(--crimson-edge);
 }
 
 #rewards_container .reward-target-pill-wrap.is-bound {
-    border-color: var(--crimson-edge);
-    background: var(--crimson-soft);
     color: var(--crimson-dark);
-    font-weight: 700;
-}
-
-#rewards_container .reward-target-pill-wrap.is-bound:hover {
-    border-color: var(--crimson);
-    background: rgba(158, 30, 36, 0.14);
+    font-weight: 600;
 }
 
 #rewards_container .reward-target-pill-wrap.needs-target {
-    border-style: dashed;
-    border-color: var(--ochre-edge);
-    background: var(--ochre-soft);
     color: var(--ochre);
+    font-style: italic;
+    font-weight: 500;
 }
 
-#rewards_container .reward-target-pill-wrap.needs-target:hover {
-    border-style: solid;
+#rewards_container .reward-target-pill-wrap.needs-target::before {
     border-color: var(--ochre);
-    background: rgba(140, 82, 16, 0.18);
+    background: transparent;
+    opacity: 0.9;
+}
+
+#rewards_container .reward-target-pill-wrap.needs-target:hover,
+#rewards_container .reward-target-pill-wrap.needs-target:focus-within {
+    background-color: var(--ochre-soft);
 }
 
 #rewards_container .reward-target-pill-wrap.is-empty-pool {
-    border-style: dotted;
-    border-color: var(--rule-line-strong);
-    background: transparent;
     color: var(--ink-muted);
-    opacity: 0.78;
+    font-style: italic;
+    font-weight: 400;
+    opacity: 0.72;
+}
+
+#rewards_container .reward-target-pill-wrap.is-empty-pool::before {
+    border-color: var(--ink-muted);
+    background: transparent;
+    opacity: 0.65;
+}
+
+#rewards_container .reward-target-pill-wrap.is-empty-pool:hover,
+#rewards_container .reward-target-pill-wrap.is-empty-pool:focus-within {
+    background-image: var(--svg-chevron-muted);
 }
 
 #rewards_container .reward-target-pill-label {
@@ -6027,28 +6076,49 @@ input[type="file"] {
     #rewards_container .reward-slot-row {
         height: auto;
         min-height: 44px;
-        gap: 8px;
-        padding: 0 8px 0 0;
+        gap: 0;
+        padding: 0;
         background-color: var(--parchment-center);
         border: 1px solid var(--rule-line-strong);
         border-bottom: 1.5px solid rgba(158, 30, 36, 0.45);
         border-radius: 4px;
     }
 
-    #rewards_container .reward-slot-row .reward-select {
+    #rewards_container .info-item.has-reward-target .reward-slot-row {
+        grid-template-columns: 74px minmax(0, 1fr);
+    }
+
+    #rewards_container .reward-slot-row .reward-select,
+    #rewards_container .info-item.has-reward-target .reward-slot-row .reward-select {
         min-height: 42px;
         height: auto;
+        padding: 9px 22px 9px 10px;
         border: none;
         background-color: transparent;
+        background-image: var(--svg-chevron-crimson);
+        background-position: right 6px center;
+        background-size: 9px 6px;
         border-radius: 0;
     }
 
     #rewards_container .reward-target-pill-wrap {
-        max-width: 48%;
-        height: 30px;
-        padding: 0 10px;
-        font-size: 12.5px;
-        flex-shrink: 0;
+        width: 100%;
+        height: 42px;
+        padding: 0 26px 0 22px;
+        font-size: 15px;
+        background-image: var(--svg-chevron-crimson);
+        background-position: right 10px center;
+        background-size: 10px 6px;
+    }
+
+    #rewards_container .reward-target-pill-wrap::before {
+        left: 7px;
+        width: 6px;
+        height: 6px;
+    }
+
+    #rewards_container .reward-target-pill-wrap.is-empty-pool {
+        background-image: var(--svg-chevron-muted);
     }
 
     #rewards_container .reward-target-pill-wrap .reward-target-select {
@@ -6104,7 +6174,8 @@ input[type="file"] {
     .prowess-attr-btn,
     .status-checkbox-group > div,
     .square-box-small,
-    .gear-table tbody tr {
+    .gear-table tbody tr,
+    #rewards_container .reward-target-pill-wrap::before {
         transition: none;
     }
 }
@@ -6241,8 +6312,14 @@ input[type="file"] {
     }
 
     #rewards_container .reward-target-pill-wrap.is-bound {
-        border-color: rgba(158, 30, 36, 0.35) !important;
         background: transparent !important;
+        padding-right: 4px !important;
+    }
+
+    #rewards_container .reward-target-pill-wrap.is-bound::before {
+        background: var(--crimson) !important;
+        border-color: var(--crimson) !important;
+        opacity: 0.85 !important;
     }
 
     .status-checkbox-group > div.is-auto-triggered,

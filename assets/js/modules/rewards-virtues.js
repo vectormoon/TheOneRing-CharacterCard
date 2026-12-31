@@ -221,7 +221,7 @@
         if (pillTextEl) {
             pillTextEl.textContent = isBound
                 ? matchedOpt.pillLabel
-                : (hasEligible ? '+绑定' : '无装备');
+                : (hasEligible ? '待绑定' : '未装备');
         }
         if (descBox) {
             descBox.dataset.rewardMeta = isBound
