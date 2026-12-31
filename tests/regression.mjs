@@ -2117,6 +2117,47 @@ runTest('CR-20: Prowess of the Age renders inline attribute picker, adjusts TN -
 // =========================================================================
 // CR-21: Calling Shadow Path, Calling favoured skill hints (3-choose-2 & overlap), Champion Enemy Lore
 // =========================================================================
+runTest('CR-21: Dwarf Messenger counts Travel once and offers either remaining specialization', () => {
+    const tab = createTab(createSharedStorage());
+    const doc = tab.document;
+    tab.setSelect('heroic_culture', '都林一族的矮人');
+    tab.setSelect('calling', '信使');
+    const bar = doc.getElementById('favoured_hint_bar');
+    const check = (id, checked = true) => {
+        const skill = doc.getElementById(id);
+        skill.checked = checked;
+        skill.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+    };
+    const chip = group => bar.querySelector('.is-' + group)?.textContent;
+    assert.match(chip('culture'), /文化专精 0\/1/);
+    assert.match(chip('calling'), /呼召专精 0\/2/);
+
+    check('spec_travel');
+    assert.equal(bar.querySelector('.favoured-hint-prefix').textContent, '专精 1/3');
+    assert.match(bar.querySelector('.favoured-hint-overlap').textContent, /旅行只计一次，再选 2 项/);
+    assert.equal(chip('culture'), '文化专精（手艺）');
+    assert.equal(chip('calling'), '呼召专精（礼仪、歌唱）');
+
+    check('spec_courtesy');
+    assert.equal(bar.querySelector('.favoured-hint-prefix').textContent, '专精 2/3');
+    assert.match(bar.querySelector('.favoured-hint-overlap').textContent, /旅行只计一次，再选 1 项/);
+    assert.match(bar.querySelector('.favoured-hint-options').textContent, /或/);
+    assert.equal(chip('culture'), '文化专精（手艺）');
+    assert.equal(chip('calling'), '呼召专精（歌唱）');
+    assert.deepEqual(doc.querySelectorAll('.specialization-container.spec-or-hint input').map(el => el.id), ['spec_craft']);
+    assert.deepEqual(doc.querySelectorAll('.specialization-container.spec-calling-hint input').map(el => el.id), ['spec_song']);
+
+    check('spec_craft');
+    assert.equal(bar.hidden, true);
+    check('spec_craft', false);
+    assert.equal(bar.hidden, false);
+    check('spec_song');
+    assert.equal(bar.hidden, true);
+    check('spec_travel', false);
+    assert.match(chip('culture'), /文化专精 0\/1/);
+    assert.equal(chip('calling'), undefined);
+});
+
 runTest('CR-21: Calling auto-fills shadow path (preserving custom text), highlights 3-of-2 favoured skills with overlap, and supports Champion Enemy Lore', () => {
     const shared = createSharedStorage();
     const tab = createTab(shared);

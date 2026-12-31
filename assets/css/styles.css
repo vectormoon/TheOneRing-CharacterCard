@@ -5683,6 +5683,24 @@ input[type="file"] {
     letter-spacing: 0.04em;
 }
 
+.favoured-hint-overlap,
+.favoured-hint-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+}
+
+@media screen and (max-width: 720px) {
+    .favoured-hint-overlap {
+        display: contents;
+    }
+
+    .favoured-hint-options {
+        grid-column: 1 / -1;
+    }
+}
+
 .favoured-hint-chip {
     display: inline-flex;
     align-items: center;

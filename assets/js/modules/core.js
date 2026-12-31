@@ -377,14 +377,13 @@
             return Boolean(el && el.checked);
         };
 
-        const cultureSet = new Set(culturePair);
         const callingSet = new Set(callingList);
         const unionSet = new Set([...culturePair, ...callingList]);
-        const overlapIds = culturePair.filter(id => callingSet.has(id));
+        const sharedChoices = culturePair.filter(id => callingSet.has(id) && isChecked(id));
 
         const checkedInCulture = culturePair.filter(isChecked).length;
         const checkedInCalling = callingList.filter(isChecked).length;
-        const checkedInOverlap = overlapIds.filter(isChecked).length;
+        const checkedInOverlap = sharedChoices.length;
         const checkedInUnion = Array.from(unionSet).filter(isChecked).length;
         const targetCombined = (culturePair.length ? 1 : 0) + (callingList.length ? 2 : 0);
 
@@ -427,34 +426,41 @@
             container.dataset.orHintTitle = '1';
         });
 
-        if (hintBar) {
+        if (!hintBar) return;
+        if (!needCulture && !needCalling) {
+            hideHintBar();
+            return;
+        }
+
+        const nameOf = (id) => (typeof specSkillNameMap !== 'undefined' && specSkillNameMap[id]) || id;
+        const chip = (group, title, text) =>
+            `<span class="favoured-hint-chip is-${group}" title="${title}">` +
+            `<span class="favoured-hint-swatch" aria-hidden="true"></span>${text}</span>`;
+        const cultureNames = culturePair.map(nameOf).join('/');
+        const callingNames = callingList.map(nameOf).join('/');
+
+        // 两组都能补足名额时，共同专精的归属尚未确定，只显示去重后的总进度。
+        if (checkedInOverlap && needCulture && needCalling) {
+            const remaining = targetCombined - checkedInUnion;
+            const choices = [
+                chip('culture', `文化候选：${cultureNames}`, `文化专精（${[...cultureHighlighted].map(nameOf).join('、')}）`),
+                chip('calling', `呼召候选：${callingNames}`, `呼召专精（${[...callingHighlighted].map(nameOf).join('、')}）`)
+            ];
+            hintBar.innerHTML =
+                `<span class="favoured-hint-prefix">专精 ${checkedInUnion}/${targetCombined}</span>` +
+                `<span class="favoured-hint-overlap">${sharedChoices.map(nameOf).join('、')}只计一次，再选 ${remaining} 项` +
+                `<span class="favoured-hint-options">${choices.join(remaining === 1 ? '或' : '')}</span></span>`;
+        } else {
             const parts = [];
-            const nameOf = (id) => (typeof specSkillNameMap !== 'undefined' && specSkillNameMap[id]) || id;
             if (needCulture) {
-                const names = culturePair.map(nameOf).join('/');
-                const cur = Math.min(1, checkedInCulture);
-                parts.push(
-                    `<span class="favoured-hint-chip is-culture" title="文化候选：${names}">` +
-                    `<span class="favoured-hint-swatch" aria-hidden="true"></span>` +
-                    `文化专精 ${cur}/1（${names}）</span>`
-                );
+                parts.push(chip('culture', `文化候选：${cultureNames}`, `文化专精 ${checkedInCulture}/1（${cultureNames}）`));
             }
             if (needCalling) {
-                const names = callingList.map(nameOf).join('/');
-                const cur = Math.min(2, checkedInCalling);
-                parts.push(
-                    `<span class="favoured-hint-chip is-calling" title="呼召候选：${names}">` +
-                    `<span class="favoured-hint-swatch" aria-hidden="true"></span>` +
-                    `呼召专精 ${cur}/2（${names}）</span>`
-                );
+                parts.push(chip('calling', `呼召候选：${callingNames}`, `呼召专精 ${checkedInCalling}/2（${callingNames}）`));
             }
-            if (parts.length > 0) {
-                hintBar.innerHTML = `<span class="favoured-hint-prefix">待选专精</span>${parts.join('')}`;
-                hintBar.hidden = false;
-            } else {
-                hideHintBar();
-            }
+            hintBar.innerHTML = `<span class="favoured-hint-prefix">待选专精</span>${parts.join('')}`;
         }
+        hintBar.hidden = false;
     }
 
     function updateCreationChoiceHints() {
