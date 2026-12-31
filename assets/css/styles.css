@@ -4252,7 +4252,8 @@ input[type="file"] {
 
     #protective_gear_body td:nth-child(2) input,
     #protective_gear_body td:nth-child(3) input {
-        font-family: var(--font-num);
+        font-family: 'Cinzel', 'Ringbearer', var(--font-body);
+        font-variant-numeric: lining-nums tabular-nums;
         font-weight: 700;
         color: var(--crimson-dark);
     }
@@ -5930,6 +5931,12 @@ input[type="file"] {
 }
 
 /* Protective Gear Total Protection Summary Row */
+.protective-gear-table tbody input[data-key="value"],
+.protective-gear-table tbody input[data-key="load"] {
+    font-family: 'Cinzel', 'Ringbearer', var(--font-body);
+    font-variant-numeric: lining-nums tabular-nums;
+}
+
 .protective-gear-table tfoot tr.protective-total-row th,
 .protective-gear-table tfoot tr.protective-total-row td {
     border-top: 1.5px solid var(--crimson);
@@ -5951,7 +5958,7 @@ input[type="file"] {
 .protective-gear-table tfoot .protective-total-load {
     font-family: var(--font-num);
     font-weight: 700;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: lining-nums tabular-nums;
     text-align: center;
     cursor: help;
 }
@@ -6305,7 +6312,6 @@ input[type="file"] {
 
     .favoured-hint-bar,
     .status-auto-pill,
-    .enemy-lore-select,
     .prowess-attr-picker,
     #rewards_container .reward-target-pill-wrap:not(.is-bound) {
         display: none !important;
@@ -6356,6 +6362,11 @@ input[type="file"] {
     #virtues_container .info-item.has-broken-spells-badge select {
         background-image: none !important;
         padding-right: 4px !important;
+    }
+
+    .character-sheet input::placeholder,
+    .character-sheet textarea::placeholder {
+        color: transparent !important;
     }
 
     .portrait-box:not(.has-portrait) .portrait-placeholder {

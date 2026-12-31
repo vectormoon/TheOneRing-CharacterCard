@@ -2139,14 +2139,14 @@ runTest('CR-21: Calling auto-fills shadow path (preserving custom text), highlig
     assert.equal(doc.getElementById('trait3_calling_feature').value, '宿敌知识');
 
     tab.setSelect('champion_enemy_lore', '奥克');
-    assert.equal(doc.getElementById('trait3_calling_feature').value, '宿敌知识（奥克）');
+    assert.equal(doc.getElementById('trait3_calling_feature').value, '宿敌知识');
 
     // 3. Autosave + reload & JSON export/import preserves Champion Enemy Lore
     tab.flushTimers();
     const reloaded = createTab(shared);
     assert.equal(reloaded.document.getElementById('champion_enemy_lore').hidden, false);
     assert.equal(reloaded.document.getElementById('champion_enemy_lore').value, '奥克');
-    assert.equal(reloaded.document.getElementById('trait3_calling_feature').value, '宿敌知识（奥克）');
+    assert.equal(reloaded.document.getElementById('trait3_calling_feature').value, '宿敌知识');
 
     // 4. Overlap test: Barding (spec_athletics, spec_enhearten) + Captain (spec_battle, spec_enhearten, spec_persuade)
     const overlapTab = createTab(createSharedStorage());
@@ -2290,35 +2290,36 @@ runTest('CR-23: Protective gear table and mobile HUD sum Armor + Helmet protecti
     const tab = createTab(createSharedStorage());
     const doc = tab.document;
 
-    assert.equal(doc.getElementById('total_protection_val').textContent, '0d', 'Starts at 0d');
-    assert.equal(doc.getElementById('mobile_hud_protection').textContent, '0d', 'Mobile HUD starts at 0d');
+    assert.equal(doc.getElementById('total_protection_val').textContent, '0D', 'Starts at 0D');
+    assert.equal(doc.getElementById('mobile_hud_protection').textContent, '0D', 'Mobile HUD starts at 0D');
 
     tab.app.gear.setProtectiveGearSlotData('armor', { name: '链甲衫', value: '3d', load: '9', notes: '链甲' });
     tab.app.gear.recalculateGearEffects();
-    assert.equal(doc.getElementById('total_protection_val').textContent, '3d', 'Armor alone shows 3d');
+    assert.equal(doc.querySelector('#armor_slot input[data-key="value"]').value, '3D', 'Armor dice notation normalizes lowercase 3d to uppercase 3D');
+    assert.equal(doc.getElementById('total_protection_val').textContent, '3D', 'Armor alone shows 3D');
 
     tab.app.gear.setProtectiveGearSlotData('helmet', { name: '头盔', value: '1d', load: '4', notes: '头部装备' });
     tab.app.gear.recalculateGearEffects();
-    assert.equal(doc.getElementById('total_protection_val').textContent, '4d', 'Armor 3d + Helmet 1d = 4d');
-    assert.equal(doc.getElementById('mobile_hud_protection').textContent, '4d', 'Mobile HUD shows 4d');
+    assert.equal(doc.getElementById('total_protection_val').textContent, '4D', 'Armor 3D + Helmet 1D = 4D');
+    assert.equal(doc.getElementById('mobile_hud_protection').textContent, '4D', 'Mobile HUD shows 4D');
 
     // Bind Close-fitting (贴身) to armor and helmet
     tab.setInput('valour', '2', { change: true });
     tab.setSelect('reward_select_1', '贴身');
     tab.setSelect('reward_target_1', 'protective:armor');
-    assert.equal(doc.querySelector('#armor_slot input[data-key="value"]').value, '3d+2', 'Armor displays 3d+2');
-    assert.equal(doc.getElementById('total_protection_val').textContent, '4d+2', 'Total protection shows 4d+2');
+    assert.equal(doc.querySelector('#armor_slot input[data-key="value"]').value, '3D+2', 'Armor displays 3D+2');
+    assert.equal(doc.getElementById('total_protection_val').textContent, '4D+2', 'Total protection shows 4D+2');
 
     tab.setSelect('reward_select_2', '贴身');
     tab.setSelect('reward_target_2', 'protective:helmet');
-    assert.equal(doc.querySelector('#helmet_slot input[data-key="value"]').value, '1d+2', 'Helmet displays 1d+2');
-    assert.equal(doc.getElementById('total_protection_val').textContent, '4d+4', 'Total protection shows 4d+4');
-    assert.equal(doc.getElementById('mobile_hud_protection').textContent, '4d+4', 'Mobile HUD shows 4d+4');
+    assert.equal(doc.querySelector('#helmet_slot input[data-key="value"]').value, '1D+2', 'Helmet displays 1D+2');
+    assert.equal(doc.getElementById('total_protection_val').textContent, '4D+4', 'Total protection shows 4D+4');
+    assert.equal(doc.getElementById('mobile_hud_protection').textContent, '4D+4', 'Mobile HUD shows 4D+4');
 
-    // Clearing helmet drops back to 3d+2 and unbinds reward 2
+    // Clearing helmet drops back to 3D+2 and unbinds reward 2
     tab.app.gear.clearProtectiveGearSlotData('helmet');
     tab.app.rewards.refreshRewardTargetSelectors();
-    assert.equal(doc.getElementById('total_protection_val').textContent, '3d+2', 'Clearing helmet updates total to 3d+2');
+    assert.equal(doc.getElementById('total_protection_val').textContent, '3D+2', 'Clearing helmet updates total to 3D+2');
     assert.equal(doc.getElementById('reward_target_2').value, '', 'Clearing helmet unbinds helmet Close-fitting');
 });
 

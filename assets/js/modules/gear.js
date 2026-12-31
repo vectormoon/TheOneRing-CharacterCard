@@ -60,12 +60,12 @@
     }
 
     function formatProtectionValue(dice, flat) {
-        if (dice > 0 && flat > 0) return `${dice}d+${flat}`;
-        if (dice > 0 && flat < 0) return `${dice}d${flat}`;
-        if (dice > 0) return `${dice}d`;
+        if (dice > 0 && flat > 0) return `${dice}D+${flat}`;
+        if (dice > 0 && flat < 0) return `${dice}D${flat}`;
+        if (dice > 0) return `${dice}D`;
         if (flat > 0) return `+${flat}`;
         if (flat < 0) return `${flat}`;
-        return '0d';
+        return '0D';
     }
 
     function applyNumericDeltaToText(rawText, delta) {
@@ -333,9 +333,11 @@
                 }
             }
         } else {
-            let effectiveVal = baseValue;
+            const parsed = parseProtectionValue(baseValue);
+            let effectiveVal = parsed.parsed && /[dD]/.test(baseValue)
+                ? formatProtectionValue(parsed.dice, parsed.flat)
+                : baseValue;
             if (hasCloseFitting) {
-                const parsed = parseProtectionValue(baseValue);
                 if (parsed.parsed) {
                     effectiveVal = formatProtectionValue(parsed.dice, parsed.flat + 2);
                 } else if (baseValue.trim()) {
@@ -347,7 +349,10 @@
             if (valueInput) {
                 valueInput.value = effectiveVal;
                 if (hasCloseFitting) {
-                    valueInput.title = `基础防护 ${baseValue || '0d'} + 贴身 (+2) = ${effectiveVal}`;
+                    const normalizedBase = parsed.parsed && /[dD]/.test(baseValue)
+                        ? formatProtectionValue(parsed.dice, parsed.flat)
+                        : (baseValue || '0D');
+                    valueInput.title = `基础防护 ${normalizedBase} + 贴身 (+2) = ${effectiveVal}`;
                 } else {
                     valueInput.removeAttribute('title');
                 }
@@ -385,7 +390,7 @@
             }
         });
 
-        const text = hasAny ? formatProtectionValue(totalDice, totalFlat) : '0d';
+        const text = hasAny ? formatProtectionValue(totalDice, totalFlat) : '0D';
         return {
             dice: totalDice,
             flat: totalFlat,

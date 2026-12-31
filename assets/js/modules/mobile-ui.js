@@ -171,7 +171,7 @@
             hudParry.textContent = parryEl ? (parryEl.textContent || '0').trim() : '0';
         }
         if (hudProtection) {
-            hudProtection.textContent = protectionEl ? (protectionEl.textContent || '0d').trim() : '0d';
+            hudProtection.textContent = protectionEl ? (protectionEl.textContent || '0D').trim() : '0D';
         }
         if (hudLoad) {
             hudLoad.textContent = loadEl && loadEl.value !== '' ? loadEl.value : '0';
