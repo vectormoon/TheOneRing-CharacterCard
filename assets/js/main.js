@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', function() {
         storageVersion: 0,
         storageUpdatedAt: 0,
         storageConflict: false,
+        prowessAttribute: '',
+        nextCombatGearId: 1,
         beorningSpellMarks: [],
         brokenSpellMarks: [],
         tabId: `tab_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -213,6 +215,8 @@ document.addEventListener('DOMContentLoaded', function() {
             if (virtuesContainer) virtuesContainer.innerHTML = '';
             app.state.customRewards = [];
             app.state.customRewardNextId = 1;
+            app.state.prowessAttribute = '';
+            app.state.nextCombatGearId = 1;
             app.state.beorningSpellMarks = [];
             app.state.brokenSpellMarks = [];
             if (app.rewards && app.rewards.syncBeorningSpellUI) {
@@ -221,8 +225,19 @@ document.addEventListener('DOMContentLoaded', function() {
             if (app.rewards && app.rewards.syncBrokenSpellsUI) {
                 app.rewards.syncBrokenSpellsUI();
             }
+            if (app.rewards && app.rewards.syncProwessUI) {
+                app.rewards.syncProwessUI();
+            }
             if (app.rewards && app.rewards.syncFeatureCounts) {
                 app.rewards.syncFeatureCounts();
+            }
+            const enemyLoreSelect = document.getElementById('champion_enemy_lore');
+            if (enemyLoreSelect) {
+                enemyLoreSelect.value = '';
+                enemyLoreSelect.hidden = true;
+            }
+            if (app.core && app.core.resetStatusConditionState) {
+                app.core.resetStatusConditionState();
             }
 
             if (defaultPortraitSrc) {
@@ -232,20 +247,31 @@ document.addEventListener('DOMContentLoaded', function() {
             updatePortraitPlaceholder();
 
             document.getElementById('combat_gear_body').innerHTML = '';
-            document.querySelectorAll('#protective_gear_body tr').forEach(row => {
-                row.querySelectorAll('input[data-key]').forEach(input => { input.value = ''; });
-                row.dataset.notes = '';
-                delete row.dataset.parryBonus;
+            ['armor', 'helmet', 'shield'].forEach((slot) => {
+                if (app.gear && app.gear.clearProtectiveGearSlotData) {
+                    app.gear.clearProtectiveGearSlotData(slot);
+                }
             });
 
             app.core.applyCultureSelection('', { clearTraits: true, clearCurrent: true, applyLivingStandard: true });
-            app.elements.callingSelect.dispatchEvent(new Event('change'));
+            if (app.core && app.core.syncCallingFeatureAndEnemyLore) {
+                app.core.syncCallingFeatureAndEnemyLore({ updateShadowPath: false });
+            } else {
+                app.elements.callingSelect.dispatchEvent(new Event('change'));
+            }
 
             if (app.core && app.core.syncValidAttributes) {
                 app.core.syncValidAttributes();
             }
             app.core.updateAttributes();
-            app.gear.updateTotalLoad();
+            if (app.gear && app.gear.recalculateGearEffects) {
+                app.gear.recalculateGearEffects();
+            } else {
+                app.gear.updateTotalLoad();
+            }
+            if (app.core && app.core.resetStatusConditionState) {
+                app.core.resetStatusConditionState();
+            }
             if (app.creation && app.creation.reset) {
                 app.creation.reset();
             }
@@ -292,7 +318,13 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     app.core.updateAttributes();
+    if (app.gear && app.gear.updateTotalProtection) {
+        app.gear.updateTotalProtection();
+    }
     app.storage.loadFromLocalStorage();
+    if (app.core && app.core.syncStatusConditions) {
+        app.core.syncStatusConditions({ isRestore: true });
+    }
     updatePortraitPlaceholder();
     if (app.roster && app.roster.init) {
         app.roster.init();

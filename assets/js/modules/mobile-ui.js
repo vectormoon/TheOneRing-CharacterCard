@@ -147,11 +147,13 @@
         const curHopeEl = document.getElementById('current_hope');
         const maxHopeEl = document.getElementById('hope_val');
         const parryEl = document.getElementById('parry_val');
+        const protectionEl = document.getElementById('total_protection_val');
         const loadEl = document.getElementById('load_val');
 
         const hudEnd = document.getElementById('mobile_hud_endurance');
         const hudHope = document.getElementById('mobile_hud_hope');
         const hudParry = document.getElementById('mobile_hud_parry');
+        const hudProtection = document.getElementById('mobile_hud_protection');
         const hudLoad = document.getElementById('mobile_hud_load');
         const hudFlags = document.getElementById('mobile_hud_flags');
 
@@ -167,6 +169,9 @@
         }
         if (hudParry) {
             hudParry.textContent = parryEl ? (parryEl.textContent || '0').trim() : '0';
+        }
+        if (hudProtection) {
+            hudProtection.textContent = protectionEl ? (protectionEl.textContent || '0d').trim() : '0d';
         }
         if (hudLoad) {
             hudLoad.textContent = loadEl && loadEl.value !== '' ? loadEl.value : '0';

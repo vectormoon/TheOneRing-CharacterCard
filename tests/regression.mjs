@@ -1966,6 +1966,362 @@ runTest('CR-18: Roster export-all bundles every character into one JSON and re-i
     assert.equal(tab2.document.getElementById('char_name').value, '甘道夫', 'Existing character preserved');
 });
 
+// =========================================================================
+// CR-19: Core status auto-linking (Weary & Miserable) with manual override & persistence
+// =========================================================================
+runTest('CR-19: Weary and Miserable auto-check at thresholds, highlight, honor manual overrides & persist cleanly', () => {
+    const shared = createSharedStorage();
+    const tab = createTab(shared);
+    const doc = tab.document;
+
+    const wearyCb = doc.getElementById('status_weary');
+    const miserableCb = doc.getElementById('status_miserable');
+    const wearyTile = doc.getElementById('status_weary_tile');
+    const miserableTile = doc.getElementById('status_miserable_tile');
+    const wearyPill = doc.getElementById('status_weary_pill');
+
+    // 1. Blank sheet (max = 0) does NOT auto-trigger
+    assert.equal(wearyCb.checked, false, 'Blank card does not trigger weary');
+    assert.equal(miserableCb.checked, false, 'Blank card does not trigger miserable');
+
+    // 2. Setup Barding (endurance +20, hope +8) with Body 5 (max 25), Heart 4 (max 12)
+    tab.setSelect('heroic_culture', '巴德一族的人类');
+    tab.setInput('body_val', '5', { focus: true, blur: true });
+    tab.setInput('heart_val', '4', { focus: true, blur: true });
+    assert.equal(doc.getElementById('endurance_val').textContent, '25');
+    assert.equal(doc.getElementById('hope_val').textContent, '12');
+
+    // Add armor (load 9) + fatigue 10 => threshold 19
+    tab.app.gear.setProtectiveGearSlotData('armor', { name: '链甲衫', value: '3d', load: '9', notes: '链甲' });
+    tab.app.gear.updateTotalLoad();
+    tab.setInput('fatigue_val', '10', { change: true });
+    assert.equal(doc.getElementById('load_val').value, '9');
+    assert.equal(wearyCb.checked, false, 'Endurance 25 > 19 not weary');
+
+    // 3. Drop endurance to 19 => auto-checks weary with highlight & pill
+    tab.setInput('current_endurance', '19', { change: true });
+    assert.equal(wearyCb.checked, true, 'Endurance 19 <= 19 auto-checks weary');
+    assert.equal(wearyTile.classList.contains('is-auto-triggered'), true, 'Weary tile highlighted');
+    assert.equal(wearyPill.hidden, false, 'Weary threshold pill shown');
+    assert.equal(doc.getElementById('endurance_status_box').classList.contains('is-condition-active'), true);
+
+    // 4. Heal endurance to 20 => auto-unchecks weary
+    tab.setInput('current_endurance', '20', { change: true });
+    assert.equal(wearyCb.checked, false, 'Healing above threshold auto-clears weary');
+    assert.equal(wearyTile.classList.contains('is-auto-triggered'), false);
+    assert.equal(wearyPill.hidden, true);
+
+    // 5. Manual check while safe is preserved across safe edits
+    wearyCb.checked = true;
+    wearyCb.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+    tab.setInput('current_endurance', '22', { change: true });
+    assert.equal(wearyCb.checked, true, 'Manual weary check while safe stays checked');
+    // Reset manual check
+    wearyCb.checked = false;
+    wearyCb.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+
+    // 6. Trigger weary, then manually uncheck => override respected while still <= threshold
+    tab.setInput('current_endurance', '18', { change: true });
+    assert.equal(wearyCb.checked, true, 'Auto-checked again at 18');
+    wearyCb.checked = false;
+    wearyCb.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+    assert.equal(wearyTile.classList.contains('is-threshold-overridden'), true, 'Shows overridden visual cue');
+    tab.setInput('current_endurance', '16', { change: true });
+    assert.equal(wearyCb.checked, false, 'Manual uncheck override respected while still triggered');
+    // Heal above threshold then re-enter => auto-checks again
+    tab.setInput('current_endurance', '21', { change: true });
+    tab.setInput('current_endurance', '15', { change: true });
+    assert.equal(wearyCb.checked, true, 'Re-crossing threshold re-activates auto-check');
+
+    // 7. Miserable auto-check: shadow 3 + scars 2 = 5
+    tab.setInput('shadow_val', '3', { change: true });
+    tab.setInput('shadow_scar_val', '2', { change: true });
+    assert.equal(miserableCb.checked, false, 'Hope 12 > 5 not miserable');
+    tab.setInput('current_hope', '5', { change: true });
+    assert.equal(miserableCb.checked, true, 'Hope 5 <= 5 auto-checks miserable');
+    assert.equal(miserableTile.classList.contains('is-auto-triggered'), true);
+    tab.setInput('current_hope', '6', { change: true });
+    assert.equal(miserableCb.checked, false, 'Hope 6 > 5 auto-clears miserable');
+
+    // 8. Restoring saved JSON with explicit unchecked status while at threshold honors saved value
+    const exported = tab.exportJson();
+    exported.current_endurance = '10';
+    exported.status_weary = false;
+    const restoredTab = createTab(createSharedStorage());
+    restoredTab.triggerImportText(JSON.stringify(exported));
+    assert.equal(restoredTab.document.getElementById('status_weary').checked, false, 'Restore preserves saved unchecked state');
+    assert.equal(restoredTab.document.getElementById('status_weary_tile').classList.contains('is-threshold-overridden'), true);
+});
+
+// =========================================================================
+// CR-20: General Virtue「巧技」(Prowess of the Age) TN - 1 & reverse TN calculation
+// =========================================================================
+runTest('CR-20: Prowess of the Age renders inline attribute picker, adjusts TN - 1, supports reverse TN edit & persists', () => {
+    const shared = createSharedStorage();
+    const tab = createTab(shared);
+    const doc = tab.document;
+
+    tab.setSelect('heroic_culture', '北方的游民');
+    tab.setInput('body_val', '5', { focus: true, blur: true });
+    tab.setInput('heart_val', '4', { focus: true, blur: true });
+    tab.setInput('wits_val', '3', { focus: true, blur: true });
+    assert.equal(doc.getElementById('body_tn').value, '15');
+    assert.equal(doc.getElementById('heart_tn').value, '16');
+    assert.equal(doc.getElementById('wits_tn').value, '17');
+
+    // Select Wisdom 1 + 巧技
+    tab.setInput('wisdom', '1', { change: true });
+    tab.setSelect('virtue_select_1', '巧技');
+    const picker = doc.getElementById('prowess_attr_picker');
+    assert(picker && picker.hidden === false, 'Prowess attribute picker appears');
+    const btns = picker.querySelectorAll('.prowess-attr-btn');
+    assert.equal(btns.length, 3, 'Three attribute buttons rendered');
+
+    // Click Body -1
+    btns.find(b => b.dataset.attr === 'body').click();
+    assert.equal(doc.getElementById('body_tn').value, '14', 'Body TN reduced by 1 (20 - 5 - 1 = 14)');
+    assert.equal(doc.getElementById('heart_tn').value, '16', 'Heart TN unchanged');
+    assert.equal(doc.getElementById('body_tn_prowess_badge').hidden, false, 'Body -1 badge shown');
+
+    // Reverse-edit Body TN to 13 => Body Val becomes 6 (20 - 1 - 13)
+    tab.setInput('body_tn', '13', { focus: true, blur: true });
+    assert.equal(doc.getElementById('body_val').value, '6', 'Reverse TN accounts for Prowess -1');
+    assert.equal(doc.getElementById('body_tn').value, '13');
+
+    // Switch game mode to Easy (18) => Body TN becomes 18 - 6 - 1 = 11
+    const easyRadio = doc.getElementById('mode_easy');
+    easyRadio.checked = true;
+    easyRadio.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+    assert.equal(doc.getElementById('body_tn').value, '11', 'Easy mode preserves Prowess -1');
+
+    // Autosave + reload & JSON export/import round-trip
+    tab.flushTimers();
+    const reloaded = createTab(shared);
+    assert.equal(reloaded.app.rewards.getProwessAttribute(), 'body', 'Reload restores prowessAttribute');
+    assert.equal(reloaded.document.getElementById('body_tn').value, '11', 'Reload keeps Body TN - 1');
+    assert.equal(reloaded.document.getElementById('body_tn_prowess_badge').hidden, false);
+
+    const exported = reloaded.exportJson();
+    assert.equal(exported.prowessAttribute, 'body');
+    const imported = createTab(createSharedStorage());
+    imported.triggerImportText(JSON.stringify(exported));
+    assert.equal(imported.document.getElementById('body_tn').value, '11');
+
+    // Replacing 巧技 restores TN and removes picker & badge
+    imported.setSelect('virtue_select_1', '自信');
+    assert.equal(imported.document.getElementById('prowess_attr_picker'), null);
+    assert.equal(imported.document.getElementById('body_tn').value, '12', 'Removing 巧技 restores TN (18 - 6 = 12)');
+    assert.equal(imported.document.getElementById('body_tn_prowess_badge').hidden, true);
+});
+
+// =========================================================================
+// CR-21: Calling Shadow Path, Calling favoured skill hints (3-choose-2 & overlap), Champion Enemy Lore
+// =========================================================================
+runTest('CR-21: Calling auto-fills shadow path (preserving custom text), highlights 3-of-2 favoured skills with overlap, and supports Champion Enemy Lore', () => {
+    const shared = createSharedStorage();
+    const tab = createTab(shared);
+    const doc = tab.document;
+
+    // 1. Select Captain => shadow path auto-fills & 3 calling favoured skills highlighted
+    tab.setSelect('calling', '领袖');
+    assert.equal(doc.getElementById('shadow_path').value, '权力的诱惑');
+    assert.deepEqual(
+        doc.querySelectorAll('.specialization-container.spec-calling-hint input').map(el => el.id).sort(),
+        ['spec_battle', 'spec_enhearten', 'spec_persuade']
+    );
+    assert.equal(doc.getElementById('favoured_hint_bar').hidden, false);
+
+    // 2. Switch to Champion => shadow path updates, enemy lore dropdown shown
+    tab.setSelect('calling', '勇士');
+    assert.equal(doc.getElementById('shadow_path').value, '复仇的诅咒');
+    const enemySelect = doc.getElementById('champion_enemy_lore');
+    assert.equal(enemySelect.hidden, false, 'Enemy lore dropdown visible for Champion');
+    assert.equal(doc.getElementById('trait3_calling_feature').value, '宿敌知识');
+
+    tab.setSelect('champion_enemy_lore', '奥克');
+    assert.equal(doc.getElementById('trait3_calling_feature').value, '宿敌知识（奥克）');
+
+    // 3. Autosave + reload & JSON export/import preserves Champion Enemy Lore
+    tab.flushTimers();
+    const reloaded = createTab(shared);
+    assert.equal(reloaded.document.getElementById('champion_enemy_lore').hidden, false);
+    assert.equal(reloaded.document.getElementById('champion_enemy_lore').value, '奥克');
+    assert.equal(reloaded.document.getElementById('trait3_calling_feature').value, '宿敌知识（奥克）');
+
+    // 4. Overlap test: Barding (spec_athletics, spec_enhearten) + Captain (spec_battle, spec_enhearten, spec_persuade)
+    const overlapTab = createTab(createSharedStorage());
+    const oDoc = overlapTab.document;
+    overlapTab.setSelect('heroic_culture', '巴德一族的人类');
+    overlapTab.setSelect('calling', '领袖');
+    // Check overlap skill spec_enhearten + spec_battle (union count = 2 < 3)
+    const enh = oDoc.getElementById('spec_enhearten');
+    const bat = oDoc.getElementById('spec_battle');
+    const per = oDoc.getElementById('spec_persuade');
+    enh.checked = true;
+    enh.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+    bat.checked = true;
+    bat.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+    // Still need 1 more skill from either culture (spec_athletics) or calling (spec_persuade)
+    assert.deepEqual(
+        oDoc.querySelectorAll('.specialization-container.spec-or-hint input').map(el => el.id),
+        ['spec_athletics'],
+        'Culture overlap hint remains on spec_athletics until 3rd skill picked'
+    );
+    assert.deepEqual(
+        oDoc.querySelectorAll('.specialization-container.spec-calling-hint input').map(el => el.id),
+        ['spec_persuade'],
+        'Calling overlap hint remains on spec_persuade until 3rd skill picked'
+    );
+    per.checked = true;
+    per.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+    assert.equal(oDoc.querySelectorAll('.spec-or-hint').length, 0, 'Culture hints clear at 3 total');
+    assert.equal(oDoc.querySelectorAll('.spec-calling-hint').length, 0, 'Calling hints clear at 3 total');
+    assert.equal(oDoc.getElementById('favoured_hint_bar').hidden, true);
+
+    // 5. Custom shadow path text is NOT overwritten when switching calling
+    overlapTab.setInput('shadow_path', '自定黑暗宿命', { change: true });
+    overlapTab.setSelect('calling', '学者');
+    assert.equal(oDoc.getElementById('shadow_path').value, '自定黑暗宿命', 'Custom shadow path preserved');
+    assert.equal(oDoc.getElementById('champion_enemy_lore').hidden, true, 'Enemy lore hidden for non-Champion');
+});
+
+// =========================================================================
+// CR-22: Rewards bound to gear (auto-calculation, stacking, duplicate reward across gear, Dwarf Load, modal base editing)
+// =========================================================================
+runTest('CR-22: Rewards bind to gear items, auto-calculate all 6 built-in effects, preserve base values in modals & round-trip JSON', () => {
+    const shared = createSharedStorage();
+    const tab = createTab(shared);
+    const doc = tab.document;
+
+    tab.setSelect('heroic_culture', '都林一族的矮人'); // modifiers: parry 10, Dwarf armor/helm load halved ceil
+    tab.setInput('wits_val', '4', { focus: true, blur: true }); // base parry = 14
+    tab.setInput('valour', '6', { change: true });
+
+    // Add Longsword via gear module
+    const swordRow = tab.app.gear.addCombatGearRow({
+        name: '长剑',
+        damage: '5',
+        injury: '16 (单手) / 18 (双手)',
+        load: '3',
+        notes: '可单手或双手持握'
+    });
+    const swordKey = `combat:${swordRow.dataset.gearId}`;
+    tab.app.gear.setProtectiveGearSlotData('armor', { name: '链甲衫', value: '3d', load: '9', notes: '链甲' });
+    tab.app.gear.setProtectiveGearSlotData('helmet', { name: '头盔', value: '1d', load: '4', notes: '头部装备' });
+    tab.app.gear.setProtectiveGearSlotData('shield', { name: '盾牌（普通生活水平）', value: '+2招架', load: '4', notes: '盾牌', baseParryBonus: 2 });
+    tab.app.rewards.refreshRewardTargetSelectors();
+
+    // Bind 深化 + 致命 + 利刃 to Longsword
+    tab.setSelect('reward_select_1', '深化');
+    tab.setSelect('reward_target_1', swordKey);
+    tab.setSelect('reward_select_2', '致命');
+    tab.setSelect('reward_target_2', swordKey);
+    tab.setSelect('reward_select_3', '利刃');
+    tab.setSelect('reward_target_3', swordKey);
+
+    assert.equal(swordRow.querySelector('input[data-key="damage"]').value, '6', 'Fell adds +1 damage');
+    assert.equal(swordRow.querySelector('input[data-key="injury"]').value, '18 (单手) / 20 (双手)', 'Grievous adds +2 to both 1H and 2H injury');
+    assert(swordRow.querySelector('input[data-key="notes"]').value.includes('利刃（9+致命）'), 'Keen annotates weapon notes');
+
+    // Bind TWO Cunning Make (精工) to TWO different protective items (armor & helmet)
+    tab.setSelect('reward_select_4', '精工');
+    tab.setSelect('reward_target_4', 'protective:armor');
+    tab.setSelect('reward_select_5', '精工');
+    // Slot 5 target dropdown should disable protective:armor (already has 精工)
+    const target5ArmorOpt = doc.getElementById('reward_target_5').options.find(o => o.value === 'protective:armor');
+    assert.equal(target5ArmorOpt.disabled, true, 'Cannot bind duplicate 精工 to same armor');
+    tab.setSelect('reward_target_5', 'protective:helmet');
+
+    assert.equal(doc.querySelector('#armor_slot input[data-key="load"]').value, '7', 'Cunning Make reduces armor load 9 -> 7');
+    assert.equal(doc.querySelector('#helmet_slot input[data-key="load"]').value, '2', 'Cunning Make reduces helmet load 4 -> 2');
+    // Dwarf total load: weapon 3 + ceil(7/2)=4 + ceil(2/2)=1 + shield 4 = 12
+    assert.equal(doc.getElementById('load_val').value, '12', 'Dwarf halves effective load after Cunning Make (3 + 4 + 1 + 4 = 12)');
+
+    // Bind Reinforced (加固) to shield => +2 -> +3 parry, total parry = 4 + 10 + 3 = 17
+    tab.setSelect('reward_select_6', '加固');
+    tab.setSelect('reward_target_6', 'protective:shield');
+    assert.equal(doc.querySelector('#shield_slot input[data-key="value"]').value, '+3招架', 'Reinforced displays +3招架');
+    assert.equal(doc.getElementById('parry_val').textContent, '17', 'Total parry includes Reinforced +1');
+
+    // Opening combat gear modal edits base values without double-applying on save & keeps binding on rename
+    swordRow.click();
+    assert.equal(doc.getElementById('modal_combat_damage').value, '5', 'Modal shows base damage');
+    assert.equal(doc.getElementById('modal_combat_injury').value, '16 (单手) / 18 (双手)', 'Modal shows base injury');
+    assert.equal(doc.getElementById('modal_combat_bound_rewards').hidden, false, 'Modal shows bound rewards notice');
+    doc.getElementById('modal_combat_name').value = '精灵长剑';
+    doc.getElementById('combatGearForm').dispatchEvent(new FakeEvent('submit', { bubbles: true, cancelable: true }));
+    assert.equal(swordRow.dataset.gearId, swordKey.replace('combat:', ''), 'Editing weapon preserves stable gearId');
+    assert.equal(swordRow.querySelector('input[data-key="damage"]').value, '6', 'Saving modal does not double-apply Fell');
+    assert.equal(swordRow.querySelector('input[data-key="injury"]').value, '18 (单手) / 20 (双手)', 'Saving modal does not double-apply Grievous');
+    assert.equal(doc.getElementById('reward_target_1').value, swordKey, 'Renaming weapon keeps reward binding');
+    assert(
+        doc.getElementById('reward_target_1').options.some(o => o.value === swordKey && o.textContent.includes('精灵长剑')),
+        'Reward target dropdown label updates on weapon rename'
+    );
+    const slot1Item = doc.getElementById('reward_select_1').closest('.info-item');
+    assert.equal(slot1Item.querySelector('.reward-target-pill-label').textContent, '精灵长剑', 'Inline seal pill shows concise weapon name');
+    assert.equal(slot1Item.querySelector('.reward-target-pill-wrap').classList.contains('is-bound'), true, 'Inline seal pill marked is-bound');
+    const slot6Item = doc.getElementById('reward_select_6').closest('.info-item');
+    assert.equal(slot6Item.querySelector('.reward-target-pill-label').textContent, '盾牌', 'Inline seal pill strips parenthetical suffix on shield');
+
+    // Export JSON + import round-trip preserves everything cleanly
+    const exported = tab.exportJson();
+    assert.equal(exported.combatGear[0].baseDamage, '5');
+    assert.equal(exported.rewardTargets[0], swordKey);
+
+    const imported = createTab(createSharedStorage());
+    imported.triggerImportText(JSON.stringify(exported));
+    const impRow = imported.document.querySelector('#combat_gear_body tr');
+    assert.equal(impRow.querySelector('input[data-key="damage"]').value, '6');
+    assert.equal(impRow.querySelector('input[data-key="injury"]').value, '18 (单手) / 20 (双手)');
+    assert.equal(imported.document.getElementById('load_val').value, '12');
+    assert.equal(imported.document.getElementById('parry_val').textContent, '17');
+
+    // Deleting weapon cleanly unbinds rewards
+    impRow.click();
+    imported.document.getElementById('clear_combat_gear_btn').click();
+    assert.equal(imported.document.getElementById('reward_target_1').value, '', 'Deleting weapon unbinds reward');
+});
+
+// =========================================================================
+// CR-23: Protective gear total protection summary (Armor + Helm + Close-fitting)
+// =========================================================================
+runTest('CR-23: Protective gear table and mobile HUD sum Armor + Helmet protection dice and Close-fitting +2 bonuses', () => {
+    const tab = createTab(createSharedStorage());
+    const doc = tab.document;
+
+    assert.equal(doc.getElementById('total_protection_val').textContent, '0d', 'Starts at 0d');
+    assert.equal(doc.getElementById('mobile_hud_protection').textContent, '0d', 'Mobile HUD starts at 0d');
+
+    tab.app.gear.setProtectiveGearSlotData('armor', { name: '链甲衫', value: '3d', load: '9', notes: '链甲' });
+    tab.app.gear.recalculateGearEffects();
+    assert.equal(doc.getElementById('total_protection_val').textContent, '3d', 'Armor alone shows 3d');
+
+    tab.app.gear.setProtectiveGearSlotData('helmet', { name: '头盔', value: '1d', load: '4', notes: '头部装备' });
+    tab.app.gear.recalculateGearEffects();
+    assert.equal(doc.getElementById('total_protection_val').textContent, '4d', 'Armor 3d + Helmet 1d = 4d');
+    assert.equal(doc.getElementById('mobile_hud_protection').textContent, '4d', 'Mobile HUD shows 4d');
+
+    // Bind Close-fitting (贴身) to armor and helmet
+    tab.setInput('valour', '2', { change: true });
+    tab.setSelect('reward_select_1', '贴身');
+    tab.setSelect('reward_target_1', 'protective:armor');
+    assert.equal(doc.querySelector('#armor_slot input[data-key="value"]').value, '3d+2', 'Armor displays 3d+2');
+    assert.equal(doc.getElementById('total_protection_val').textContent, '4d+2', 'Total protection shows 4d+2');
+
+    tab.setSelect('reward_select_2', '贴身');
+    tab.setSelect('reward_target_2', 'protective:helmet');
+    assert.equal(doc.querySelector('#helmet_slot input[data-key="value"]').value, '1d+2', 'Helmet displays 1d+2');
+    assert.equal(doc.getElementById('total_protection_val').textContent, '4d+4', 'Total protection shows 4d+4');
+    assert.equal(doc.getElementById('mobile_hud_protection').textContent, '4d+4', 'Mobile HUD shows 4d+4');
+
+    // Clearing helmet drops back to 3d+2 and unbinds reward 2
+    tab.app.gear.clearProtectiveGearSlotData('helmet');
+    tab.app.rewards.refreshRewardTargetSelectors();
+    assert.equal(doc.getElementById('total_protection_val').textContent, '3d+2', 'Clearing helmet updates total to 3d+2');
+    assert.equal(doc.getElementById('reward_target_2').value, '', 'Clearing helmet unbinds helmet Close-fitting');
+});
+
 const failed = results.filter(r => !r.pass);
 console.log(`\nSummary: ${results.length - failed.length}/${results.length} test suites passed.`);
 if (failed.length > 0) process.exit(1);

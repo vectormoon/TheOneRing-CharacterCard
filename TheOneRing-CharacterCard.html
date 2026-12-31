@@ -26,6 +26,8 @@
     <span class="mobile-hud-sep" aria-hidden="true">·</span>
     <span class="mobile-hud-stat"><span class="mobile-hud-label">招架</span><strong class="mobile-hud-val" id="mobile_hud_parry">0</strong></span>
     <span class="mobile-hud-sep" aria-hidden="true">·</span>
+    <span class="mobile-hud-stat"><span class="mobile-hud-label">防护</span><strong class="mobile-hud-val" id="mobile_hud_protection">0d</strong></span>
+    <span class="mobile-hud-sep" aria-hidden="true">·</span>
     <span class="mobile-hud-stat"><span class="mobile-hud-label">负重</span><strong class="mobile-hud-val" id="mobile_hud_load">0</strong></span>
     <span class="mobile-hud-flags" id="mobile_hud_flags" hidden></span>
 </button>
@@ -132,7 +134,18 @@
                     </div>
                     <div class="trait-box trait3-item">
                         <label for="trait3_calling_feature">职业特性</label>
-                        <input type="text" id="trait3_calling_feature" name="trait3_calling_feature" class="readonly" readonly>
+                        <div class="calling-feature-controls">
+                            <input type="text" id="trait3_calling_feature" name="trait3_calling_feature" class="readonly" readonly>
+                            <select id="champion_enemy_lore" name="champion_enemy_lore" class="enemy-lore-select" aria-label="选择宿敌种类" hidden>
+                                <option value="">--选择宿敌--</option>
+                                <option value="邪恶人类">邪恶人类</option>
+                                <option value="奥克">奥克</option>
+                                <option value="蜘蛛">蜘蛛</option>
+                                <option value="食人妖">食人妖</option>
+                                <option value="座狼">座狼</option>
+                                <option value="亡灵">亡灵</option>
+                            </select>
+                        </div>
                         <div class="description-box" id="trait3_desc">由您的职业决定。</div>
                     </div>
                 </div>
@@ -142,7 +155,7 @@
                         <div class="diamond-box">
                             <div class="diamond-content">
                                 <div class="attr-title">体魄</div>
-                                <div class="attr-tn"><label for="body_tn">TN</label><input type="number" inputmode="numeric" id="body_tn" name="body_tn" min="0" max="20"></div>
+                                <div class="attr-tn"><label for="body_tn">TN</label><input type="number" inputmode="numeric" id="body_tn" name="body_tn" min="0" max="20"><span class="prowess-tn-badge" id="body_tn_prowess_badge" title="通用美德「巧技」：体魄目标值 -1" hidden>-1</span></div>
                                 <div class="attr-val"><label for="body_val">数值</label><input type="number" inputmode="numeric" id="body_val" name="body_val" min="0" max="20" value="0"></div>
                                 <div class="attr-derived">耐力上限<span id="endurance_val">0</span></div>
                             </div>
@@ -153,7 +166,7 @@
                         <div class="diamond-box">
                             <div class="diamond-content">
                                 <div class="attr-title">心志</div>
-                                <div class="attr-tn"><label for="heart_tn">TN</label><input type="number" inputmode="numeric" id="heart_tn" name="heart_tn" min="0" max="20"></div>
+                                <div class="attr-tn"><label for="heart_tn">TN</label><input type="number" inputmode="numeric" id="heart_tn" name="heart_tn" min="0" max="20"><span class="prowess-tn-badge" id="heart_tn_prowess_badge" title="通用美德「巧技」：心志目标值 -1" hidden>-1</span></div>
                                 <div class="attr-val"><label for="heart_val">数值</label><input type="number" inputmode="numeric" id="heart_val" name="heart_val" min="0" max="20" value="0"></div>
                                 <div class="attr-derived">希望上限<span id="hope_val">0</span></div>
                             </div>
@@ -164,7 +177,7 @@
                         <div class="diamond-box">
                             <div class="diamond-content">
                                 <div class="attr-title">才智</div>
-                                <div class="attr-tn"><label for="wits_tn">TN</label><input type="number" inputmode="numeric" id="wits_tn" name="wits_tn" min="0" max="20"></div>
+                                <div class="attr-tn"><label for="wits_tn">TN</label><input type="number" inputmode="numeric" id="wits_tn" name="wits_tn" min="0" max="20"><span class="prowess-tn-badge" id="wits_tn_prowess_badge" title="通用美德「巧技」：才智目标值 -1" hidden>-1</span></div>
                                 <div class="attr-val"><label for="wits_val">数值</label><input type="number" inputmode="numeric" id="wits_val" name="wits_val" min="0" max="20" value="0"></div>
                                 <div class="attr-derived">招架<span id="parry_val">0</span></div>
                             </div>
@@ -174,6 +187,7 @@
         </div>
 
         <div class="skills-section" id="skills_section">
+            <div class="favoured-hint-bar" id="favoured_hint_bar" aria-live="polite" hidden></div>
             <div class="mobile-skills-legend" aria-hidden="true">
                 <span class="legend-item"><span class="legend-diamond"></span>专精（优势）</span>
                 <span class="legend-item"><span class="legend-square"></span>技艺等级 1–5</span>
@@ -272,6 +286,13 @@
                             <td><input type="number" data-key="load" class="short-input" readonly></td>
                         </tr>
                     </tbody>
+                    <tfoot>
+                        <tr id="protective_total_row" class="protective-total-row">
+                            <th scope="row">总防护</th>
+                            <td id="total_protection_val" class="protective-total-val" aria-live="polite">0d</td>
+                            <td id="total_protective_load_val" class="protective-total-load">0</td>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
         </div>
@@ -334,14 +355,14 @@
 
                 <div class="header-extra">
                     <div class="secondary-stats-container">
-                         <div class="diamond-box diamond-box-small square-box-small">
+                         <div class="diamond-box diamond-box-small square-box-small" id="endurance_status_box">
                             <div class="diamond-content">
                                 <div class="attr-tn"><label for="load_val">负重</label><input type="number" inputmode="numeric" id="load_val" name="load_val" min="0" readonly></div>
                                 <div class="attr-val"><label for="fatigue_val">劳顿值</label><input type="number" inputmode="numeric" id="fatigue_val" name="fatigue_val" min="0" value="0"></div>
                                 <div class="attr-derived">当前耐力:<input type="number" inputmode="numeric" id="current_endurance" class="current-stat-input-diamond"></div>
                             </div>
                         </div>
-                        <div class="diamond-box diamond-box-small square-box-small">
+                        <div class="diamond-box diamond-box-small square-box-small" id="hope_status_box">
                             <div class="diamond-content">
                                 <div class="attr-tn"><label for="shadow_val">魔影</label><input type="number" inputmode="numeric" id="shadow_val" name="shadow_val" min="0" value="0"></div>
                                 <div class="attr-val"><label for="shadow_scar_val">伤疤</label><input type="number" inputmode="numeric" id="shadow_scar_val" name="shadow_scar_val" min="0" value="0"></div>
@@ -352,9 +373,9 @@
                     <div class="info-item status-checks">
                         <label>状态</label>
                         <div class="status-checkbox-group">
-                            <div><input type="checkbox" id="status_weary" name="status_weary"><label for="status_weary"> 疲惫</label></div>
-                            <div><input type="checkbox" id="status_miserable" name="status_miserable"><label for="status_miserable"> 痛苦</label></div>
-                            <div><input type="checkbox" id="status_wounded" name="status_wounded"><label for="status_wounded"> 重伤</label></div>
+                            <div id="status_weary_tile"><input type="checkbox" id="status_weary" name="status_weary"><label for="status_weary"> 疲惫</label><span class="status-auto-pill" id="status_weary_pill" aria-live="polite" hidden></span></div>
+                            <div id="status_miserable_tile"><input type="checkbox" id="status_miserable" name="status_miserable"><label for="status_miserable"> 痛苦</label><span class="status-auto-pill" id="status_miserable_pill" aria-live="polite" hidden></span></div>
+                            <div id="status_wounded_tile"><input type="checkbox" id="status_wounded" name="status_wounded"><label for="status_wounded"> 重伤</label></div>
                         </div>
                     </div>
                     <div class="info-item wound-severity"><label for="wound_severity">受伤程度</label><input type="text" id="wound_severity" name="wound_severity"></div>
@@ -487,6 +508,7 @@
                 <label for="modal_combat_notes">备注</label>
                 <input type="text" id="modal_combat_notes">
             </div>
+            <div id="modal_combat_bound_rewards" class="modal-bound-rewards" hidden></div>
             <div class="modal-buttons">
                 <button type="submit">保存</button>
                 <button type="button" id="clear_combat_gear_btn">删除装备</button>
@@ -523,6 +545,7 @@
                 <label for="modal_protective_notes">类型</label>
                 <input type="text" id="modal_protective_notes">
             </div>
+            <div id="modal_protective_bound_rewards" class="modal-bound-rewards" hidden></div>
             <div class="modal-buttons">
                 <button type="submit">保存</button>
                 <button type="button" id="clear_protective_gear_btn">删除装备</button>

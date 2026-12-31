@@ -60,6 +60,27 @@ const cultureFavouredSkillOrPair = {
     "大荒野的林中居民": ["spec_hunting", "spec_healing"]
 };
 
+const specSkillNameMap = {
+    spec_awe: '威慑',
+    spec_athletics: '运动',
+    spec_awareness: '觉察',
+    spec_hunting: '狩猎',
+    spec_song: '歌唱',
+    spec_craft: '手艺',
+    spec_enhearten: '鼓舞',
+    spec_travel: '旅行',
+    spec_insight: '洞悉',
+    spec_healing: '医疗',
+    spec_courtesy: '礼仪',
+    spec_battle: '作战',
+    spec_persuade: '说服',
+    spec_stealth: '潜行',
+    spec_search: '调查',
+    spec_explore: '探索',
+    spec_riddle: '暗语',
+    spec_lore: '学识'
+};
+
 const skillRankContainers = [
     'skill_awe',
     'skill_athletics',

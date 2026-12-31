@@ -2,6 +2,208 @@
     const app = window.TorCharacterApp = window.TorCharacterApp || {};
     const lastValidAttributes = { body: 0, heart: 0, wits: 0 };
     const attrEditBaselines = { endurance: null, hope: null };
+    const conditionAutoState = {
+        weary: { autoActive: false, manualOverrideOff: false, lastTriggered: false },
+        miserable: { autoActive: false, manualOverrideOff: false, lastTriggered: false }
+    };
+
+    function getProwessTNBonus(attrKey) {
+        return app.rewards && app.rewards.getProwessTNBonus
+            ? app.rewards.getProwessTNBonus(attrKey)
+            : 0;
+    }
+
+    function syncProwessTNBadges() {
+        const pairs = [
+            ['body', 'body_tn', 'body_tn_prowess_badge'],
+            ['heart', 'heart_tn', 'heart_tn_prowess_badge'],
+            ['wits', 'wits_tn', 'wits_tn_prowess_badge']
+        ];
+        pairs.forEach(([attrKey, tnId, badgeId]) => {
+            const active = getProwessTNBonus(attrKey) > 0;
+            const badge = document.getElementById(badgeId);
+            const tnInput = document.getElementById(tnId);
+            const attrTnWrap = tnInput ? tnInput.closest('.attr-tn') : null;
+            if (badge) badge.hidden = !active;
+            if (attrTnWrap) attrTnWrap.classList.toggle('has-prowess-tn', active);
+        });
+    }
+
+    function evaluateConditionThresholds() {
+        const enduranceMax = parseInt((app.elements && app.elements.enduranceVal && app.elements.enduranceVal.textContent) || '0', 10) || 0;
+        const hopeMax = parseInt((app.elements && app.elements.hopeVal && app.elements.hopeVal.textContent) || '0', 10) || 0;
+
+        const curEndEl = document.getElementById('current_endurance');
+        const loadEl = document.getElementById('load_val');
+        const fatigueEl = document.getElementById('fatigue_val');
+        const curEndurance = curEndEl ? parseIntegerInput(curEndEl.value) : null;
+        const load = (loadEl ? parseIntegerInput(loadEl.value) : null) ?? 0;
+        const fatigue = (fatigueEl ? parseIntegerInput(fatigueEl.value) : null) ?? 0;
+        const loadTotal = load + fatigue;
+        const wearyTriggered = enduranceMax > 0 && curEndurance !== null && curEndurance <= loadTotal;
+
+        const curHopeEl = document.getElementById('current_hope');
+        const shadowEl = document.getElementById('shadow_val');
+        const scarEl = document.getElementById('shadow_scar_val');
+        const curHope = curHopeEl ? parseIntegerInput(curHopeEl.value) : null;
+        const shadow = (shadowEl ? parseIntegerInput(shadowEl.value) : null) ?? 0;
+        const scars = (scarEl ? parseIntegerInput(scarEl.value) : null) ?? 0;
+        const shadowTotal = shadow + scars;
+        const miserableTriggered = hopeMax > 0 && curHope !== null && curHope <= shadowTotal;
+
+        return {
+            weary: {
+                triggered: wearyTriggered,
+                current: curEndurance,
+                threshold: loadTotal,
+                reason: curEndurance !== null
+                    ? `当前耐力 (${curEndurance}) ≤ 负重+劳顿 (${loadTotal})`
+                    : ''
+            },
+            miserable: {
+                triggered: miserableTriggered,
+                current: curHope,
+                threshold: shadowTotal,
+                reason: curHope !== null
+                    ? `当前希望 (${curHope}) ≤ 魔影+伤疤 (${shadowTotal})`
+                    : ''
+            }
+        };
+    }
+
+    function updateConditionVisuals(key, evalInfo) {
+        const isWeary = key === 'weary';
+        const checkbox = document.getElementById(isWeary ? 'status_weary' : 'status_miserable');
+        const tile = document.getElementById(isWeary ? 'status_weary_tile' : 'status_miserable_tile');
+        const pill = document.getElementById(isWeary ? 'status_weary_pill' : 'status_miserable_pill');
+        const statBox = document.getElementById(isWeary ? 'endurance_status_box' : 'hope_status_box');
+        if (!checkbox) return;
+
+        const triggered = Boolean(evalInfo && evalInfo.triggered);
+        const isAutoHighlight = triggered && checkbox.checked;
+        const isOverriddenOff = triggered && !checkbox.checked;
+        const label = isWeary ? '疲惫' : '痛苦';
+
+        if (tile) {
+            tile.classList.toggle('is-auto-triggered', isAutoHighlight);
+            tile.classList.toggle('is-threshold-overridden', isOverriddenOff);
+            if (isAutoHighlight) {
+                tile.title = `已自动触发${label}：${evalInfo.reason}`;
+            } else if (isOverriddenOff) {
+                tile.title = `数值已达${label}阈值（${evalInfo.reason}），当前已手动取消`;
+            } else {
+                tile.removeAttribute('title');
+            }
+        }
+        if (pill) {
+            if (isAutoHighlight) {
+                pill.hidden = false;
+                pill.textContent = '阈值';
+                pill.className = 'status-auto-pill is-triggered';
+            } else if (isOverriddenOff) {
+                pill.hidden = false;
+                pill.textContent = '已忽略';
+                pill.className = 'status-auto-pill is-overridden';
+            } else {
+                pill.hidden = true;
+                pill.textContent = '';
+                pill.className = 'status-auto-pill';
+            }
+        }
+        if (statBox) {
+            statBox.classList.toggle('is-condition-active', isAutoHighlight);
+            statBox.classList.toggle('is-condition-warning', isOverriddenOff);
+        }
+    }
+
+    function resetStatusConditionState() {
+        ['weary', 'miserable'].forEach((key) => {
+            conditionAutoState[key].autoActive = false;
+            conditionAutoState[key].manualOverrideOff = false;
+            conditionAutoState[key].lastTriggered = false;
+            updateConditionVisuals(key, { triggered: false, reason: '' });
+        });
+    }
+
+    function syncStatusConditions(options = {}) {
+        const { isRestore = false } = options;
+        const evalMap = evaluateConditionThresholds();
+
+        ['weary', 'miserable'].forEach((key) => {
+            const checkbox = document.getElementById(key === 'weary' ? 'status_weary' : 'status_miserable');
+            if (!checkbox) return;
+            const info = evalMap[key];
+            const state = conditionAutoState[key];
+
+            if (isRestore || (app.state && app.state.isRestoring)) {
+                state.lastTriggered = info.triggered;
+                if (info.triggered && checkbox.checked) {
+                    state.autoActive = true;
+                    state.manualOverrideOff = false;
+                } else if (info.triggered && !checkbox.checked) {
+                    state.autoActive = false;
+                    state.manualOverrideOff = true;
+                } else {
+                    state.autoActive = false;
+                    state.manualOverrideOff = false;
+                }
+                updateConditionVisuals(key, info);
+                return;
+            }
+
+            if (info.triggered) {
+                if (!state.lastTriggered) {
+                    state.manualOverrideOff = false;
+                    if (!checkbox.checked) {
+                        checkbox.checked = true;
+                        state.autoActive = true;
+                    }
+                } else if (!checkbox.checked && !state.manualOverrideOff) {
+                    checkbox.checked = true;
+                    state.autoActive = true;
+                }
+            } else {
+                state.manualOverrideOff = false;
+                if (state.autoActive) {
+                    checkbox.checked = false;
+                    state.autoActive = false;
+                }
+            }
+
+            state.lastTriggered = info.triggered;
+            updateConditionVisuals(key, info);
+        });
+
+        if (app.mobileUI && app.mobileUI.syncMobileHudValues) {
+            app.mobileUI.syncMobileHudValues();
+        }
+    }
+
+    function handleStatusCheckboxUserChange(key) {
+        const checkbox = document.getElementById(key === 'weary' ? 'status_weary' : 'status_miserable');
+        if (!checkbox) return;
+        const evalMap = evaluateConditionThresholds();
+        const info = evalMap[key];
+        const state = conditionAutoState[key];
+        state.lastTriggered = info.triggered;
+
+        if (info.triggered) {
+            if (!checkbox.checked) {
+                state.manualOverrideOff = true;
+                state.autoActive = false;
+            } else {
+                state.manualOverrideOff = false;
+                state.autoActive = true;
+            }
+        } else {
+            state.manualOverrideOff = false;
+            state.autoActive = false;
+        }
+        updateConditionVisuals(key, info);
+        if (app.mobileUI && app.mobileUI.syncMobileHudValues) {
+            app.mobileUI.syncMobileHudValues();
+        }
+    }
 
     function parseIntegerInput(rawValue) {
         if (rawValue === null || rawValue === undefined) return null;
@@ -126,35 +328,133 @@
         });
     }
 
-    /** 文化初始专精技能二选一：未勾选对应两项专精菱形框中的任一项前，显示开卡提示。 */
+    /** 文化（2选1）与呼召（3选2）专精技能候选高亮引导。 */
     function updateFavouredSkillOrHints() {
         const ids = typeof specCheckboxIds !== 'undefined' ? specCheckboxIds : [];
         ids.forEach((id) => {
             const input = document.getElementById(id);
             const container = input ? input.closest('.specialization-container') : null;
             if (!container) return;
-            container.classList.remove('spec-or-hint');
+            container.classList.remove('spec-or-hint', 'spec-calling-hint');
             if (container.dataset.orHintTitle === '1') {
                 container.removeAttribute('title');
                 delete container.dataset.orHintTitle;
             }
         });
-        if (!isCreationChoiceHintActive()) return;
+
+        const hintBar = document.getElementById('favoured_hint_bar');
+        const hideHintBar = () => {
+            if (hintBar) {
+                hintBar.hidden = true;
+                hintBar.innerHTML = '';
+            }
+        };
+
+        if (!isCreationChoiceHintActive()) {
+            hideHintBar();
+            return;
+        }
+
         const cultureEl = document.getElementById('heroic_culture');
         const culture = cultureEl ? cultureEl.value : '';
-        const pair = typeof cultureFavouredSkillOrPair !== 'undefined'
+        const culturePair = (typeof cultureFavouredSkillOrPair !== 'undefined' && cultureFavouredSkillOrPair[culture])
             ? cultureFavouredSkillOrPair[culture]
-            : null;
-        if (!pair) return;
-        const inputs = pair.map((id) => document.getElementById(id)).filter(Boolean);
-        if (inputs.some((input) => input.checked)) return;
-        inputs.forEach((input) => {
-            const container = input.closest('.specialization-container');
+            : [];
+
+        const callingEl = document.getElementById('calling');
+        const calling = callingEl ? callingEl.value : '';
+        const callingList = (typeof callingFeatures !== 'undefined' && callingFeatures[calling] && Array.isArray(callingFeatures[calling].favouredSkills))
+            ? callingFeatures[calling].favouredSkills
+            : [];
+
+        if (!culturePair.length && !callingList.length) {
+            hideHintBar();
+            return;
+        }
+
+        const isChecked = (id) => {
+            const el = document.getElementById(id);
+            return Boolean(el && el.checked);
+        };
+
+        const cultureSet = new Set(culturePair);
+        const callingSet = new Set(callingList);
+        const unionSet = new Set([...culturePair, ...callingList]);
+        const overlapIds = culturePair.filter(id => callingSet.has(id));
+
+        const checkedInCulture = culturePair.filter(isChecked).length;
+        const checkedInCalling = callingList.filter(isChecked).length;
+        const checkedInOverlap = overlapIds.filter(isChecked).length;
+        const checkedInUnion = Array.from(unionSet).filter(isChecked).length;
+        const targetCombined = (culturePair.length ? 1 : 0) + (callingList.length ? 2 : 0);
+
+        const needCulture = culturePair.length > 0 && (
+            checkedInCulture < 1
+            || (callingList.length > 0 && checkedInUnion < targetCombined && checkedInOverlap > 0 && (checkedInCulture - checkedInOverlap) < 1)
+        );
+        const needCalling = callingList.length > 0 && (
+            checkedInCalling < 2
+            || (culturePair.length > 0 && checkedInUnion < targetCombined && checkedInOverlap > 0 && (checkedInCalling - checkedInOverlap) < 2)
+        );
+
+        const cultureHighlighted = new Set();
+        const callingHighlighted = new Set();
+
+        if (needCulture) {
+            culturePair.forEach((id) => {
+                if (!isChecked(id)) cultureHighlighted.add(id);
+            });
+        }
+        if (needCalling) {
+            callingList.forEach((id) => {
+                if (!isChecked(id)) callingHighlighted.add(id);
+            });
+        }
+
+        const allHintIds = new Set([...cultureHighlighted, ...callingHighlighted]);
+        allHintIds.forEach((id) => {
+            const input = document.getElementById(id);
+            const container = input ? input.closest('.specialization-container') : null;
             if (!container) return;
-            container.classList.add('spec-or-hint');
-            container.setAttribute('title', '文化初始专精技能二选一（择一勾选）');
+            const inCulture = cultureHighlighted.has(id);
+            const inCalling = callingHighlighted.has(id);
+            if (inCulture) container.classList.add('spec-or-hint');
+            if (inCalling) container.classList.add('spec-calling-hint');
+            const titleText = inCulture && inCalling
+                ? '文化（2选1）与呼召（3选2）共同候选专精技能'
+                : (inCulture ? '文化初始专精技能二选一（择一勾选）' : '呼召专精技能三选二（择二勾选）');
+            container.setAttribute('title', titleText);
             container.dataset.orHintTitle = '1';
         });
+
+        if (hintBar) {
+            const parts = [];
+            const nameOf = (id) => (typeof specSkillNameMap !== 'undefined' && specSkillNameMap[id]) || id;
+            if (needCulture) {
+                const names = culturePair.map(nameOf).join('/');
+                const cur = Math.min(1, checkedInCulture);
+                parts.push(
+                    `<span class="favoured-hint-chip is-culture" title="文化候选：${names}">` +
+                    `<span class="favoured-hint-swatch" aria-hidden="true"></span>` +
+                    `文化专精 ${cur}/1（${names}）</span>`
+                );
+            }
+            if (needCalling) {
+                const names = callingList.map(nameOf).join('/');
+                const cur = Math.min(2, checkedInCalling);
+                parts.push(
+                    `<span class="favoured-hint-chip is-calling" title="呼召候选：${names}">` +
+                    `<span class="favoured-hint-swatch" aria-hidden="true"></span>` +
+                    `呼召专精 ${cur}/2（${names}）</span>`
+                );
+            }
+            if (parts.length > 0) {
+                hintBar.innerHTML = `<span class="favoured-hint-prefix">待选专精</span>${parts.join('')}`;
+                hintBar.hidden = false;
+            } else {
+                hideHintBar();
+            }
+        }
     }
 
     function updateCreationChoiceHints() {
@@ -303,9 +603,10 @@
             if (parsedWits !== null) lastValidAttributes.wits = wVal;
         }
 
-        if (document.activeElement !== bodyTN) bodyTN.value = app.state.baseTN - bVal;
-        if (document.activeElement !== heartTN) heartTN.value = app.state.baseTN - hVal;
-        if (document.activeElement !== witsTN) witsTN.value = app.state.baseTN - wVal;
+        if (document.activeElement !== bodyTN) bodyTN.value = app.state.baseTN - bVal - getProwessTNBonus('body');
+        if (document.activeElement !== heartTN) heartTN.value = app.state.baseTN - hVal - getProwessTNBonus('heart');
+        if (document.activeElement !== witsTN) witsTN.value = app.state.baseTN - wVal - getProwessTNBonus('wits');
+        syncProwessTNBadges();
         const selectedCulture = heroicCultureSelect.value;
         const virtueModifiers = app.rewards && app.rewards.getVirtueModifiers
             ? app.rewards.getVirtueModifiers()
@@ -383,13 +684,50 @@
                 }
             }
         }
+        syncStatusConditions();
     }
 
-    function updateFromTN(sourceTN, targetVal) {
+    function updateFromTN(sourceTN, targetVal, attrKey) {
         const tnVal = parseIntegerInput(sourceTN.value);
         if (tnVal === null) return;
-        targetVal.value = app.state.baseTN - tnVal;
+        targetVal.value = app.state.baseTN - getProwessTNBonus(attrKey) - tnVal;
         updateAttributes();
+    }
+
+    function syncCallingFeatureAndEnemyLore(options = {}) {
+        const { updateShadowPath = false } = options;
+        const { callingSelect, trait3Feature, trait3Desc } = app.elements || {};
+        if (!callingSelect || !trait3Feature || !trait3Desc) return;
+        const selectedCalling = callingSelect.value;
+        const featureData = callingFeatures[selectedCalling] || callingFeatures[''];
+        trait3Desc.textContent = featureData.description;
+
+        const enemyLoreSelect = document.getElementById('champion_enemy_lore');
+        const isChampion = selectedCalling === '勇士';
+        if (enemyLoreSelect) {
+            enemyLoreSelect.hidden = !isChampion;
+            if (!isChampion && !app.state.isRestoring) {
+                enemyLoreSelect.value = '';
+            }
+        }
+
+        if (isChampion && enemyLoreSelect && enemyLoreSelect.value) {
+            trait3Feature.value = `${featureData.name}（${enemyLoreSelect.value}）`;
+        } else {
+            trait3Feature.value = featureData.name;
+        }
+
+        if (updateShadowPath && !app.state.isRestoring) {
+            const shadowPathInput = document.getElementById('shadow_path');
+            if (shadowPathInput) {
+                const currentVal = shadowPathInput.value.trim();
+                const isDefaultOrEmpty = currentVal === ''
+                    || (typeof callingDefaultShadowPaths !== 'undefined' && callingDefaultShadowPaths.has(currentVal));
+                if (isDefaultOrEmpty) {
+                    shadowPathInput.value = featureData.shadowPath || '';
+                }
+            }
+        }
     }
 
     function populateTraitSelectors(traitList) {
@@ -489,10 +827,10 @@
             tnInput.addEventListener('focus', () => {
                 if (statKey) captureEditBaseline(statKey);
             });
-            tnInput.addEventListener('input', () => updateFromTN(tnInput, valInput));
+            tnInput.addEventListener('input', () => updateFromTN(tnInput, valInput, attrKey));
             tnInput.addEventListener('blur', () => {
                 if (parseIntegerInput(tnInput.value) === null) {
-                    tnInput.value = String(app.state.baseTN - lastValidAttributes[attrKey]);
+                    tnInput.value = String(app.state.baseTN - lastValidAttributes[attrKey] - getProwessTNBonus(attrKey));
                 }
                 if (statKey) attrEditBaselines[statKey] = null;
                 updateAttributes();
@@ -508,13 +846,33 @@
         if (currentEnduranceInput) {
             currentEnduranceInput.addEventListener('input', () => {
                 attrEditBaselines.endurance = null;
+                syncStatusConditions();
             });
+            currentEnduranceInput.addEventListener('change', () => syncStatusConditions());
         }
         const currentHopeInput = document.getElementById('current_hope');
         if (currentHopeInput) {
             currentHopeInput.addEventListener('input', () => {
                 attrEditBaselines.hope = null;
+                syncStatusConditions();
             });
+            currentHopeInput.addEventListener('change', () => syncStatusConditions());
+        }
+
+        ['fatigue_val', 'shadow_val', 'shadow_scar_val'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('input', () => syncStatusConditions());
+            el.addEventListener('change', () => syncStatusConditions());
+        });
+
+        const wearyCheckbox = document.getElementById('status_weary');
+        if (wearyCheckbox) {
+            wearyCheckbox.addEventListener('change', () => handleStatusCheckboxUserChange('weary'));
+        }
+        const miserableCheckbox = document.getElementById('status_miserable');
+        if (miserableCheckbox) {
+            miserableCheckbox.addEventListener('change', () => handleStatusCheckboxUserChange('miserable'));
         }
 
         document.querySelectorAll('input[name="game_mode"]').forEach(radio => {
@@ -526,12 +884,17 @@
             applyCultureSelection(selectedCulture, { clearTraits: true, clearCurrent: true });
         });
 
-        callingSelect.addEventListener('change', (event) => {
-            const selectedCalling = event.target.value;
-            const featureData = callingFeatures[selectedCalling] || callingFeatures[''];
-            trait3Feature.value = featureData.name;
-            trait3Desc.textContent = featureData.description;
+        callingSelect.addEventListener('change', () => {
+            syncCallingFeatureAndEnemyLore({ updateShadowPath: true });
+            updateFavouredSkillOrHints();
         });
+
+        const enemyLoreSelect = document.getElementById('champion_enemy_lore');
+        if (enemyLoreSelect) {
+            enemyLoreSelect.addEventListener('change', () => {
+                syncCallingFeatureAndEnemyLore({ updateShadowPath: false });
+            });
+        }
 
         trait1Select.addEventListener('change', updateTraitDescriptionsAndDuplicates);
         trait2Select.addEventListener('change', updateTraitDescriptionsAndDuplicates);
@@ -562,6 +925,10 @@
         populateTraitSelectors,
         updateTraitDescriptionsAndDuplicates,
         applyCultureSelection,
+        syncCallingFeatureAndEnemyLore,
+        syncStatusConditions,
+        resetStatusConditionState,
+        syncProwessTNBadges,
         init
     };
 })();

@@ -26,7 +26,9 @@
     const KNOWN_SPECIAL_KEYS = new Set([
         'gameMode',
         'rewards',
+        'rewardTargets',
         'virtues',
+        'prowessAttribute',
         'customRewards',
         'customRewardsLibrary',
         'customRewardSelections',
@@ -132,6 +134,18 @@
             }
         }
 
+        if (Object.prototype.hasOwnProperty.call(charData, 'rewardTargets') && charData.rewardTargets != null) {
+            if (!Array.isArray(charData.rewardTargets) || charData.rewardTargets.some(item => item != null && typeof item !== 'string')) {
+                return { valid: false, reason: '勋绩绑定装备（rewardTargets）格式不正确。' };
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(charData, 'prowessAttribute') && charData.prowessAttribute != null && charData.prowessAttribute !== '') {
+            if (typeof charData.prowessAttribute !== 'string' || !['body', 'heart', 'wits'].includes(charData.prowessAttribute)) {
+                return { valid: false, reason: '巧技目标属性（prowessAttribute）格式不正确。' };
+            }
+        }
+
         if (Object.prototype.hasOwnProperty.call(charData, 'virtues') && charData.virtues != null) {
             if (!Array.isArray(charData.virtues) || charData.virtues.some(item => item != null && typeof item !== 'string')) {
                 return { valid: false, reason: '美德列表（virtues）格式不正确。' };
@@ -201,7 +215,7 @@
                 if (!isPlainObject(row)) {
                     return { valid: false, reason: '作战装备条目必须是对象。' };
                 }
-                const fields = ['name', 'damage', 'injury', 'load', 'notes'];
+                const fields = ['id', 'name', 'damage', 'injury', 'load', 'notes', 'baseDamage', 'baseInjury', 'baseLoad', 'baseNotes'];
                 for (const field of fields) {
                     if (Object.prototype.hasOwnProperty.call(row, field) && !isStringOrNumberOrEmpty(row[field])) {
                         return { valid: false, reason: `作战装备字段（${field}）格式不正确。` };
@@ -220,7 +234,7 @@
                 if (!isPlainObject(slotData)) {
                     return { valid: false, reason: `防护装备槽位（${slot}）格式不正确。` };
                 }
-                const fields = ['name', 'value', 'load', 'notes'];
+                const fields = ['name', 'value', 'load', 'notes', 'baseValue', 'baseLoad'];
                 for (const field of fields) {
                     if (Object.prototype.hasOwnProperty.call(slotData, field) && !isStringOrNumberOrEmpty(slotData[field])) {
                         return { valid: false, reason: `防护装备字段（${slot}.${field}）格式不正确。` };
@@ -228,6 +242,9 @@
                 }
                 if (Object.prototype.hasOwnProperty.call(slotData, 'parryBonus') && slotData.parryBonus != null && !isNumericLike(slotData.parryBonus)) {
                     return { valid: false, reason: `防护装备招架加值（${slot}.parryBonus）格式不正确。` };
+                }
+                if (Object.prototype.hasOwnProperty.call(slotData, 'baseParryBonus') && slotData.baseParryBonus != null && !isNumericLike(slotData.baseParryBonus)) {
+                    return { valid: false, reason: `防护装备基础招架加值（${slot}.baseParryBonus）格式不正确。` };
                 }
             }
         }
@@ -392,8 +409,20 @@
             if (app.rewards.getCustomRewardSelections) {
                 charData.customRewardSelections = app.rewards.getCustomRewardSelections();
             }
+            if (app.rewards.getRewardTargets) {
+                const targets = app.rewards.getRewardTargets();
+                if (targets.some(Boolean)) {
+                    charData.rewardTargets = targets;
+                }
+            }
         }
         charData.virtues = Array.from(document.querySelectorAll('.virtue-select')).map(s => s.value);
+        if (app.rewards && app.rewards.getProwessAttribute) {
+            const prowessAttr = app.rewards.getProwessAttribute();
+            if (prowessAttr) {
+                charData.prowessAttribute = prowessAttr;
+            }
+        }
         if (app.rewards && app.rewards.getBeorningSpellMarks) {
             const spellMarks = app.rewards.getBeorningSpellMarks();
             if (spellMarks.length > 0) {
@@ -412,7 +441,20 @@
             charData[container.id] = rankCount;
         });
 
-        charData.combatGear = collectTableData('combat_gear_body');
+        charData.combatGear = Array.from(document.querySelectorAll('#combat_gear_body tr')).map(row => {
+            const rowData = {};
+            if (row.dataset.gearId) rowData.id = row.dataset.gearId;
+            row.querySelectorAll('input, select').forEach(input => {
+                if (input.dataset.key) {
+                    rowData[input.dataset.key] = input.value;
+                }
+            });
+            if (row.dataset.baseDamage !== undefined) rowData.baseDamage = row.dataset.baseDamage;
+            if (row.dataset.baseInjury !== undefined) rowData.baseInjury = row.dataset.baseInjury;
+            if (row.dataset.baseLoad !== undefined) rowData.baseLoad = row.dataset.baseLoad;
+            if (row.dataset.baseNotes !== undefined) rowData.baseNotes = row.dataset.baseNotes;
+            return rowData;
+        });
         charData.protectiveGear = {};
         document.querySelectorAll('#protective_gear_body tr').forEach(row => {
             const slot = row.id.replace('_slot', '');
@@ -424,9 +466,15 @@
                     load: row.querySelector('input[data-key="load"]').value,
                     notes: row.dataset.notes || (notesInput ? notesInput.value : ''),
                 };
+                if (row.dataset.baseValue !== undefined) gearData.baseValue = row.dataset.baseValue;
+                if (row.dataset.baseLoad !== undefined) gearData.baseLoad = row.dataset.baseLoad;
                 const parryBonus = parseInt(row.dataset.parryBonus, 10);
                 if (!Number.isNaN(parryBonus)) {
                     gearData.parryBonus = parryBonus;
+                }
+                const baseParryBonus = parseInt(row.dataset.baseParryBonus, 10);
+                if (!Number.isNaN(baseParryBonus)) {
+                    gearData.baseParryBonus = baseParryBonus;
                 }
                 charData.protectiveGear[slot] = gearData;
             }
@@ -478,6 +526,8 @@
         app.state.customRewards = [];
         app.state.customRewardNextId = 1;
         app.state.creationGuideDone = false;
+        app.state.prowessAttribute = '';
+        app.state.nextCombatGearId = 1;
         app.state.beorningSpellMarks = [];
         app.state.brokenSpellMarks = [];
         if (app.rewards && app.rewards.syncBeorningSpellUI) {
@@ -486,16 +536,26 @@
         if (app.rewards && app.rewards.syncBrokenSpellsUI) {
             app.rewards.syncBrokenSpellsUI();
         }
+        if (app.rewards && app.rewards.syncProwessUI) {
+            app.rewards.syncProwessUI();
+        }
+
+        const enemyLoreSelect = document.getElementById('champion_enemy_lore');
+        if (enemyLoreSelect) {
+            enemyLoreSelect.value = '';
+            enemyLoreSelect.hidden = true;
+        }
+        if (app.core && app.core.resetStatusConditionState) {
+            app.core.resetStatusConditionState();
+        }
 
         const combatBody = document.getElementById('combat_gear_body');
         if (combatBody) combatBody.innerHTML = '';
 
-        document.querySelectorAll('#protective_gear_body tr').forEach(row => {
-            row.querySelectorAll('input[data-key]').forEach(input => {
-                input.value = '';
-            });
-            row.dataset.notes = '';
-            delete row.dataset.parryBonus;
+        ['armor', 'helmet', 'shield'].forEach((slot) => {
+            if (app.gear && app.gear.clearProtectiveGearSlotData) {
+                app.gear.clearProtectiveGearSlotData(slot);
+            }
         });
 
         const defaultPortraitSrc = app.elements.portraitPreview ? app.elements.portraitPreview.dataset.defaultSrc : '';
@@ -651,6 +711,11 @@
                     Array.isArray(charData.beorningSpellMarks) ? charData.beorningSpellMarks : []
                 );
             }
+            if (app.rewards && app.rewards.setProwessAttribute) {
+                app.rewards.setProwessAttribute(
+                    typeof charData.prowessAttribute === 'string' ? charData.prowessAttribute : ''
+                );
+            }
 
             document.querySelectorAll('.skill-ranks').forEach(container => {
                 const rawRank = charData[container.id];
@@ -679,22 +744,20 @@
             if (isPlainObject(charData.protectiveGear)) {
                 for (const slot in charData.protectiveGear) {
                     const gearData = charData.protectiveGear[slot];
-                    const targetRow = document.getElementById(`${slot}_slot`);
-                    if (targetRow && isPlainObject(gearData)) {
-                        const notesInput = targetRow.querySelector('input[data-key="notes"]');
-                        targetRow.querySelector('input[data-key="name"]').value = gearData.name ?? '';
-                        targetRow.querySelector('input[data-key="value"]').value = gearData.value ?? '';
-                        targetRow.querySelector('input[data-key="load"]').value = gearData.load ?? '';
-                        if (notesInput) notesInput.value = gearData.notes ?? '';
-                        targetRow.dataset.notes = gearData.notes ?? '';
-                        const parryBonus = parseInt(gearData.parryBonus, 10);
-                        if (slot === 'shield' && !Number.isNaN(parryBonus)) {
-                            targetRow.dataset.parryBonus = parryBonus;
-                        } else if (slot === 'shield') {
-                            delete targetRow.dataset.parryBonus;
-                        }
+                    if (isPlainObject(gearData) && app.gear && app.gear.setProtectiveGearSlotData) {
+                        app.gear.setProtectiveGearSlotData(slot, gearData);
                     }
                 }
+            }
+
+            if (app.rewards && app.rewards.applyRewardTargets) {
+                app.rewards.applyRewardTargets(Array.isArray(charData.rewardTargets) ? charData.rewardTargets : []);
+            }
+            if (app.rewards && app.rewards.refreshRewardTargetSelectors) {
+                app.rewards.refreshRewardTargetSelectors({ recalculate: false });
+            }
+            if (app.gear && app.gear.recalculateGearEffects) {
+                app.gear.recalculateGearEffects();
             }
 
             if (charData.portraitSrc && app.elements.portraitPreview) {
@@ -704,12 +767,19 @@
                 app.portrait.updatePortraitPlaceholder();
             }
 
-            app.elements.callingSelect.dispatchEvent(new Event('change'));
+            if (app.core && app.core.syncCallingFeatureAndEnemyLore) {
+                app.core.syncCallingFeatureAndEnemyLore({ updateShadowPath: false });
+            } else {
+                app.elements.callingSelect.dispatchEvent(new Event('change'));
+            }
             if (app.core && app.core.syncValidAttributes) {
                 app.core.syncValidAttributes();
             }
             app.core.updateAttributes();
             app.gear.updateTotalLoad();
+            if (app.core && app.core.syncStatusConditions) {
+                app.core.syncStatusConditions({ isRestore: true });
+            }
         } catch (err) {
             app.state.isRestoring = false;
             cancelPendingAutoSave();

@@ -11,6 +11,21 @@
     const BEORNING_SPELL_MAX = 3;
     const BROKEN_SPELLS_VIRTUE = '未全古咒';
     const BROKEN_SPELLS_MAX = 3;
+    const PROWESS_VIRTUE = '巧技';
+    const PROWESS_ATTRIBUTES = [
+        { key: 'body', label: '体魄' },
+        { key: 'heart', label: '心志' },
+        { key: 'wits', label: '才智' }
+    ];
+    const PROWESS_ATTR_SET = new Set(PROWESS_ATTRIBUTES.map(a => a.key));
+    const REWARD_TARGET_RULES = {
+        '贴身': { kind: 'protective', slots: ['armor', 'helmet'], effectLabel: '防护 +2' },
+        '精工': { kind: 'protective', slots: ['armor', 'helmet', 'shield'], effectLabel: '负重 -2' },
+        '加固': { kind: 'protective', slots: ['shield'], effectLabel: '招架 +1' },
+        '致命': { kind: 'combat', effectLabel: '致伤 +2' },
+        '深化': { kind: 'combat', effectLabel: '伤害 +1' },
+        '利刃': { kind: 'combat', effectLabel: '9+ 致命' }
+    };
     const STRENGTH_SKILLS = [
         { id: 'skill_awe', name: '威慑' },
         { id: 'skill_athletics', name: '运动' },
@@ -107,21 +122,246 @@
         }
     }
 
-    function updateRewardOptions() {
-        const rewardSelects = app.elements.rewardsContainer.querySelectorAll('.reward-select');
-        const selectedValues = Array.from(rewardSelects).map(s => s.value).filter(v => v);
+    function getRewardTargetRules() {
+        return REWARD_TARGET_RULES;
+    }
 
+    function getRewardTargets() {
+        if (!app.elements || !app.elements.rewardsContainer) return [];
+        return Array.from(app.elements.rewardsContainer.querySelectorAll('.info-item')).map((item) => {
+            const targetSelect = item.querySelector('.reward-target-select');
+            const rewardSelect = item.querySelector('.reward-select');
+            const rewardKey = rewardSelect ? rewardSelect.value : '';
+            if (!rewardKey || !Object.prototype.hasOwnProperty.call(REWARD_TARGET_RULES, rewardKey)) {
+                return '';
+            }
+            return targetSelect ? (targetSelect.value || '') : '';
+        });
+    }
+
+    function getBoundRewardsForTarget(targetKey) {
+        if (!targetKey || !app.elements || !app.elements.rewardsContainer) return [];
+        const bound = [];
+        app.elements.rewardsContainer.querySelectorAll('.info-item').forEach((item) => {
+            const rewardSelect = item.querySelector('.reward-select');
+            const targetSelect = item.querySelector('.reward-target-select');
+            if (!rewardSelect || !targetSelect) return;
+            const rewardKey = rewardSelect.value;
+            if (!rewardKey || !Object.prototype.hasOwnProperty.call(REWARD_TARGET_RULES, rewardKey)) return;
+            if (targetSelect.value === targetKey && !bound.includes(rewardKey)) {
+                bound.push(rewardKey);
+            }
+        });
+        return bound;
+    }
+
+    function getEligibleOptionsForReward(rewardKey, bindableGear) {
+        const rule = REWARD_TARGET_RULES[rewardKey];
+        if (!rule || !bindableGear) return [];
+        if (rule.kind === 'combat') {
+            return (bindableGear.combat || []).map(item => ({
+                value: item.key,
+                label: item.label,
+                pillLabel: item.pillLabel || item.label
+            }));
+        }
+        const out = [];
+        (rule.slots || []).forEach((slot) => {
+            const item = bindableGear.protective ? bindableGear.protective[slot] : null;
+            if (item && item.equipped) {
+                out.push({
+                    value: item.key,
+                    label: item.label,
+                    pillLabel: item.pillLabel || item.label
+                });
+            }
+        });
+        return out;
+    }
+
+    function syncRewardSlotPillAndMeta(item, rewardKey, eligible, resolvedTarget) {
+        const wrap = item.querySelector('.reward-target-pill-wrap');
+        const pillTextEl = item.querySelector('.reward-target-pill-label');
+        const descBox = item.querySelector('.description-box');
+        const rule = REWARD_TARGET_RULES[rewardKey];
+
+        if (!rule) {
+            if (wrap) {
+                wrap.hidden = true;
+                wrap.classList.remove('is-bound', 'needs-target', 'is-empty-pool');
+                wrap.removeAttribute('title');
+            }
+            if (pillTextEl) pillTextEl.textContent = '';
+            if (descBox) {
+                delete descBox.dataset.rewardMeta;
+                delete descBox.dataset.rewardBound;
+            }
+            return;
+        }
+
+        const matchedOpt = resolvedTarget
+            ? eligible.find(opt => opt.value === resolvedTarget)
+            : null;
+        const isBound = Boolean(matchedOpt);
+        const hasEligible = eligible.length > 0;
+
+        if (wrap) {
+            wrap.hidden = false;
+            wrap.classList.toggle('is-bound', isBound);
+            wrap.classList.toggle('needs-target', !isBound && hasEligible);
+            wrap.classList.toggle('is-empty-pool', !isBound && !hasEligible);
+            if (isBound) {
+                wrap.title = `已绑定：${matchedOpt.label}（${rule.effectLabel}）· 点击切换或解绑`;
+            } else if (hasEligible) {
+                wrap.title = `点击绑定目标装备以自动生效（${rule.effectLabel}）`;
+            } else {
+                wrap.title = `请先在下方装备栏添加适用装备（${rule.effectLabel}）`;
+            }
+        }
+        if (pillTextEl) {
+            pillTextEl.textContent = isBound
+                ? matchedOpt.pillLabel
+                : (hasEligible ? '+绑定' : '无装备');
+        }
+        if (descBox) {
+            descBox.dataset.rewardMeta = isBound
+                ? `已绑定：${matchedOpt.label} · ${rule.effectLabel}`
+                : (hasEligible ? `待绑定装备 · ${rule.effectLabel}` : `暂无适用装备 · ${rule.effectLabel}`);
+            descBox.dataset.rewardBound = isBound ? 'true' : 'false';
+        }
+    }
+
+    function refreshRewardTargetSelectors(options = {}) {
+        const { recalculate = true } = options;
+        if (!app.elements || !app.elements.rewardsContainer) return;
+        const bindableGear = app.gear && app.gear.getBindableGearList
+            ? app.gear.getBindableGearList()
+            : { combat: [], protective: {} };
+
+        const items = Array.from(app.elements.rewardsContainer.querySelectorAll('.info-item'));
+        const slotEntries = items.map((item) => {
+            const rewardSelect = item.querySelector('.reward-select');
+            const targetSelect = item.querySelector('.reward-target-select');
+            return {
+                item,
+                rewardSelect,
+                targetSelect,
+                rewardKey: rewardSelect ? rewardSelect.value : '',
+                prevTarget: targetSelect ? targetSelect.value : ''
+            };
+        });
+
+        // Track claimed (rewardKey -> Set of targetKeys) across slots to prevent duplicating the same reward on the same gear item.
+        const claimedByReward = new Map();
+        slotEntries.forEach((entry) => {
+            const { rewardKey, prevTarget } = entry;
+            if (!rewardKey || !Object.prototype.hasOwnProperty.call(REWARD_TARGET_RULES, rewardKey) || !prevTarget) {
+                entry.resolvedTarget = '';
+                return;
+            }
+            const eligible = getEligibleOptionsForReward(rewardKey, bindableGear);
+            const stillExists = eligible.some(opt => opt.value === prevTarget);
+            if (!stillExists) {
+                entry.resolvedTarget = '';
+                return;
+            }
+            if (!claimedByReward.has(rewardKey)) claimedByReward.set(rewardKey, new Set());
+            const claimedSet = claimedByReward.get(rewardKey);
+            if (claimedSet.has(prevTarget)) {
+                entry.resolvedTarget = '';
+                return;
+            }
+            claimedSet.add(prevTarget);
+            entry.resolvedTarget = prevTarget;
+        });
+
+        slotEntries.forEach((entry) => {
+            const { item, targetSelect, rewardKey, resolvedTarget } = entry;
+            if (!targetSelect) return;
+            const rule = REWARD_TARGET_RULES[rewardKey];
+            if (!rule) {
+                targetSelect.hidden = true;
+                targetSelect.innerHTML = '<option value="">--不绑定--</option>';
+                targetSelect.value = '';
+                targetSelect.classList.remove('needs-target');
+                item.classList.remove('has-reward-target');
+                syncRewardSlotPillAndMeta(item, '', [], '');
+                return;
+            }
+
+            const eligible = getEligibleOptionsForReward(rewardKey, bindableGear);
+            const claimedSet = claimedByReward.get(rewardKey) || new Set();
+            targetSelect.innerHTML = '';
+
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = eligible.length > 0
+                ? (resolvedTarget ? '解除绑定' : `选择装备（${rule.effectLabel}）`)
+                : '暂无适用装备';
+            targetSelect.appendChild(placeholder);
+
+            eligible.forEach((opt) => {
+                const optionEl = document.createElement('option');
+                optionEl.value = opt.value;
+                optionEl.textContent = opt.label;
+                if (claimedSet.has(opt.value) && opt.value !== resolvedTarget) {
+                    optionEl.disabled = true;
+                }
+                targetSelect.appendChild(optionEl);
+            });
+
+            targetSelect.value = resolvedTarget || '';
+            targetSelect.hidden = false;
+            targetSelect.classList.toggle('needs-target', eligible.length > 0 && !targetSelect.value);
+            item.classList.add('has-reward-target');
+            syncRewardSlotPillAndMeta(item, rewardKey, eligible, resolvedTarget);
+        });
+
+        if (recalculate && !app.state.isRestoring && app.gear && app.gear.recalculateGearEffects) {
+            app.gear.recalculateGearEffects();
+            if (app.core && app.core.updateAttributes) {
+                app.core.updateAttributes();
+            }
+        }
+    }
+
+    function applyRewardTargets(targets) {
+        if (!Array.isArray(targets) || !app.elements || !app.elements.rewardsContainer) return;
+        const bindableGear = app.gear && app.gear.getBindableGearList
+            ? app.gear.getBindableGearList()
+            : { combat: [], protective: {} };
+        const items = Array.from(app.elements.rewardsContainer.querySelectorAll('.info-item'));
+        items.forEach((item, index) => {
+            const rewardSelect = item.querySelector('.reward-select');
+            const targetSelect = item.querySelector('.reward-target-select');
+            if (!rewardSelect || !targetSelect) return;
+            const rewardKey = rewardSelect.value;
+            const desired = typeof targets[index] === 'string' ? targets[index] : '';
+            if (!rewardKey || !Object.prototype.hasOwnProperty.call(REWARD_TARGET_RULES, rewardKey)) {
+                targetSelect.value = '';
+                return;
+            }
+            const eligible = getEligibleOptionsForReward(rewardKey, bindableGear);
+            targetSelect.innerHTML = '<option value="">--选择绑定装备--</option>';
+            eligible.forEach((opt) => {
+                const optionEl = document.createElement('option');
+                optionEl.value = opt.value;
+                optionEl.textContent = opt.label;
+                targetSelect.appendChild(optionEl);
+            });
+            targetSelect.value = eligible.some(opt => opt.value === desired) ? desired : '';
+        });
+        refreshRewardTargetSelectors({ recalculate: false });
+    }
+
+    function updateRewardOptions(options = {}) {
+        const rewardSelects = app.elements.rewardsContainer.querySelectorAll('.reward-select');
         rewardSelects.forEach(select => {
             Array.from(select.options).forEach(option => {
-                if (option.value === customRewardKey || option.value === customRewardEditKey || option.value.startsWith(customRewardOptionPrefix)) {
-                    option.disabled = false;
-                } else if (option.value && selectedValues.includes(option.value) && option.value !== select.value) {
-                    option.disabled = true;
-                } else {
-                    option.disabled = false;
-                }
+                option.disabled = false;
             });
         });
+        refreshRewardTargetSelectors(options);
     }
 
     function isGeneralVirtue(virtueName) {
@@ -241,6 +481,101 @@
 
         syncBeorningSpellUI();
         syncBrokenSpellsUI();
+        syncProwessUI();
+    }
+
+    function hasProwessVirtue() {
+        const selects = document.querySelectorAll('.virtue-select');
+        return Array.from(selects).some(select => select.value === PROWESS_VIRTUE);
+    }
+
+    function normalizeProwessAttribute(rawAttr) {
+        if (typeof rawAttr !== 'string') return '';
+        const cleaned = rawAttr.trim();
+        return PROWESS_ATTR_SET.has(cleaned) ? cleaned : '';
+    }
+
+    function getProwessAttribute() {
+        if (!hasProwessVirtue()) return '';
+        return normalizeProwessAttribute(app.state.prowessAttribute);
+    }
+
+    function getProwessTNBonus(attrKey) {
+        return getProwessAttribute() === attrKey ? 1 : 0;
+    }
+
+    function setProwessAttribute(rawAttr) {
+        app.state.prowessAttribute = normalizeProwessAttribute(rawAttr);
+        syncProwessUI();
+        if (!app.state.isRestoring && app.core && app.core.updateAttributes) {
+            app.core.updateAttributes();
+        }
+    }
+
+    function getActiveProwessVirtueItem() {
+        const selects = document.querySelectorAll('.virtue-select');
+        const activeSelect = Array.from(selects).find(select => select.value === PROWESS_VIRTUE);
+        return activeSelect ? activeSelect.closest('.info-item') : null;
+    }
+
+    function syncProwessUI() {
+        const activeVirtueItem = getActiveProwessVirtueItem();
+        const active = Boolean(activeVirtueItem);
+        if (!active && !app.state.isRestoring) {
+            app.state.prowessAttribute = '';
+        }
+        const selectedAttr = active ? normalizeProwessAttribute(app.state.prowessAttribute) : '';
+        if (active) {
+            app.state.prowessAttribute = selectedAttr;
+        }
+
+        document.querySelectorAll('#virtues_container .info-item.has-prowess-picker').forEach((item) => {
+            if (item !== activeVirtueItem) {
+                item.classList.remove('has-prowess-picker');
+            }
+        });
+
+        let picker = document.getElementById('prowess_attr_picker');
+        if (active && activeVirtueItem) {
+            if (!picker) {
+                picker = document.createElement('div');
+                picker.id = 'prowess_attr_picker';
+                picker.className = 'prowess-attr-picker';
+                picker.setAttribute('role', 'group');
+                picker.setAttribute('aria-label', '巧技：选择目标值 -1 的属性');
+                PROWESS_ATTRIBUTES.forEach((attr) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'prowess-attr-btn';
+                    btn.dataset.attr = attr.key;
+                    btn.setAttribute('aria-pressed', 'false');
+                    btn.textContent = `${attr.label} -1`;
+                    picker.appendChild(btn);
+                });
+            }
+            const descBox = activeVirtueItem.querySelector('.description-box');
+            if (picker.parentNode !== activeVirtueItem) {
+                if (descBox) {
+                    activeVirtueItem.insertBefore(picker, descBox);
+                } else {
+                    activeVirtueItem.appendChild(picker);
+                }
+            }
+            activeVirtueItem.classList.add('has-prowess-picker');
+            picker.hidden = false;
+            picker.querySelectorAll('.prowess-attr-btn').forEach((btn) => {
+                const isSelected = btn.dataset.attr === selectedAttr;
+                btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+                btn.classList.toggle('is-selected', isSelected);
+            });
+        } else if (picker) {
+            picker.hidden = true;
+            picker.remove();
+        }
+
+        if (app.core && app.core.syncProwessTNBadges) {
+            app.core.syncProwessTNBadges();
+        }
     }
 
     function getSkillRankCount(skillId) {
@@ -678,30 +1013,57 @@
 
     function buildRewardSelectOptions(select) {
         pruneCustomRewardLibrary();
-        const rewardNames = {
-            "": "--请选择勋绩--",
-            "贴身": "贴身 (护甲或头盔)",
-            "精工": "精工 (护甲，头盔或盾牌)",
-            "致命": "致命 (武器)",
-            "深化": "深化 (武器)",
-            "利刃": "利刃 (武器)",
-            "加固": "加固 (盾牌)"
-        };
         select.innerHTML = '';
-        for (const key in rewardNames) {
-            const option = document.createElement('option');
-            option.value = key;
-            option.textContent = rewardNames[key];
-            select.appendChild(option);
-        }
-        const library = getCustomRewardLibrary();
-        library.forEach(item => {
-            if (!item.name || !item.name.trim()) return;
-            const option = document.createElement('option');
-            option.value = getCustomRewardOptionValue(item.id);
-            option.textContent = item.name;
-            select.appendChild(option);
+
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '--请选择勋绩--';
+        select.appendChild(placeholder);
+
+        const groups = [
+            {
+                label: '武器勋绩',
+                items: [
+                    ['深化', '深化'],
+                    ['致命', '致命'],
+                    ['利刃', '利刃']
+                ]
+            },
+            {
+                label: '防具勋绩',
+                items: [
+                    ['贴身', '贴身'],
+                    ['精工', '精工'],
+                    ['加固', '加固']
+                ]
+            }
+        ];
+
+        groups.forEach((group) => {
+            const optgroup = document.createElement('optgroup');
+            optgroup.label = group.label;
+            group.items.forEach(([value, label]) => {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = label;
+                optgroup.appendChild(option);
+            });
+            select.appendChild(optgroup);
         });
+
+        const library = getCustomRewardLibrary().filter(item => item.name && item.name.trim());
+        if (library.length > 0) {
+            const customGroup = document.createElement('optgroup');
+            customGroup.label = '自定义勋绩';
+            library.forEach(item => {
+                const option = document.createElement('option');
+                option.value = getCustomRewardOptionValue(item.id);
+                option.textContent = item.name;
+                customGroup.appendChild(option);
+            });
+            select.appendChild(customGroup);
+        }
+
         const editOption = document.createElement('option');
         editOption.value = customRewardEditKey;
         editOption.textContent = '编辑自定义勋绩';
@@ -743,6 +1105,9 @@
             const infoItem = document.createElement('div');
             infoItem.className = 'info-item';
 
+            const slotRow = document.createElement('div');
+            slotRow.className = 'reward-slot-row';
+
             const select = document.createElement('select');
             select.id = `reward_select_${i}`;
             select.className = 'reward-select';
@@ -750,6 +1115,27 @@
             select.setAttribute('aria-label', `勋绩 ${i}`);
 
             buildRewardSelectOptions(select);
+
+            const targetWrap = document.createElement('span');
+            targetWrap.className = 'reward-target-pill-wrap';
+            targetWrap.hidden = true;
+
+            const targetLabel = document.createElement('span');
+            targetLabel.className = 'reward-target-pill-label';
+            targetLabel.setAttribute('aria-hidden', 'true');
+
+            const targetSelect = document.createElement('select');
+            targetSelect.id = `reward_target_${i}`;
+            targetSelect.className = 'reward-target-select';
+            targetSelect.setAttribute('aria-label', `勋绩 ${i} 绑定装备`);
+            targetSelect.hidden = true;
+            targetSelect.innerHTML = '<option value="">--不绑定--</option>';
+
+            targetWrap.appendChild(targetLabel);
+            targetWrap.appendChild(targetSelect);
+
+            slotRow.appendChild(select);
+            slotRow.appendChild(targetWrap);
 
             const descBox = document.createElement('div');
             descBox.id = `reward_desc_${i}`;
@@ -771,7 +1157,7 @@
             descInput.className = 'custom-reward-desc-store';
             descInput.hidden = true;
 
-            infoItem.appendChild(select);
+            infoItem.appendChild(slotRow);
             infoItem.appendChild(descBox);
             infoItem.appendChild(idInput);
             infoItem.appendChild(nameInput);
@@ -1286,6 +1672,7 @@
 
         function applyValourCount(count) {
             const currentRewardValues = [];
+            const currentRewardTargets = getRewardTargets();
             const currentCustomRewards = getCustomRewards();
             const currentCustomRewardSelections = getCustomRewardSelections();
             rewardsContainer.querySelectorAll('.reward-select').forEach(select => {
@@ -1305,6 +1692,7 @@
                 }
             });
 
+            applyRewardTargets(currentRewardTargets);
             updateRewardOptions();
         }
 
@@ -1407,6 +1795,13 @@
         });
 
         rewardsContainer.addEventListener('change', (e) => {
+            if (e.target.matches('.reward-target-select')) {
+                refreshRewardTargetSelectors({ recalculate: true });
+                if (!app.state.isRestoring && app.storage && app.storage.scheduleAutoSave) {
+                    app.storage.scheduleAutoSave(200);
+                }
+                return;
+            }
             if (!e.target.matches('.reward-select')) return;
             const infoItem = e.target.closest('.info-item');
             if (e.target.value === customRewardEditKey && !app.state.isRestoring) {
@@ -1432,6 +1827,12 @@
             if (e.target.value !== customRewardKey && infoItem) {
                 setSlotCustomReward(infoItem, null);
             }
+            if (infoItem && e.target.value !== (e.target.dataset.prevValue || '')) {
+                const targetSelect = infoItem.querySelector('.reward-target-select');
+                if (targetSelect && !app.state.isRestoring) {
+                    targetSelect.value = '';
+                }
+            }
             updateCustomRewardDisplay(e.target);
             updateRewardOptions();
             if (e.target.value === customRewardKey && !app.state.isRestoring && e.isTrusted) {
@@ -1439,6 +1840,20 @@
             }
             e.target.dataset.prevValue = e.target.value;
         });
+
+        const virtuesContainerEl = document.getElementById('virtues_container');
+        if (virtuesContainerEl) {
+            virtuesContainerEl.addEventListener('click', (event) => {
+                const btn = event.target.closest('.prowess-attr-btn');
+                if (!btn || !hasProwessVirtue()) return;
+                const attrKey = btn.dataset.attr;
+                const nextAttr = app.state.prowessAttribute === attrKey ? '' : attrKey;
+                setProwessAttribute(nextAttr);
+                if (!app.state.isRestoring && app.storage && app.storage.scheduleAutoSave) {
+                    app.storage.scheduleAutoSave(200);
+                }
+            });
+        }
 
         ensureBeorningSpellControls();
         ensureBrokenSpellsControls();
@@ -1484,6 +1899,11 @@
         getEffectiveWisdom,
         syncFeatureCounts,
         updateRewardOptions,
+        getRewardTargetRules,
+        getRewardTargets,
+        applyRewardTargets,
+        getBoundRewardsForTarget,
+        refreshRewardTargetSelectors,
         isGeneralVirtue,
         isVirtueAllowedInSelect,
         hasSelectableVirtueOption,
@@ -1492,6 +1912,11 @@
         updateVirtueOptions,
         getVirtueModifiersFromData,
         getVirtueModifiers,
+        hasProwessVirtue,
+        getProwessAttribute,
+        getProwessTNBonus,
+        setProwessAttribute,
+        syncProwessUI,
         generateRewardSelectors,
         generateVirtueSelectors,
         getCustomRewards,
