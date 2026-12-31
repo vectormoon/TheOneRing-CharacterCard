@@ -711,11 +711,7 @@
             }
         }
 
-        if (isChampion && enemyLoreSelect && enemyLoreSelect.value) {
-            trait3Feature.value = `${featureData.name}（${enemyLoreSelect.value}）`;
-        } else {
-            trait3Feature.value = featureData.name;
-        }
+        trait3Feature.value = featureData.name;
 
         if (updateShadowPath && !app.state.isRestoring) {
             const shadowPathInput = document.getElementById('shadow_path');
