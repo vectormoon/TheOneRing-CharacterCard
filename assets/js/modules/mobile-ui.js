@@ -237,20 +237,57 @@
         if (hud) hud.setAttribute('aria-expanded', 'false');
     }
 
-    function syncResourceCard(id, current, maximum, isAlert) {
+    function syncResourceCard(id, current, maximum, threshold, thresholdLabel, isAlert) {
         const card = document.getElementById(`${id}_group`);
+        const statusBox = card ? card.closest('.square-box-small') : null;
         const meter = document.getElementById(`${id}_meter`);
         const limit = document.getElementById(`${id}_limit`);
         const alert = document.getElementById(`${id}_alert`);
+        const fill = document.getElementById(`${id}_fill`);
+        const danger = document.getElementById(`${id}_danger`);
+        const mark = document.getElementById(`${id}_mark`);
+        const thresholdEl = document.getElementById(`${id}_threshold`);
         if (!card || !meter || !limit || !alert) return;
 
         const max = Math.max(0, Number(maximum?.textContent) || 0);
-        const value = Number(current?.value) || 0;
+        const value = Math.max(0, Number(current?.value) || 0);
+        const safeThreshold = Math.max(0, Number(threshold) || 0);
         meter.max = Math.max(1, max);
         meter.value = Math.max(0, Math.min(value, max));
+
+        const fillPct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+        const dangerPct = max > 0 ? Math.max(0, Math.min(100, (safeThreshold / max) * 100)) : 0;
+        if (fill) fill.style.width = `${fillPct}%`;
+        if (danger) danger.style.width = `${dangerPct}%`;
+        if (mark) {
+            mark.hidden = !(max > 0 && safeThreshold > 0);
+            mark.style.left = `${dangerPct}%`;
+        }
+
         if (limit.textContent !== String(max)) limit.textContent = String(max);
+        if (thresholdEl) {
+            const nextText = `${thresholdLabel} ≤ ${safeThreshold}`;
+            if (thresholdEl.textContent !== nextText) thresholdEl.textContent = nextText;
+            thresholdEl.classList.toggle('is-reached', max > 0 && value <= safeThreshold);
+        }
         card.classList.toggle('is-alert', isAlert);
+        if (statusBox) statusBox.classList.toggle('is-alert', isAlert);
         alert.hidden = !isAlert;
+    }
+
+    function syncVitalStepperStates() {
+        document.querySelectorAll('.mobile-vital-stepper').forEach((wrapper) => {
+            const input = wrapper.querySelector('input[type="number"]');
+            const minusBtn = wrapper.querySelector('.mobile-stepper-btn-minus');
+            if (!input || !minusBtn) return;
+            const parsed = parseInt(input.value, 10);
+            const currentVal = Number.isNaN(parsed) ? 0 : parsed;
+            const minAttr = input.getAttribute('min');
+            const minVal = minAttr !== null && minAttr !== '' && !Number.isNaN(parseInt(minAttr, 10))
+                ? parseInt(minAttr, 10)
+                : 0;
+            minusBtn.disabled = Boolean(input.disabled || input.readOnly || currentVal <= minVal);
+        });
     }
 
     function syncMobileHudValues() {
@@ -263,6 +300,9 @@
         const parryEl = document.getElementById('parry_val');
         const protectionEl = document.getElementById('total_protection_val');
         const loadEl = document.getElementById('load_val');
+        const fatigueEl = document.getElementById('fatigue_val');
+        const shadowEl = document.getElementById('shadow_val');
+        const scarEl = document.getElementById('shadow_scar_val');
 
         const hudEnd = document.getElementById('mobile_hud_endurance');
         const hudHope = document.getElementById('mobile_hud_hope');
@@ -291,12 +331,18 @@
             hudLoad.textContent = loadEl && loadEl.value !== '' ? loadEl.value : '0';
         }
 
+        const loadNum = parseInt(loadEl?.value || '0', 10) || 0;
+        const fatigueNum = parseInt(fatigueEl?.value || '0', 10) || 0;
+        const shadowNum = parseInt(shadowEl?.value || '0', 10) || 0;
+        const scarNum = parseInt(scarEl?.value || '0', 10) || 0;
+
         const weary = Boolean(document.getElementById('status_weary')?.checked);
         const miserable = Boolean(document.getElementById('status_miserable')?.checked);
         const wounded = Boolean(document.getElementById('status_wounded')?.checked);
 
-        syncResourceCard('current_endurance', curEndEl, maxEndEl, weary);
-        syncResourceCard('current_hope', curHopeEl, maxHopeEl, miserable);
+        syncResourceCard('current_endurance', curEndEl, maxEndEl, loadNum + fatigueNum, '疲惫', weary);
+        syncResourceCard('current_hope', curHopeEl, maxHopeEl, shadowNum + scarNum, '痛苦', miserable);
+        syncVitalStepperStates();
 
         const endStat = document.getElementById('mobile_hud_endurance_stat');
         if (endStat) endStat.classList.toggle('is-alert', weary);
@@ -614,11 +660,6 @@
         const pointsRow = headerRight.querySelector('.points-row');
         const headerExtra = headerRight.querySelector('.header-extra');
         const travelGear = headerExtra?.querySelector('.travel-gear-item');
-        const primaryResources = document.getElementById('mobile_primary_resources');
-        const resources = [
-            [document.getElementById('current_endurance_group'), document.querySelector('#endurance_status_box .diamond-content')],
-            [document.getElementById('current_hope_group'), document.querySelector('#hope_status_box .diamond-content')]
-        ];
 
         // Print preview can report a narrow viewport after beforeprint fires.
         const mql = typeof window.matchMedia === 'function'
@@ -627,10 +668,6 @@
 
         const syncPlacement = (forceDesktop = false) => {
             const useMobilePlacement = !forceDesktop && Boolean(mql && mql.matches);
-            resources.forEach(([group, desktopParent]) => {
-                const parent = useMobilePlacement ? primaryResources : desktopParent;
-                if (group && parent && group.parentNode !== parent) parent.appendChild(group);
-            });
             const pointsParent = useMobilePlacement ? headerExtra : headerRight;
             if (pointsRow && pointsParent && pointsRow.parentNode !== pointsParent) {
                 pointsParent.insertBefore(pointsRow, useMobilePlacement ? travelGear : headerExtra);
@@ -687,33 +724,37 @@
 
     function setupVitalSteppers() {
         const adjustableResources = [
-            ['current_endurance', '当前耐力'],
-            ['current_hope', '当前希望'],
-            ['fatigue_val', '劳顿值'],
-            ['shadow_val', '魔影'],
-            ['shadow_scar_val', '伤疤']
+            ['current_endurance', '当前耐力', true],
+            ['current_hope', '当前希望', true],
+            ['fatigue_val', '劳顿值', false],
+            ['shadow_val', '魔影', false],
+            ['shadow_scar_val', '伤疤', false]
         ];
+        const minusIcon = '<svg class="mobile-stepper-icon" viewBox="0 0 16 16" aria-hidden="true">'
+            + '<path d="M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+        const plusIcon = '<svg class="mobile-stepper-icon" viewBox="0 0 16 16" aria-hidden="true">'
+            + '<path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
-        adjustableResources.forEach(([id, label]) => {
+        adjustableResources.forEach(([id, label, isPrimary]) => {
             const input = document.getElementById(id);
             if (!input || !input.parentNode) return;
             if (input.parentNode.classList && input.parentNode.classList.contains('mobile-vital-stepper')) {
                 return;
             }
             const wrapper = document.createElement('div');
-            wrapper.className = 'mobile-vital-stepper';
+            wrapper.className = `mobile-vital-stepper ${isPrimary ? 'is-primary-stepper' : 'is-secondary-stepper'}`;
 
             const minusBtn = document.createElement('button');
             minusBtn.type = 'button';
-            minusBtn.className = 'mobile-stepper-btn';
-            minusBtn.textContent = '−';
+            minusBtn.className = 'mobile-stepper-btn mobile-stepper-btn-minus';
+            minusBtn.innerHTML = minusIcon;
             minusBtn.setAttribute('aria-label', `减少${label}`);
             minusBtn.addEventListener('click', () => stepNumericInput(input, -1));
 
             const plusBtn = document.createElement('button');
             plusBtn.type = 'button';
-            plusBtn.className = 'mobile-stepper-btn';
-            plusBtn.textContent = '+';
+            plusBtn.className = 'mobile-stepper-btn mobile-stepper-btn-plus';
+            plusBtn.innerHTML = plusIcon;
             plusBtn.setAttribute('aria-label', `增加${label}`);
             plusBtn.addEventListener('click', () => stepNumericInput(input, 1));
 
@@ -722,6 +763,8 @@
             wrapper.appendChild(input);
             wrapper.appendChild(plusBtn);
         });
+
+        syncVitalStepperStates();
     }
 
     function setupPwa() {

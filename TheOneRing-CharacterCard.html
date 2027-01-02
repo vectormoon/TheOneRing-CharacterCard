@@ -404,18 +404,30 @@
                 </div>
 
                 <div class="header-extra">
-                    <div class="mobile-primary-resources" id="mobile_primary_resources"></div>
                     <div class="secondary-stats-container">
                          <div class="diamond-box diamond-box-small square-box-small" id="endurance_status_box">
                             <div class="diamond-content">
-                                <div class="attr-tn"><label for="load_val">负重</label><input type="number" inputmode="numeric" id="load_val" name="load_val" min="0" readonly></div>
+                                <div class="attr-tn" id="load_stat_row"><label for="load_val">负重<span class="mobile-auto-badge" aria-hidden="true">自动</span></label><input type="number" inputmode="numeric" id="load_val" name="load_val" min="0" readonly aria-readonly="true"></div>
                                 <div class="attr-val"><label for="fatigue_val">劳顿值</label><input type="number" inputmode="numeric" id="fatigue_val" name="fatigue_val" min="0" value="0"></div>
                                 <div class="attr-derived" id="current_endurance_group">
-                                    <label for="current_endurance">当前耐力</label>
-                                    <input type="number" inputmode="numeric" id="current_endurance" class="current-stat-input-diamond">
+                                    <div class="mobile-resource-head">
+                                        <label for="current_endurance">当前耐力</label>
+                                        <span class="mobile-resource-alert" id="current_endurance_alert" hidden>疲惫</span>
+                                    </div>
+                                    <input type="number" inputmode="numeric" id="current_endurance" min="0" class="current-stat-input-diamond" aria-describedby="current_endurance_meta">
                                     <div class="mobile-resource-summary">
-                                        <progress id="current_endurance_meter" max="1" value="0" aria-hidden="true"></progress>
-                                        <div>上限 <span id="current_endurance_limit">0</span><span class="mobile-resource-alert" id="current_endurance_alert" hidden>疲惫</span></div>
+                                        <progress id="current_endurance_meter" class="mobile-resource-meter-native" max="1" value="0" aria-hidden="true"></progress>
+                                        <div class="mobile-resource-track" aria-hidden="true">
+                                            <div class="mobile-resource-track-clip">
+                                                <span class="mobile-resource-fill" id="current_endurance_fill"></span>
+                                                <span class="mobile-resource-danger" id="current_endurance_danger"></span>
+                                            </div>
+                                            <span class="mobile-resource-threshold-mark" id="current_endurance_mark" hidden></span>
+                                        </div>
+                                        <div class="mobile-resource-meta" id="current_endurance_meta">
+                                            <span>上限 <span id="current_endurance_limit">0</span></span>
+                                            <span class="mobile-resource-threshold-text" id="current_endurance_threshold">疲惫 ≤ 0</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -425,11 +437,24 @@
                                 <div class="attr-tn"><label for="shadow_val">魔影</label><input type="number" inputmode="numeric" id="shadow_val" name="shadow_val" min="0" value="0"></div>
                                 <div class="attr-val"><label for="shadow_scar_val">伤疤</label><input type="number" inputmode="numeric" id="shadow_scar_val" name="shadow_scar_val" min="0" value="0"></div>
                                 <div class="attr-derived" id="current_hope_group">
-                                    <label for="current_hope">当前希望</label>
-                                    <input type="number" inputmode="numeric" id="current_hope" class="current-stat-input-diamond">
+                                    <div class="mobile-resource-head">
+                                        <label for="current_hope">当前希望</label>
+                                        <span class="mobile-resource-alert" id="current_hope_alert" hidden>痛苦</span>
+                                    </div>
+                                    <input type="number" inputmode="numeric" id="current_hope" min="0" class="current-stat-input-diamond" aria-describedby="current_hope_meta">
                                     <div class="mobile-resource-summary">
-                                        <progress id="current_hope_meter" max="1" value="0" aria-hidden="true"></progress>
-                                        <div>上限 <span id="current_hope_limit">0</span><span class="mobile-resource-alert" id="current_hope_alert" hidden>痛苦</span></div>
+                                        <progress id="current_hope_meter" class="mobile-resource-meter-native" max="1" value="0" aria-hidden="true"></progress>
+                                        <div class="mobile-resource-track" aria-hidden="true">
+                                            <div class="mobile-resource-track-clip">
+                                                <span class="mobile-resource-fill" id="current_hope_fill"></span>
+                                                <span class="mobile-resource-danger" id="current_hope_danger"></span>
+                                            </div>
+                                            <span class="mobile-resource-threshold-mark" id="current_hope_mark" hidden></span>
+                                        </div>
+                                        <div class="mobile-resource-meta" id="current_hope_meta">
+                                            <span>上限 <span id="current_hope_limit">0</span></span>
+                                            <span class="mobile-resource-threshold-text" id="current_hope_threshold">痛苦 ≤ 0</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

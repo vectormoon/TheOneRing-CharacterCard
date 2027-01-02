@@ -2472,7 +2472,27 @@ runTest('CR-26: Mobile HUD opens in-place quick-adjust drawer, steps vitals, syn
     assert.equal(document.getElementById('mobile_hud_endurance').textContent, '24/25', 'HUD endurance updated');
     assert.equal(Number(document.getElementById('current_endurance_meter').value), 24, 'Inline resource meter updated');
     assert.equal(document.getElementById('current_endurance_limit').textContent, '25', 'Inline resource limit displayed');
+    assert.equal(document.getElementById('current_endurance_threshold').textContent, '疲惫 ≤ 24', 'Inline weary threshold displayed');
+    assert.equal(document.getElementById('current_endurance_threshold').classList.contains('is-reached'), true, 'Weary threshold marked reached');
+    assert.equal(document.getElementById('current_endurance_mark').hidden, false, 'Threshold tick mark shown when threshold > 0');
+    assert.equal(document.getElementById('current_endurance_fill').style.width, '96%', 'Endurance fill bar reflects 24/25');
+    assert.equal(document.getElementById('current_endurance_danger').style.width, '96%', 'Endurance threshold danger zone reflects 24/25');
     assert.equal(document.getElementById('current_endurance_alert').hidden, false, 'Inline weary alert visible');
+    assert.equal(document.getElementById('endurance_status_box').classList.contains('is-alert'), true, 'Unified endurance card enters alert state');
+    assert.equal(document.getElementById('current_endurance_group').closest('#endurance_status_box').id, 'endurance_status_box', 'Current endurance stays inside unified endurance card');
+
+    // Stepper minus buttons disable cleanly at 0 and enable above 0
+    const shadowMinus = document.getElementById('shadow_val').parentNode.querySelector('.mobile-stepper-btn-minus');
+    const shadowPlus = document.getElementById('shadow_val').parentNode.querySelector('.mobile-stepper-btn-plus');
+    assert.equal(shadowMinus.disabled, true, 'Shadow minus disabled at 0');
+    shadowPlus.click();
+    assert.equal(document.getElementById('shadow_val').value, '1', 'Shadow incremented to 1');
+    assert.equal(shadowMinus.disabled, false, 'Shadow minus enabled at 1');
+    assert.equal(document.getElementById('current_hope_threshold').textContent, '痛苦 ≤ 1', 'Hope threshold updates live');
+    shadowMinus.click();
+    assert.equal(document.getElementById('shadow_val').value, '0', 'Shadow decremented back to 0');
+    assert.equal(shadowMinus.disabled, true, 'Shadow minus re-disables at 0');
+
     assert.equal(document.getElementById('status_weary').checked, true, 'Weary auto-triggered at threshold');
     assert.equal(document.getElementById('hud_drawer_weary_btn').classList.contains('is-active'), true, 'Drawer weary chip active');
     assert.equal(
