@@ -284,10 +284,14 @@
                         </span>
                     </h2>
                     <button type="button" class="feature-drawer-toggle" aria-expanded="false" aria-controls="combat_rewards_panel">
-                        <span>勋绩 <span class="feature-selection-count">0</span></span>
+                        <span class="feature-drawer-toggle-label">勋绩 <span class="feature-selection-count">0</span></span>
                     </button>
                 </div>
                 <div id="combat_rewards_panel" class="feature-drawer-content">
+                    <div class="feature-drawer-header">
+                        <span class="feature-drawer-title">勋绩</span>
+                        <span class="feature-drawer-meta" id="combat_rewards_meta">未解锁</span>
+                    </div>
                     <p class="feature-empty">填写英勇等级后可选择勋绩。</p>
                     <div id="rewards_container"></div>
                 </div>
@@ -303,10 +307,14 @@
                         </span>
                     </h2>
                     <button type="button" class="feature-drawer-toggle" aria-expanded="false" aria-controls="combat_virtues_panel">
-                        <span>美德 <span class="feature-selection-count">0</span></span>
+                        <span class="feature-drawer-toggle-label">美德 <span class="feature-selection-count">0</span></span>
                     </button>
                 </div>
                 <div id="combat_virtues_panel" class="feature-drawer-content">
+                    <div class="feature-drawer-header">
+                        <span class="feature-drawer-title">美德</span>
+                        <span class="feature-drawer-meta" id="combat_virtues_meta">未解锁</span>
+                    </div>
                     <p class="feature-empty">填写智慧等级后可选择美德。</p>
                     <div id="virtues_container"></div>
                 </div>
@@ -407,7 +415,7 @@
                     <div class="secondary-stats-container">
                          <div class="diamond-box diamond-box-small square-box-small" id="endurance_status_box">
                             <div class="diamond-content">
-                                <div class="attr-tn" id="load_stat_row"><label for="load_val">负重<span class="mobile-auto-badge" aria-hidden="true">自动</span></label><input type="number" inputmode="numeric" id="load_val" name="load_val" min="0" readonly aria-readonly="true"></div>
+                                <div class="attr-tn" id="load_stat_row"><label for="load_val">负重</label><input type="number" inputmode="numeric" id="load_val" name="load_val" min="0" readonly aria-readonly="true" title="由装备负重自动汇总"></div>
                                 <div class="attr-val"><label for="fatigue_val">劳顿值</label><input type="number" inputmode="numeric" id="fatigue_val" name="fatigue_val" min="0" value="0"></div>
                                 <div class="attr-derived" id="current_endurance_group">
                                     <div class="mobile-resource-head">

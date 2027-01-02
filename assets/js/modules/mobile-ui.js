@@ -14,13 +14,24 @@
         ['mobileHudDrawer', 'mobile_hud_drawer_close']
     ];
 
-    function createLoreToggleButton(box) {
+    function createLoreToggleButton(box, isCompactIcon) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'mobile-lore-toggle';
+        btn.className = isCompactIcon ? 'mobile-lore-toggle is-icon-toggle' : 'mobile-lore-toggle';
         btn.setAttribute('aria-expanded', 'false');
         if (box && box.id) {
             btn.setAttribute('aria-controls', box.id);
+        }
+        if (isCompactIcon) {
+            btn.setAttribute('aria-label', '查看效果详情');
+            btn.title = '查看效果详情';
+            btn.innerHTML =
+                '<svg class="mobile-lore-info-icon" viewBox="0 0 20 20" aria-hidden="true">' +
+                '<circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/>' +
+                '<circle cx="10" cy="6.6" r="1" fill="currentColor"/>' +
+                '<path d="M10 9.4v4.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
+                '</svg>';
+            return btn;
         }
         btn.innerHTML =
             '<span class="mobile-lore-toggle-label">详情</span>' +
@@ -34,6 +45,12 @@
         if (!container || !toggleBtn) return;
         container.classList.toggle('is-lore-open', isOpen);
         toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        if (toggleBtn.classList.contains('is-icon-toggle')) {
+            const labelText = isOpen ? '收起效果详情' : '查看效果详情';
+            toggleBtn.setAttribute('aria-label', labelText);
+            toggleBtn.title = labelText;
+            return;
+        }
         const label = toggleBtn.querySelector('.mobile-lore-toggle-label');
         if (label) {
             label.textContent = isOpen ? '收起' : '详情';
@@ -48,7 +65,7 @@
             return false;
         }
         const virtueSelect = container.querySelector('.virtue-select');
-        if (virtueSelect && !virtueSelect.value && box.dataset && box.dataset.virtueKind !== 'locked') {
+        if (virtueSelect && !virtueSelect.value) {
             return false;
         }
         return true;
@@ -60,6 +77,7 @@
         boxes.forEach((box) => {
             const container = box.closest('.info-item, .trait-box');
             if (!container) return;
+            const isFeatureSlot = Boolean(container.closest('#rewards_container, #virtues_container'));
             const showToggle = shouldShowLoreToggle(container, box);
             let toggleBtn = null;
             for (let i = 0; i < container.children.length; i += 1) {
@@ -71,7 +89,7 @@
             }
             if (!toggleBtn) {
                 if (!showToggle) return;
-                toggleBtn = createLoreToggleButton(box);
+                toggleBtn = createLoreToggleButton(box, isFeatureSlot);
                 container.insertBefore(toggleBtn, box);
             }
             toggleBtn.hidden = !showToggle;
@@ -150,9 +168,24 @@
             const panel = document.getElementById(button.getAttribute('aria-controls'));
             const count = button.querySelector('.feature-selection-count');
             if (!panel || !count) return;
-            const selected = Array.from(panel.querySelectorAll('.reward-select, .virtue-select'))
-                .filter(select => select.value).length;
-            if (count.textContent !== String(selected)) count.textContent = String(selected);
+            const selects = Array.from(panel.querySelectorAll('.reward-select, .virtue-select'));
+            const total = selects.length;
+            const selected = selects.filter(select => select.value).length;
+            const display = total > 0 ? `${selected}/${total}` : '0';
+            if (count.textContent !== display) count.textContent = display;
+
+            const hasPending = total > 0 && selected < total;
+            const isComplete = total > 0 && selected >= total;
+            button.classList.toggle('has-pending', hasPending);
+            button.classList.toggle('is-complete', isComplete);
+
+            const metaEl = panel.querySelector('.feature-drawer-meta');
+            if (metaEl) {
+                const metaText = total > 0 ? `已选 ${selected} / ${total}` : '未解锁';
+                if (metaEl.textContent !== metaText) metaEl.textContent = metaText;
+                metaEl.classList.toggle('has-pending', hasPending);
+                metaEl.classList.toggle('is-complete', isComplete);
+            }
         });
     }
 
@@ -163,9 +196,18 @@
         section.addEventListener('click', event => {
             const button = event.target.closest('.feature-drawer-toggle');
             if (!button) return;
-            button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+            const willOpen = button.getAttribute('aria-expanded') !== 'true';
+            if (willOpen) {
+                section.querySelectorAll('.feature-drawer-toggle[aria-expanded="true"]').forEach(other => {
+                    if (other !== button) {
+                        other.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+            button.setAttribute('aria-expanded', String(willOpen));
         });
         section.addEventListener('change', syncCombatFeatureCounts);
+        section.addEventListener('input', syncCombatFeatureCounts);
         syncCombatFeatureCounts();
     }
 

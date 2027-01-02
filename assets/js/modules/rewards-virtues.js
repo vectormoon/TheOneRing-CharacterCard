@@ -19,12 +19,12 @@
     ];
     const PROWESS_ATTR_SET = new Set(PROWESS_ATTRIBUTES.map(a => a.key));
     const REWARD_TARGET_RULES = {
-        '贴身': { kind: 'protective', slots: ['armor', 'helmet'], effectLabel: '防护 +2' },
-        '精工': { kind: 'protective', slots: ['armor', 'helmet', 'shield'], effectLabel: '负重 -2' },
-        '加固': { kind: 'protective', slots: ['shield'], effectLabel: '招架 +1' },
-        '致命': { kind: 'combat', effectLabel: '致伤 +2' },
-        '深化': { kind: 'combat', effectLabel: '伤害 +1' },
-        '利刃': { kind: 'combat', effectLabel: '9+ 致命' }
+        '贴身': { kind: 'protective', slots: ['armor', 'helmet'], effectLabel: '防护 +2', emptyHint: '需先装备护甲或头盔' },
+        '精工': { kind: 'protective', slots: ['armor', 'helmet', 'shield'], effectLabel: '负重 -2', emptyHint: '需先装备护具' },
+        '加固': { kind: 'protective', slots: ['shield'], effectLabel: '招架 +1', emptyHint: '需先装备盾牌' },
+        '致命': { kind: 'combat', effectLabel: '致伤 +2', emptyHint: '需先添加作战装备' },
+        '深化': { kind: 'combat', effectLabel: '伤害 +1', emptyHint: '需先添加作战装备' },
+        '利刃': { kind: 'combat', effectLabel: '9+ 致命', emptyHint: '需先添加作战装备' }
     };
     const STRENGTH_SKILLS = [
         { id: 'skill_awe', name: '威慑' },
@@ -190,6 +190,8 @@
                 wrap.hidden = true;
                 wrap.classList.remove('is-bound', 'needs-target', 'is-empty-pool');
                 wrap.removeAttribute('title');
+                delete wrap.dataset.effect;
+                delete wrap.dataset.emptyHint;
             }
             if (pillTextEl) pillTextEl.textContent = '';
             if (descBox) {
@@ -210,6 +212,12 @@
             wrap.classList.toggle('is-bound', isBound);
             wrap.classList.toggle('needs-target', !isBound && hasEligible);
             wrap.classList.toggle('is-empty-pool', !isBound && !hasEligible);
+            wrap.dataset.effect = rule.effectLabel || '';
+            if (!isBound && !hasEligible && rule.emptyHint) {
+                wrap.dataset.emptyHint = rule.emptyHint;
+            } else {
+                delete wrap.dataset.emptyHint;
+            }
             if (isBound) {
                 wrap.title = `已绑定：${matchedOpt.label}（${rule.effectLabel}）· 点击切换或解绑`;
             } else if (hasEligible) {
@@ -1017,7 +1025,7 @@
 
         const placeholder = document.createElement('option');
         placeholder.value = '';
-        placeholder.textContent = '--请选择勋绩--';
+        placeholder.textContent = '选择勋绩';
         select.appendChild(placeholder);
 
         const groups = [
@@ -1541,7 +1549,7 @@
 
             const option = document.createElement('option');
             option.value = "";
-            option.textContent = allowCultural ? "--请选择美德--" : "--通用美德--";
+            option.textContent = allowCultural ? "选择美德" : "选择通用美德";
             select.appendChild(option);
 
             const generalGroup = document.createElement('optgroup');

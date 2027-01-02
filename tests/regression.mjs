@@ -2518,6 +2518,84 @@ runTest('CR-26: Mobile HUD opens in-place quick-adjust drawer, steps vitals, syn
     assert.equal(hud.getAttribute('aria-expanded'), 'false');
 });
 
+runTest('CR-27: Mobile Valour/Wisdom drawers show progress ratios, enforce exclusive accordion, keep lore toggles inline on filled slots only, and expose binding hints', () => {
+    const tab = createTab(createSharedStorage());
+    const { document, app } = tab;
+    const sheet = document.querySelector('.character-sheet');
+
+    const rewardToggle = document.querySelector('.feature-drawer-toggle[aria-controls="combat_rewards_panel"]');
+    const virtueToggle = document.querySelector('.feature-drawer-toggle[aria-controls="combat_virtues_panel"]');
+    const rewardCount = rewardToggle.querySelector('.feature-selection-count');
+    const virtueCount = virtueToggle.querySelector('.feature-selection-count');
+    const rewardMeta = document.getElementById('combat_rewards_meta');
+    const virtueMeta = document.getElementById('combat_virtues_meta');
+
+    // Initial state (Valour 0, Wisdom 0)
+    assert.equal(rewardCount.textContent, '0');
+    assert.equal(virtueCount.textContent, '0');
+    assert.equal(rewardMeta.textContent, '未解锁');
+    assert.equal(virtueMeta.textContent, '未解锁');
+
+    // Exclusive accordion behavior
+    rewardToggle.click();
+    assert.equal(rewardToggle.getAttribute('aria-expanded'), 'true', 'Rewards drawer opens');
+    assert.equal(virtueToggle.getAttribute('aria-expanded'), 'false', 'Virtues drawer stays closed');
+    virtueToggle.click();
+    assert.equal(virtueToggle.getAttribute('aria-expanded'), 'true', 'Virtues drawer opens');
+    assert.equal(rewardToggle.getAttribute('aria-expanded'), 'false', 'Rewards drawer auto-collapses when virtues opens');
+    virtueToggle.click();
+    assert.equal(virtueToggle.getAttribute('aria-expanded'), 'false', 'Clicking open drawer collapses it');
+
+    // Raise Valour & Wisdom to 2 => counts show 0/2 with pending state
+    tab.setSelect('heroic_culture', '巴德一族的人类');
+    tab.setInput('valour', '2', { change: true });
+    tab.setInput('wisdom', '2', { change: true });
+    app.mobileUI.syncLoreToggles(sheet);
+
+    assert.equal(rewardCount.textContent, '0/2', 'Rewards shows selected/total ratio');
+    assert.equal(virtueCount.textContent, '0/2', 'Virtues shows selected/total ratio');
+    assert.equal(rewardToggle.classList.contains('has-pending'), true);
+    assert.equal(virtueToggle.classList.contains('has-pending'), true);
+    assert.equal(rewardMeta.textContent, '已选 0 / 2');
+    assert.equal(virtueMeta.textContent, '已选 0 / 2');
+
+    // Empty slots (including Wisdom slot 1 general-only) must NOT display lore toggle buttons
+    const virtueSlot1 = document.getElementById('virtue_select_1').closest('.info-item');
+    assert.equal(virtueSlot1.querySelector('.mobile-lore-toggle'), null, 'Empty general-only virtue slot has no orphan lore toggle');
+
+    // Selecting a reward shows compact icon toggle and empty-pool binding hint without breaking pill label
+    tab.setSelect('reward_select_1', '贴身');
+    app.mobileUI.syncLoreToggles(sheet);
+    const rewardSlot1 = document.getElementById('reward_select_1').closest('.info-item');
+    const rewardLoreBtn = rewardSlot1.querySelector('.mobile-lore-toggle');
+    assert(rewardLoreBtn && rewardLoreBtn.hidden === false, 'Selected reward displays lore toggle');
+    assert.equal(rewardLoreBtn.classList.contains('is-icon-toggle'), true, 'Feature slot lore toggle uses compact icon style');
+    assert.equal(rewardCount.textContent, '1/2');
+    assert.equal(rewardMeta.textContent, '已选 1 / 2');
+
+    const pillWrap = rewardSlot1.querySelector('.reward-target-pill-wrap');
+    assert.equal(pillWrap.classList.contains('is-empty-pool'), true);
+    assert.equal(pillWrap.dataset.effect, '防护 +2');
+    assert.equal(pillWrap.dataset.emptyHint, '需先装备护甲或头盔');
+
+    // Adding armor transitions binding strip to needs-target and clears emptyHint
+    app.gear.setProtectiveGearSlotData('armor', { name: '链甲衫', value: '3d', load: '9', notes: '链甲' });
+    app.rewards.refreshRewardTargetSelectors();
+    assert.equal(pillWrap.classList.contains('needs-target'), true);
+    assert.equal(pillWrap.dataset.emptyHint, undefined);
+
+    // Selecting both virtues transitions count to complete state
+    tab.setSelect('virtue_select_1', '自信');
+    tab.setSelect('virtue_select_2', '屠龙者');
+    app.mobileUI.syncLoreToggles(sheet);
+    assert.equal(virtueCount.textContent, '2/2');
+    assert.equal(virtueToggle.classList.contains('is-complete'), true);
+    assert.equal(virtueToggle.classList.contains('has-pending'), false);
+    assert.equal(virtueMeta.textContent, '已选 2 / 2');
+    const virtueLoreBtn = virtueSlot1.querySelector('.mobile-lore-toggle');
+    assert(virtueLoreBtn && virtueLoreBtn.hidden === false && virtueLoreBtn.classList.contains('is-icon-toggle'), 'Selected virtue displays inline icon lore toggle');
+});
+
 const failed = results.filter(r => !r.pass);
 console.log(`\nSummary: ${results.length - failed.length}/${results.length} test suites passed.`);
 if (failed.length > 0) process.exit(1);
