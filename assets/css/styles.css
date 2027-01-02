@@ -3623,7 +3623,7 @@ input[type="file"] {
         display: inline-block;
         width: 12px;
         height: 12px;
-        border: 1.5px solid var(--crimson);
+        border: 1.5px solid var(--ink-muted);
         background: var(--parchment-center);
         border-radius: 1px;
     }
@@ -3850,6 +3850,74 @@ input[type="file"] {
         border-right: none;
         padding: 4px 2px;
         min-width: 0;
+    }
+
+    /* Keep the visible rank marker smaller than its touch target. */
+    .skills-section .skills-column {
+        padding: 8px;
+    }
+
+    .skills-section .skills-col-header {
+        padding-bottom: 2px;
+        margin-bottom: 4px;
+    }
+
+    :is(.skills-section, .combat-proficiencies) .skill-item {
+        min-height: 48px;
+        padding: 1px 4px;
+        margin-bottom: 0;
+    }
+
+    :is(.skills-section, .combat-proficiencies) .skill-ranks {
+        gap: 7px;
+        flex-shrink: 0;
+    }
+
+    :is(.skills-section, .combat-proficiencies) .skill-ranks input[type="checkbox"] {
+        width: 30px;
+        height: 44px;
+        border: 0;
+        background: transparent;
+    }
+
+    :is(.skills-section, .combat-proficiencies) .skill-ranks input[type="checkbox"]:is(:hover, :active) {
+        transform: none;
+    }
+
+    :is(.skills-section, .combat-proficiencies) .skill-ranks input[type="checkbox"]::before {
+        inset: 0;
+        width: 22px;
+        height: 22px;
+        margin: auto;
+        border: 1px solid var(--ink-muted);
+        border-radius: 2px;
+        background: var(--parchment-center);
+        transform: none;
+        transition: background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    :is(.skills-section, .combat-proficiencies) .skill-ranks input[type="checkbox"]::after {
+        content: none;
+    }
+
+    :is(.skills-section, .combat-proficiencies) .skill-ranks input[type="checkbox"]:checked::before {
+        border-color: var(--crimson-dark);
+        background: var(--crimson);
+        transform: none;
+    }
+
+    .combat-proficiencies .skill-ranks.prof-or-hint input:nth-child(-n+2):not(:checked)::before {
+        border-color: var(--forest);
+        background: var(--forest-soft);
+    }
+
+    .skills-section .specialization-container input[type="checkbox"]::before {
+        content: '';
+        position: absolute;
+        width: 32px;
+        height: 44px;
+        inset: 50% auto auto 50%;
+        transform: translate(-50%, -50%) rotate(-45deg);
     }
 
     .attributes-section {
@@ -5244,6 +5312,14 @@ input[type="file"] {
     .skill-ranks input[type="checkbox"] {
         width: 27px;
         height: 27px;
+    }
+
+    :is(.skills-section, .combat-proficiencies) .skill-ranks {
+        gap: 5px;
+    }
+
+    :is(.skills-section, .combat-proficiencies) .skill-ranks input[type="checkbox"] {
+        width: 27px;
     }
 
     .attributes-section {
