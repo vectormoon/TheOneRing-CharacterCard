@@ -861,6 +861,10 @@ input[type="file"] {
    Skills Section (Official Unboxed 3 Columns with Crimson Vertical Rules)
    ========================================================================== */
 
+.skills-tabs {
+    display: none;
+}
+
 .skills-column {
     grid-column: span 1;
     padding: 2px 10px 4px 4px;
@@ -3860,6 +3864,41 @@ input[type="file"] {
         border-right: none;
         padding: 4px 2px;
         min-width: 0;
+    }
+
+    .skills-tabs.is-ready {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        border-bottom: 1px solid var(--rule-line-strong);
+        margin-bottom: -8px;
+    }
+
+    .skills-tabs button {
+        min-height: 44px;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        background: transparent;
+        color: var(--ink-secondary);
+        font: 600 16px var(--font-body);
+        cursor: pointer;
+    }
+
+    .skills-tabs button[aria-selected="true"] {
+        background: var(--ochre-soft);
+        border-bottom-color: var(--ochre);
+        color: var(--crimson-dark);
+        font-weight: 800;
+    }
+
+    .skills-tabs button:focus-visible {
+        outline: 2px solid var(--crimson);
+        outline-offset: -2px;
+    }
+
+    .skills-tabs.is-ready ~ .skills-column:not(.is-active),
+    .skills-tabs.is-ready ~ .skills-column .skills-col-header {
+        display: none;
     }
 
     /* Keep the visible rank marker smaller than its touch target. */

@@ -189,6 +189,55 @@
         });
     }
 
+    function setupSkillTabs() {
+        const list = document.querySelector('.skills-tabs');
+        if (!list || typeof window.matchMedia !== 'function') return;
+        const tabs = Array.from(list.querySelectorAll('[role="tab"]'));
+        const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+        const mobile = window.matchMedia(MOBILE_LAYOUT_QUERY);
+
+        function selectTab(index) {
+            tabs.forEach((tab, i) => {
+                tab.setAttribute('aria-selected', String(i === index));
+                tab.tabIndex = i === index ? 0 : -1;
+                panels[i].classList.toggle('is-active', i === index);
+            });
+        }
+
+        function syncLayout() {
+            panels.forEach((panel, i) => {
+                if (mobile.matches) {
+                    panel.setAttribute('role', 'tabpanel');
+                    panel.setAttribute('aria-labelledby', tabs[i].id);
+                } else {
+                    panel.removeAttribute('role');
+                    panel.removeAttribute('aria-labelledby');
+                }
+            });
+        }
+
+        tabs.forEach((tab, i) => {
+            tab.addEventListener('click', () => selectTab(i));
+            tab.addEventListener('keydown', event => {
+                let next;
+                switch (event.key) {
+                    case 'ArrowLeft': next = (i + tabs.length - 1) % tabs.length; break;
+                    case 'ArrowRight': next = (i + 1) % tabs.length; break;
+                    case 'Home': next = 0; break;
+                    case 'End': next = tabs.length - 1; break;
+                    default: return;
+                }
+                event.preventDefault();
+                selectTab(next);
+                tabs[next].focus();
+            });
+        });
+        selectTab(0);
+        syncLayout();
+        mobile.addEventListener('change', syncLayout);
+        list.classList.add('is-ready');
+    }
+
     function setupCombatFeatures() {
         const section = document.getElementById('section_combat');
         if (!section) return;
@@ -868,6 +917,7 @@
         setupResponsivePlacement();
         setupVitalSteppers();
         setupLoreToggles(sheetEl);
+        setupSkillTabs();
         setupCombatFeatures();
         setupMobileHud(sheetEl);
         setupMobileNav();
