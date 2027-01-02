@@ -6,7 +6,8 @@
         ['protectiveGearModal', 'cancel_protective_gear_btn'],
         ['customRewardModal', 'custom_reward_modal_cancel'],
         ['portraitCropModal', 'portrait_crop_cancel'],
-        ['characterRosterModal', 'roster_modal_close']
+        ['characterRosterModal', 'roster_modal_close'],
+        ['mobileHudDrawer', 'mobile_hud_drawer_close']
     ];
 
     function createLoreToggleButton(box) {
@@ -139,6 +140,74 @@
         }
     }
 
+    function syncMobileHudDrawerValues() {
+        const drawer = document.getElementById('mobileHudDrawer');
+        if (!drawer) return;
+
+        const curEnd = (document.getElementById('current_endurance')?.value ?? '').trim() || '0';
+        const maxEnd = (document.getElementById('endurance_val')?.textContent || '0').trim();
+        const curHope = (document.getElementById('current_hope')?.value ?? '').trim() || '0';
+        const maxHope = (document.getElementById('hope_val')?.textContent || '0').trim();
+        const loadNum = parseInt(document.getElementById('load_val')?.value || '0', 10) || 0;
+        const fatigueNum = parseInt(document.getElementById('fatigue_val')?.value || '0', 10) || 0;
+        const shadowNum = parseInt(document.getElementById('shadow_val')?.value || '0', 10) || 0;
+        const scarNum = parseInt(document.getElementById('shadow_scar_val')?.value || '0', 10) || 0;
+        const parry = (document.getElementById('parry_val')?.textContent || '0').trim();
+        const protection = (document.getElementById('total_protection_val')?.textContent || '0D').trim();
+
+        const setText = (id, text) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        };
+
+        setText('mobile_hud_drawer_meta', `招架 ${parry} · 防护 ${protection} · 负重 ${loadNum}`);
+        setText('hud_drawer_endurance_val', curEnd);
+        setText('hud_drawer_endurance_max', `/ ${maxEnd}`);
+        setText('hud_drawer_endurance_hint', `疲惫阈值 ≤ ${loadNum + fatigueNum}`);
+        setText('hud_drawer_hope_val', curHope);
+        setText('hud_drawer_hope_max', `/ ${maxHope}`);
+        setText('hud_drawer_hope_hint', `痛苦阈值 ≤ ${shadowNum + scarNum}`);
+        setText('hud_drawer_fatigue_val', String(fatigueNum));
+        setText('hud_drawer_shadow_val', String(shadowNum));
+
+        const wearyChecked = Boolean(document.getElementById('status_weary')?.checked);
+        const miserableChecked = Boolean(document.getElementById('status_miserable')?.checked);
+        const woundedChecked = Boolean(document.getElementById('status_wounded')?.checked);
+
+        const endCard = document.getElementById('hud_drawer_endurance_card');
+        if (endCard) endCard.classList.toggle('is-alert', wearyChecked);
+        const hopeCard = document.getElementById('hud_drawer_hope_card');
+        if (hopeCard) hopeCard.classList.toggle('is-alert', miserableChecked);
+
+        [
+            ['hud_drawer_weary_btn', wearyChecked],
+            ['hud_drawer_miserable_btn', miserableChecked],
+            ['hud_drawer_wounded_btn', woundedChecked]
+        ].forEach(([btnId, active]) => {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+    }
+
+    function openMobileHudDrawer() {
+        const drawer = document.getElementById('mobileHudDrawer');
+        const hud = document.getElementById('mobile_hud');
+        if (!drawer) return;
+        syncMobileHudDrawerValues();
+        drawer.classList.remove('hidden');
+        if (hud) hud.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeMobileHudDrawer() {
+        const drawer = document.getElementById('mobileHudDrawer');
+        const hud = document.getElementById('mobile_hud');
+        if (!drawer) return;
+        drawer.classList.add('hidden');
+        if (hud) hud.setAttribute('aria-expanded', 'false');
+    }
+
     function syncMobileHudValues() {
         const hud = document.getElementById('mobile_hud');
         if (!hud) return;
@@ -176,17 +245,24 @@
         if (hudLoad) {
             hudLoad.textContent = loadEl && loadEl.value !== '' ? loadEl.value : '0';
         }
+
+        const weary = Boolean(document.getElementById('status_weary')?.checked);
+        const miserable = Boolean(document.getElementById('status_miserable')?.checked);
+        const wounded = Boolean(document.getElementById('status_wounded')?.checked);
+
+        const endStat = document.getElementById('mobile_hud_endurance_stat');
+        if (endStat) endStat.classList.toggle('is-alert', weary);
+        const hopeStat = document.getElementById('mobile_hud_hope_stat');
+        if (hopeStat) hopeStat.classList.toggle('is-alert', miserable);
+
         if (hudFlags) {
             const activeFlags = [];
-            const weary = document.getElementById('status_weary');
-            const miserable = document.getElementById('status_miserable');
-            const wounded = document.getElementById('status_wounded');
-            if (weary && weary.checked) activeFlags.push('疲惫');
-            if (miserable && miserable.checked) activeFlags.push('痛苦');
-            if (wounded && wounded.checked) activeFlags.push('重伤');
+            if (weary) activeFlags.push({ short: '疲', full: '疲惫' });
+            if (miserable) activeFlags.push({ short: '痛', full: '痛苦' });
+            if (wounded) activeFlags.push({ short: '伤', full: '重伤' });
             if (activeFlags.length > 0) {
                 hudFlags.innerHTML = activeFlags
-                    .map((flag) => `<span class="mobile-hud-flag">${flag}</span>`)
+                    .map((flag) => `<span class="mobile-hud-flag" title="${flag.full}" aria-label="${flag.full}">${flag.short}</span>`)
                     .join('');
                 hudFlags.hidden = false;
             } else {
@@ -194,6 +270,8 @@
                 hudFlags.hidden = true;
             }
         }
+
+        syncMobileHudDrawerValues();
     }
 
     function setupMobileHud(sheetEl) {
@@ -207,16 +285,61 @@
             sheetEl.addEventListener('change', syncMobileHudValues);
         }
 
+        const drawer = document.getElementById('mobileHudDrawer');
+        const closeBtn = document.getElementById('mobile_hud_drawer_close');
+        const doneBtn = document.getElementById('mobile_hud_drawer_done');
+        const gotoStatusBtn = document.getElementById('mobile_hud_drawer_goto_status');
+
         hud.addEventListener('click', () => {
-            const statusSection = document.getElementById('section_status');
-            if (!statusSection || typeof statusSection.scrollIntoView !== 'function') return;
-            const reduceMotion = typeof window.matchMedia === 'function'
-                && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            statusSection.scrollIntoView({
-                behavior: reduceMotion ? 'auto' : 'smooth',
-                block: 'start'
-            });
+            if (!drawer) return;
+            if (drawer.classList.contains('hidden')) {
+                openMobileHudDrawer();
+            } else {
+                closeMobileHudDrawer();
+            }
         });
+
+        if (closeBtn) closeBtn.addEventListener('click', closeMobileHudDrawer);
+        if (doneBtn) doneBtn.addEventListener('click', closeMobileHudDrawer);
+        if (gotoStatusBtn) {
+            gotoStatusBtn.addEventListener('click', () => {
+                closeMobileHudDrawer();
+                const statusSection = document.getElementById('section_status');
+                if (!statusSection || typeof statusSection.scrollIntoView !== 'function') return;
+                const reduceMotion = typeof window.matchMedia === 'function'
+                    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                statusSection.scrollIntoView({
+                    behavior: reduceMotion ? 'auto' : 'smooth',
+                    block: 'start'
+                });
+            });
+        }
+        if (drawer) {
+            drawer.addEventListener('click', (event) => {
+                if (event.target === drawer) {
+                    closeMobileHudDrawer();
+                    return;
+                }
+                const stepBtn = event.target.closest('[data-hud-target]');
+                if (stepBtn) {
+                    const targetInput = document.getElementById(stepBtn.dataset.hudTarget);
+                    const delta = parseInt(stepBtn.dataset.hudDelta || '0', 10);
+                    if (targetInput && delta) {
+                        stepNumericInput(targetInput, delta);
+                    }
+                    return;
+                }
+                const condBtn = event.target.closest('[data-hud-condition]');
+                if (condBtn) {
+                    const checkbox = document.getElementById(condBtn.dataset.hudCondition);
+                    if (checkbox) {
+                        checkbox.checked = !checkbox.checked;
+                        checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+                        syncMobileHudValues();
+                    }
+                }
+            });
+        }
 
         if (typeof window.addEventListener !== 'function') return;
 
@@ -227,6 +350,9 @@
                 && window.matchMedia('(max-width: 820px)').matches;
             if (!isMobile) {
                 hud.classList.remove('is-visible');
+                if (drawer && !drawer.classList.contains('hidden')) {
+                    closeMobileHudDrawer();
+                }
                 return;
             }
             const scrollY = window.scrollY || window.pageYOffset || 0;
@@ -593,6 +719,8 @@
     app.mobileUI = {
         syncLoreToggles,
         syncMobileHudValues,
+        openMobileHudDrawer,
+        closeMobileHudDrawer,
         init
     };
 })();

@@ -655,6 +655,7 @@ function createTab(sharedStorage) {
         'assets/js/modules/portrait.js',
         'assets/js/modules/storage.js',
         'assets/js/modules/roster.js',
+        'assets/js/modules/mobile-ui.js',
         'assets/js/main.js'
     ];
     for (const rel of scripts) {
@@ -2440,6 +2441,58 @@ runTest('CR-25: Top roster switcher bar reflects live character name, culture & 
     app.roster.createNewCharacter();
     assert.equal(document.getElementById('roster_bar_count').textContent, '2', 'Roster count increments to 2');
     assert.equal(document.getElementById('roster_bar_name').textContent, '未命名英雄', 'New character resets bar name');
+});
+
+runTest('CR-26: Mobile HUD opens in-place quick-adjust drawer, steps vitals, syncs thresholds & toggles conditions', () => {
+    const tab = createTab(createSharedStorage());
+    const { document } = tab;
+
+    tab.setSelect('heroic_culture', '巴德一族的人类');
+    tab.setInput('body_val', '5', { focus: true, blur: true });
+    tab.setInput('heart_val', '4', { focus: true, blur: true });
+    tab.setInput('fatigue_val', '24', { change: true });
+    assert.equal(document.getElementById('mobile_hud_endurance').textContent, '25/25');
+    assert.equal(document.getElementById('mobile_hud_hope').textContent, '12/12');
+
+    const hud = document.getElementById('mobile_hud');
+    const drawer = document.getElementById('mobileHudDrawer');
+    assert.equal(drawer.classList.contains('hidden'), true, 'HUD drawer starts hidden');
+
+    // Open drawer by tapping HUD
+    hud.click();
+    assert.equal(drawer.classList.contains('hidden'), false, 'HUD click opens quick-adjust drawer');
+    assert.equal(hud.getAttribute('aria-expanded'), 'true');
+    assert.equal(document.getElementById('hud_drawer_endurance_val').textContent, '25');
+    assert.equal(document.getElementById('hud_drawer_endurance_hint').textContent, '疲惫阈值 ≤ 24');
+
+    // Decrement endurance by 1 (25 -> 24 <= 24) => auto-triggers Weary and updates HUD + drawer
+    const endMinus = drawer.querySelector('[data-hud-target="current_endurance"][data-hud-delta="-1"]');
+    endMinus.click();
+    assert.equal(document.getElementById('current_endurance').value, '24', 'Sheet endurance decremented');
+    assert.equal(document.getElementById('mobile_hud_endurance').textContent, '24/25', 'HUD endurance updated');
+    assert.equal(document.getElementById('status_weary').checked, true, 'Weary auto-triggered at threshold');
+    assert.equal(document.getElementById('hud_drawer_weary_btn').classList.contains('is-active'), true, 'Drawer weary chip active');
+    assert.deepEqual(
+        Array.from(document.querySelectorAll('#mobile_hud_flags .mobile-hud-flag')).map(el => el.textContent),
+        ['疲'],
+        'HUD shows compact 疲 flag'
+    );
+
+    // Toggle Wounded directly from drawer
+    const woundedBtn = document.getElementById('hud_drawer_wounded_btn');
+    woundedBtn.click();
+    assert.equal(document.getElementById('status_wounded').checked, true, 'Sheet wounded checkbox toggled on');
+    assert.equal(woundedBtn.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(
+        Array.from(document.querySelectorAll('#mobile_hud_flags .mobile-hud-flag')).map(el => el.textContent),
+        ['疲', '伤'],
+        'HUD shows compact 疲 and 伤 flags'
+    );
+
+    // Close drawer via Done button
+    document.getElementById('mobile_hud_drawer_done').click();
+    assert.equal(drawer.classList.contains('hidden'), true, 'Done closes HUD drawer');
+    assert.equal(hud.getAttribute('aria-expanded'), 'false');
 });
 
 const failed = results.filter(r => !r.pass);

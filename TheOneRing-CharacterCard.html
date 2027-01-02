@@ -19,17 +19,20 @@
 </head>
 <body>
 
-<button type="button" class="mobile-hud" id="mobile_hud" aria-label="快速查看角色状态并跳转至状态区" hidden>
-    <span class="mobile-hud-stat"><span class="mobile-hud-label">耐力</span><strong class="mobile-hud-val" id="mobile_hud_endurance">0/0</strong></span>
-    <span class="mobile-hud-sep" aria-hidden="true">·</span>
-    <span class="mobile-hud-stat"><span class="mobile-hud-label">希望</span><strong class="mobile-hud-val" id="mobile_hud_hope">0/0</strong></span>
-    <span class="mobile-hud-sep" aria-hidden="true">·</span>
-    <span class="mobile-hud-stat"><span class="mobile-hud-label">招架</span><strong class="mobile-hud-val" id="mobile_hud_parry">0</strong></span>
-    <span class="mobile-hud-sep" aria-hidden="true">·</span>
-    <span class="mobile-hud-stat"><span class="mobile-hud-label">防护</span><strong class="mobile-hud-val" id="mobile_hud_protection">0D</strong></span>
-    <span class="mobile-hud-sep" aria-hidden="true">·</span>
-    <span class="mobile-hud-stat"><span class="mobile-hud-label">负重</span><strong class="mobile-hud-val" id="mobile_hud_load">0</strong></span>
-    <span class="mobile-hud-flags" id="mobile_hud_flags" hidden></span>
+<button type="button" class="mobile-hud" id="mobile_hud" aria-label="快速查看并调整角色状态" aria-expanded="false" aria-controls="mobileHudDrawer" hidden>
+    <span class="mobile-hud-stats">
+        <span class="mobile-hud-stat" id="mobile_hud_endurance_stat"><span class="mobile-hud-label">耐力</span><strong class="mobile-hud-val" id="mobile_hud_endurance">0/0</strong></span>
+        <span class="mobile-hud-stat" id="mobile_hud_hope_stat"><span class="mobile-hud-label">希望</span><strong class="mobile-hud-val" id="mobile_hud_hope">0/0</strong></span>
+        <span class="mobile-hud-stat"><span class="mobile-hud-label">招架</span><strong class="mobile-hud-val" id="mobile_hud_parry">0</strong></span>
+        <span class="mobile-hud-stat"><span class="mobile-hud-label">防护</span><strong class="mobile-hud-val" id="mobile_hud_protection">0D</strong></span>
+        <span class="mobile-hud-stat"><span class="mobile-hud-label">负重</span><strong class="mobile-hud-val" id="mobile_hud_load">0</strong></span>
+    </span>
+    <span class="mobile-hud-right">
+        <span class="mobile-hud-flags" id="mobile_hud_flags" hidden></span>
+        <svg class="mobile-hud-chevron" viewBox="0 0 12 8" aria-hidden="true">
+            <path d="M1.5 1.5L6 6.2L10.5 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </span>
 </button>
 
 <div class="character-sheet">
@@ -653,6 +656,90 @@
         </div>
 
         <div id="roster_card_list" class="roster-grid" aria-live="polite"></div>
+    </div>
+</div>
+
+<div id="mobileHudDrawer" class="modal-overlay mobile-hud-drawer-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="mobile_hud_drawer_title">
+    <div class="modal-content mobile-hud-drawer">
+        <div class="mobile-hud-drawer-grabber" aria-hidden="true"></div>
+        <div class="mobile-hud-drawer-header">
+            <div class="mobile-hud-drawer-title-group">
+                <h2 id="mobile_hud_drawer_title">快捷状态调整</h2>
+                <p class="mobile-hud-drawer-subtitle" id="mobile_hud_drawer_meta">招架 0 · 防护 0D · 负重 0</p>
+            </div>
+            <button type="button" id="mobile_hud_drawer_close" class="roster-modal-close" aria-label="关闭快捷状态调整">×</button>
+        </div>
+
+        <div class="mobile-hud-drawer-vitals">
+            <div class="hud-vital-card" id="hud_drawer_endurance_card">
+                <div class="hud-vital-card-head">
+                    <span class="hud-vital-card-label">当前耐力</span>
+                    <span class="hud-vital-card-hint" id="hud_drawer_endurance_hint">疲惫阈值 ≤ 0</span>
+                </div>
+                <div class="hud-vital-stepper">
+                    <button type="button" class="hud-step-btn" data-hud-target="current_endurance" data-hud-delta="-1" aria-label="减少当前耐力">−</button>
+                    <div class="hud-vital-readout">
+                        <strong id="hud_drawer_endurance_val">0</strong>
+                        <span id="hud_drawer_endurance_max">/ 0</span>
+                    </div>
+                    <button type="button" class="hud-step-btn" data-hud-target="current_endurance" data-hud-delta="1" aria-label="增加当前耐力">+</button>
+                </div>
+            </div>
+
+            <div class="hud-vital-card" id="hud_drawer_hope_card">
+                <div class="hud-vital-card-head">
+                    <span class="hud-vital-card-label">当前希望</span>
+                    <span class="hud-vital-card-hint" id="hud_drawer_hope_hint">痛苦阈值 ≤ 0</span>
+                </div>
+                <div class="hud-vital-stepper">
+                    <button type="button" class="hud-step-btn" data-hud-target="current_hope" data-hud-delta="-1" aria-label="减少当前希望">−</button>
+                    <div class="hud-vital-readout">
+                        <strong id="hud_drawer_hope_val">0</strong>
+                        <span id="hud_drawer_hope_max">/ 0</span>
+                    </div>
+                    <button type="button" class="hud-step-btn" data-hud-target="current_hope" data-hud-delta="1" aria-label="增加当前希望">+</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mobile-hud-drawer-secondary">
+            <div class="hud-mini-card">
+                <span class="hud-mini-label">劳顿值</span>
+                <div class="hud-mini-stepper">
+                    <button type="button" class="hud-step-btn hud-step-btn-sm" data-hud-target="fatigue_val" data-hud-delta="-1" aria-label="减少劳顿值">−</button>
+                    <strong class="hud-mini-val" id="hud_drawer_fatigue_val">0</strong>
+                    <button type="button" class="hud-step-btn hud-step-btn-sm" data-hud-target="fatigue_val" data-hud-delta="1" aria-label="增加劳顿值">+</button>
+                </div>
+            </div>
+            <div class="hud-mini-card">
+                <span class="hud-mini-label">魔影</span>
+                <div class="hud-mini-stepper">
+                    <button type="button" class="hud-step-btn hud-step-btn-sm" data-hud-target="shadow_val" data-hud-delta="-1" aria-label="减少魔影">−</button>
+                    <strong class="hud-mini-val" id="hud_drawer_shadow_val">0</strong>
+                    <button type="button" class="hud-step-btn hud-step-btn-sm" data-hud-target="shadow_val" data-hud-delta="1" aria-label="增加魔影">+</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mobile-hud-drawer-conditions" role="group" aria-label="角色状态切换">
+            <button type="button" class="hud-condition-btn" id="hud_drawer_weary_btn" data-hud-condition="status_weary" aria-pressed="false">
+                <span class="hud-condition-box" aria-hidden="true"></span>
+                <span>疲惫</span>
+            </button>
+            <button type="button" class="hud-condition-btn" id="hud_drawer_miserable_btn" data-hud-condition="status_miserable" aria-pressed="false">
+                <span class="hud-condition-box" aria-hidden="true"></span>
+                <span>痛苦</span>
+            </button>
+            <button type="button" class="hud-condition-btn" id="hud_drawer_wounded_btn" data-hud-condition="status_wounded" aria-pressed="false">
+                <span class="hud-condition-box" aria-hidden="true"></span>
+                <span>重伤</span>
+            </button>
+        </div>
+
+        <div class="mobile-hud-drawer-footer">
+            <button type="button" id="mobile_hud_drawer_goto_status" class="hud-drawer-btn hud-drawer-btn-secondary">前往状态区 ›</button>
+            <button type="button" id="mobile_hud_drawer_done" class="hud-drawer-btn hud-drawer-btn-primary">完成</button>
+        </div>
     </div>
 </div>
 
