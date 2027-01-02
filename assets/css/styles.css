@@ -4288,37 +4288,40 @@ input[type="file"] {
         gap: 10px;
     }
 
-    /* Core Attributes: 3-Column Upright Crimson Crest Strip (Zero Overlap) */
+    /* Mobile attributes: manuscript headings and underlined editable values. */
     .attributes-section {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 6px;
-        margin: 2px 0 2px;
+        gap: clamp(6px, 3vw, 20px);
+        margin: 0 0 2px;
+        padding-top: 6px;
     }
 
     .diamond-box:not(.diamond-box-small) {
+        --attribute-rule: #bb995c;
         width: 100%;
         height: auto;
         margin: 0;
         transform: none;
-        border-radius: 6px;
-        border: 1.8px solid var(--crimson);
-        box-shadow:
-            inset 0 0 0 2px var(--parchment-center),
-            inset 0 0 0 3px rgba(158, 30, 36, 0.42),
-            0 2px 6px rgba(43, 36, 29, 0.08);
-        padding: 10px 5px 8px;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+        padding: 10px 0 4px;
     }
 
     .diamond-box:not(.diamond-box-small)::before {
-        top: -5px;
-        left: 50%;
-        transform: translateX(-50%) rotate(45deg);
-        width: 8px;
-        height: 8px;
+        top: 0;
+        left: 6%;
+        width: 88%;
+        height: 1px;
+        border: 0;
+        background: var(--attribute-rule);
     }
 
     .diamond-box:not(.diamond-box-small)::after {
-        display: none;
+        top: 0.5px;
+        right: 50%;
+        transform: translate(50%, -50%) rotate(45deg);
+        border: 1px solid var(--attribute-rule);
+        background: var(--parchment-base);
     }
 
     .diamond-box:not(.diamond-box-small) .diamond-content {
@@ -4328,38 +4331,72 @@ input[type="file"] {
         transform: none;
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 5px 4px;
+        gap: 8px 4px;
         align-items: end;
     }
 
     .diamond-box:not(.diamond-box-small) .attr-title {
         position: static;
         grid-column: 1 / -1;
-        font-size: 14px;
+        font-size: 17px;
         letter-spacing: 0.14em;
-        margin-bottom: 1px;
+        padding-left: 0.14em;
     }
 
     .diamond-box:not(.diamond-box-small) .attr-tn,
     .diamond-box:not(.diamond-box-small) .attr-val {
         position: static;
         width: 100%;
-        gap: 3px;
+        gap: 0;
     }
 
     .diamond-box:not(.diamond-box-small) .attr-tn label,
     .diamond-box:not(.diamond-box-small) .attr-val label {
-        font-size: 11px;
+        font-size: 12px;
+        line-height: 16px;
         color: var(--ink-secondary);
     }
 
-    .diamond-box:not(.diamond-box-small) .attr-tn input,
-    .diamond-box:not(.diamond-box-small) .attr-val input {
+    .diamond-box:not(.diamond-box-small) .attr-tn.has-prowess-tn {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        justify-items: center;
+        justify-self: center;
+        max-width: 52px;
+        column-gap: 2px;
+    }
+
+    .diamond-box:not(.diamond-box-small) .prowess-tn-badge {
+        position: static;
+        grid-area: 1 / 2;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 2px;
+        box-shadow: none;
+    }
+
+    .attributes-section .diamond-box .attr-tn.has-prowess-tn input {
+        grid-column: 1 / -1;
+        min-width: 0;
+        --attribute-rule: var(--crimson);
+        box-shadow: none;
+    }
+
+    .attributes-section .diamond-box .diamond-content :is(.attr-tn, .attr-val) input {
         width: 100%;
         max-width: 52px;
         height: 44px;
-        font-size: 16px;
-        border-radius: 3px;
+        font-size: clamp(21px, 6vw, 24px);
+        border: 0;
+        border-radius: 0;
+        background: linear-gradient(var(--attribute-rule), var(--attribute-rule)) center bottom / 70% 1px no-repeat;
+        box-shadow: none;
+    }
+
+    .attributes-section .diamond-box .diamond-content input:focus {
+        background: var(--crimson-soft);
+        border-bottom: 2px solid var(--crimson);
+        box-shadow: none;
     }
 
     .diamond-box:not(.diamond-box-small) .attr-derived {
@@ -4367,19 +4404,18 @@ input[type="file"] {
         transform: none;
         grid-column: 1 / -1;
         width: 100%;
-        padding-top: 6px;
-        margin-top: 2px;
-        border-top: 1px solid rgba(158, 30, 36, 0.28);
-        font-size: 11px;
+        padding-top: 0;
+        border-top: 0;
+        font-size: clamp(12px, 3.4vw, 13px);
         display: flex;
-        flex-direction: column;
+        justify-content: center;
         align-items: center;
-        gap: 1px;
+        gap: 4px;
     }
 
     .diamond-box:not(.diamond-box-small) .attr-derived span {
         display: block;
-        font-size: 15px;
+        font-size: 16px;
         line-height: 1.2;
         font-weight: 700;
         color: var(--crimson);
@@ -5063,15 +5099,6 @@ input[type="file"] {
 
     .attributes-section {
         gap: 5px;
-    }
-
-    .diamond-box:not(.diamond-box-small) {
-        padding: 8px 4px 7px;
-    }
-
-    .diamond-box:not(.diamond-box-small) .attr-tn input,
-    .diamond-box:not(.diamond-box-small) .attr-val input {
-        height: 42px;
     }
 
 }
