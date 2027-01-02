@@ -1743,8 +1743,15 @@ runTest('CR-16: New-character creation points guide shows after culture select, 
     const doc = tab.document;
     const row = doc.getElementById('creation_points_row');
     const remainingEl = doc.getElementById('creation_points_remaining');
+    const profBar = doc.getElementById('proficiency_hint_bar');
+    const profRemaining = doc.getElementById('proficiency_remaining');
+    const pairHint = doc.getElementById('proficiency_pair_hint');
+    const freeProgress = doc.getElementById('proficiency_free_progress');
+    assert.equal(profBar.hidden, true);
     const dismissBtn = doc.getElementById('creation_points_dismiss');
     assert(row && remainingEl && dismissBtn, 'Creation guide DOM nodes exist');
+    const favouredBar = doc.getElementById('favoured_hint_bar');
+    assert.equal(row.parentNode, favouredBar.parentNode, 'Points and favoured choices share the skills guide');
 
     // 1. Hidden on blank card before selecting culture
     assert.equal(row.classList.contains('creation-points-inactive'), true, 'Hidden before culture is selected');
@@ -1756,11 +1763,31 @@ runTest('CR-16: New-character creation points guide shows after culture select, 
     assert.equal(row.classList.contains('creation-points-overspent'), false, 'Not overspent initially');
 
     // 3. Smooth cultural combat proficiency free allowance (rank 1 -> rank 2 -> +1 in other = always 0 spent)
+    assert.equal(profBar.hidden, false);
+    assert.equal(profRemaining.textContent, '剩余免费等级 3 / 3');
+    assert.equal(freeProgress.textContent, '0/1 级');
+    clickRank(doc, 'prof_axes', 1);
+    assert.equal(freeProgress.textContent, '1/1 级', 'A non-pair rank uses the unrestricted allowance first');
+    assert.equal(pairHint.textContent, '弓、剑二选一 0/2 级');
+    clickRank(doc, 'prof_axes', 1);
     clickRank(doc, 'prof_bows', 1);
+    assert.equal(pairHint.textContent, '弓、剑二选一 1/2 级');
+    assert.equal(profRemaining.textContent, '剩余免费等级 2 / 3');
+    clickRank(doc, 'prof_swords', 1);
+    assert.equal(freeProgress.textContent, '1/1 级');
+    assert.equal(pairHint.textContent, '弓、剑二选一 1/2 级', 'Two rank-1 choices do not complete the pair');
+    clickRank(doc, 'prof_swords', 1);
     assert.equal(remainingEl.textContent, '10', 'Clicking cultural prof rank 1 does not charge points');
     clickRank(doc, 'prof_bows', 2);
+    assert.equal(profRemaining.textContent, '剩余免费等级 1 / 3');
+    assert.equal(freeProgress.textContent, '0/1 级');
+    clickRank(doc, 'prof_bows', 3);
+    assert.equal(profBar.hidden, true, 'All three free ranks on one weapon match the existing point calculation');
+    clickRank(doc, 'prof_bows', 3);
+    assert.equal(profBar.hidden, false, 'Undo restores the proficiency guide');
     assert.equal(remainingEl.textContent, '10', 'Clicking cultural prof rank 2 stays free');
     clickRank(doc, 'prof_swords', 1);
+    assert.equal(profBar.hidden, true);
     assert.equal(remainingEl.textContent, '10', 'Adding +1 cultural pick stays free');
 
     // Upgrading primary prof from 2 -> 3 costs 6 (remaining 4)
@@ -1773,6 +1800,7 @@ runTest('CR-16: New-character creation points guide shows after culture select, 
     clickRank(doc, 'skill_stealth', 1);
     assert.equal(remainingEl.textContent, '0', 'Exact 10 spent reaches 0 remaining');
     assert.equal(row.classList.contains('creation-points-inactive'), true, 'Guide auto-hides when remaining === 0');
+    assert.equal(favouredBar.hidden, false, 'Spending all points leaves pending specializations visible');
 
     // 4. Unchecking a rank while still in creation re-shows the guide
     clickRank(doc, 'skill_stealth', 1);
@@ -1858,6 +1886,9 @@ runTest('CR-17: Cultural .prof-or-hint and .spec-or-hint cover all 9 cultures, c
         tab.setSelect('heroic_culture', culture);
         const hintedProfs = doc.querySelectorAll('.prof-or-hint').map(el => el.id).sort();
         assert.deepEqual(hintedProfs, [...profPair].sort(), `${culture} prof-or-hint pair`);
+        const weapons = { prof_axes: '斧', prof_bows: '弓', prof_spears: '矛', prof_swords: '剑' };
+        assert.equal(doc.getElementById('proficiency_hint_bar').hidden, false);
+        assert.equal(doc.getElementById('proficiency_pair_hint').textContent, `${profPair.map(id => weapons[id]).join('、')}二选一 0/2 级`);
 
         const hintedSpecs = doc.querySelectorAll('.specialization-container.spec-or-hint input').map(el => el.id).sort();
         assert.deepEqual(hintedSpecs, [...specPair].sort(), `${culture} spec-or-hint pair`);
@@ -1901,6 +1932,7 @@ runTest('CR-17: Cultural .prof-or-hint and .spec-or-hint cover all 9 cultures, c
     assert.equal(doc.querySelectorAll('.spec-or-hint').length, 2, 'Hobbit spec-or-hint active');
     doc.getElementById('creation_points_dismiss').click();
     assert.equal(doc.querySelectorAll('.prof-or-hint').length, 0, 'Dismissing guide hides prof-or-hint');
+    assert.equal(doc.getElementById('proficiency_hint_bar').hidden, true);
     assert.equal(doc.querySelectorAll('.spec-or-hint').length, 0, 'Dismissing guide hides spec-or-hint');
 
     // 6. Growth signal (valour >= 2) also hides both hints
@@ -1910,6 +1942,7 @@ runTest('CR-17: Cultural .prof-or-hint and .spec-or-hint cover all 9 cultures, c
     assert.equal(growthTab.document.querySelectorAll('.spec-or-hint').length, 2);
     growthTab.setInput('valour', '2', { change: true });
     assert.equal(growthTab.document.querySelectorAll('.prof-or-hint').length, 0, 'Valour >= 2 hides prof-or-hint');
+    assert.equal(growthTab.document.getElementById('proficiency_hint_bar').hidden, true);
     assert.equal(growthTab.document.querySelectorAll('.spec-or-hint').length, 0, 'Valour >= 2 hides spec-or-hint');
 });
 
@@ -2218,6 +2251,8 @@ runTest('CR-21: Calling auto-fills shadow path (preserving custom text), highlig
     assert.equal(oDoc.querySelectorAll('.spec-or-hint').length, 0, 'Culture hints clear at 3 total');
     assert.equal(oDoc.querySelectorAll('.spec-calling-hint').length, 0, 'Calling hints clear at 3 total');
     assert.equal(oDoc.getElementById('favoured_hint_bar').hidden, true);
+    assert.equal(oDoc.getElementById('creation_points_row').classList.contains('creation-points-inactive'), false,
+        'Completing specializations leaves unspent creation points visible');
 
     // 5. Custom shadow path text is NOT overwritten when switching calling
     overlapTab.setInput('shadow_path', '自定黑暗宿命', { change: true });

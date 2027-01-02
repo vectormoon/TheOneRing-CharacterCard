@@ -187,7 +187,16 @@
         </div>
 
         <div class="skills-section" id="skills_section">
-            <div class="favoured-hint-bar" id="favoured_hint_bar" aria-live="polite" hidden></div>
+            <div class="favoured-hint-bar creation-guide">
+                <div class="favoured-hint-choices" id="favoured_hint_bar" aria-live="polite" hidden></div>
+                <div class="creation-points-row creation-points-inactive" id="creation_points_row">
+                    <span class="creation-points-status" role="status" aria-atomic="true">
+                        <span class="creation-points-label">开卡点数</span>
+                        <span class="creation-points-figures">剩余 <span id="creation_points_remaining">10</span> / 10</span>
+                    </span>
+                    <button type="button" class="creation-points-dismiss" id="creation_points_dismiss" title="关闭开卡指引" aria-label="关闭开卡指引">×</button>
+                </div>
+            </div>
             <div class="mobile-skills-legend" aria-hidden="true">
                 <span class="legend-item"><span class="legend-diamond"></span>专精（优势）</span>
                 <span class="legend-item"><span class="legend-square"></span>技艺等级 1–5</span>
@@ -222,6 +231,18 @@
         </div>
 
         <div class="combat-features-section" id="section_combat">
+            <div class="favoured-hint-bar proficiency-hint-bar" id="proficiency_hint_bar" role="status" aria-atomic="true" hidden>
+                <span class="favoured-hint-prefix">待选熟练</span>
+                <span class="favoured-hint-chip is-culture">
+                    <span class="favoured-hint-swatch" aria-hidden="true"></span>
+                    <span id="proficiency_pair_hint"></span>
+                </span>
+                <span class="favoured-hint-chip is-free">
+                    <span class="favoured-hint-swatch" aria-hidden="true"></span>
+                    任选一项 <span id="proficiency_free_progress"></span>
+                </span>
+                <span class="proficiency-remaining" id="proficiency_remaining"></span>
+            </div>
             <div class="combat-proficiencies">
                 <h2>战斗熟练</h2>
                 <div class="skill-item"><label>斧</label><div class="skill-ranks" id="prof_axes"></div></div>
@@ -343,14 +364,6 @@
                     <div class="info-item adventure-points"><label for="adventure_points">冒险点</label><input type="number" inputmode="numeric" id="adventure_points" name="adventure_points" value="0"></div>
                     <div class="info-item skill-points"><label for="skill_points">技能点</label><input type="number" inputmode="numeric" id="skill_points" name="skill_points" value="0"></div>
                     <div class="info-item fellowship-points"><label for="fellowship_points">同盟点</label><input type="number" inputmode="numeric" id="fellowship_points" name="fellowship_points" value="0"></div>
-                </div>
-
-                <div class="points-row creation-points-row creation-points-inactive" id="creation_points_row" role="status" aria-live="polite">
-                    <div class="info-item creation-points-status">
-                        <span class="creation-points-label">开卡点数</span>
-                        <span class="creation-points-figures">剩余 <span id="creation_points_remaining">10</span> / 10</span>
-                        <button type="button" class="creation-points-dismiss" id="creation_points_dismiss" title="结束开卡点数指引" aria-label="结束开卡点数指引">×</button>
-                    </div>
                 </div>
 
                 <div class="header-extra">

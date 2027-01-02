@@ -2125,7 +2125,7 @@ input[type="file"] {
     gap: 4px;
 }
 
-.header-right .points-row:not(.creation-points-row) .info-item {
+.header-right .points-row .info-item {
     flex-direction: column;
     align-items: center;
     gap: 2px;
@@ -2134,7 +2134,7 @@ input[type="file"] {
     border: none;
 }
 
-.header-right .points-row:not(.creation-points-row) .info-item label {
+.header-right .points-row .info-item label {
     margin-bottom: 0;
     white-space: nowrap;
     font-size: 11px;
@@ -2143,7 +2143,7 @@ input[type="file"] {
     order: 2;
 }
 
-.header-right .points-row:not(.creation-points-row) .info-item input[type="number"] {
+.header-right .points-row .info-item input[type="number"] {
     order: 1;
     width: 44px;
     height: 44px;
@@ -2157,51 +2157,78 @@ input[type="file"] {
     background: var(--svg-crimson-emblem) center / contain no-repeat;
 }
 
-.header-right .points-row:not(.creation-points-row) .info-item input[type="number"]:hover,
-.header-right .points-row:not(.creation-points-row) .info-item input[type="number"]:focus {
+.header-right .points-row .info-item input[type="number"]:hover,
+.header-right .points-row .info-item input[type="number"]:focus {
     background: var(--svg-crimson-emblem) center / contain no-repeat;
     box-shadow: var(--focus-ring);
 }
 
-/* New-Character Creation Points Guide Ribbon */
-.header-right .creation-points-row {
-    display: flex;
+/* Creation points and favoured choices can finish independently. */
+.creation-guide:has(> .favoured-hint-choices[hidden] + .creation-points-inactive) {
+    display: none;
 }
 
-.header-right .creation-points-row .creation-points-status {
-    flex: 1 1 100%;
-    flex-direction: row;
+.creation-points-row.creation-points-inactive {
+    display: none;
+}
+
+.favoured-hint-choices:not([hidden]) {
+    display: flex;
     align-items: center;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: inherit;
+    flex: 1 1 360px;
+}
+
+@media screen and (max-width: 720px) {
+    .favoured-hint-choices:not([hidden]) {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: start;
+    }
+
+    .favoured-hint-choices .favoured-hint-chip {
+        grid-column: 2;
+    }
+}
+
+.creation-points-row,
+.creation-points-status {
+    display: flex;
+    align-items: center;
     gap: 6px;
-    padding: 4px 7px 4px 9px;
-    font-size: 11.5px;
-    line-height: 1.3;
-    background: var(--forest-soft);
-    border: 1px solid rgba(53, 82, 64, 0.32);
-    border-left: 3px solid var(--forest);
-    border-radius: var(--radius-xs);
-    color: var(--ink-primary);
+    white-space: nowrap;
+}
+
+.creation-points-row {
+    justify-content: space-between;
+    color: var(--forest);
+    font-size: 12px;
+}
+
+.favoured-hint-choices[hidden] + .creation-points-row {
+    flex-grow: 1;
+}
+
+.favoured-hint-choices:not([hidden]) + .creation-points-row {
+    border-left: 1px solid var(--rule-line);
+    padding-left: 12px;
 }
 
 .creation-points-label {
     font-weight: 700;
-    color: var(--forest);
-    white-space: nowrap;
 }
 
 .creation-points-figures {
-    margin-left: auto;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
-    white-space: nowrap;
 }
 
 .creation-points-dismiss {
     flex: 0 0 auto;
-    width: 18px;
-    height: 18px;
-    margin: 0;
+    width: 24px;
+    height: 24px;
+    margin: -3px -6px -3px 0;
     padding: 0;
     display: inline-flex;
     align-items: center;
@@ -2222,26 +2249,15 @@ input[type="file"] {
     color: var(--forest);
 }
 
-.header-right .creation-points-row.creation-points-overspent .creation-points-status {
+.creation-points-overspent {
+    color: var(--crimson);
     background: var(--crimson-soft);
-    border-color: var(--crimson-edge);
-    border-left-color: var(--crimson);
 }
 
-.header-right .creation-points-row.creation-points-overspent .creation-points-label,
-.header-right .creation-points-row.creation-points-overspent .creation-points-figures {
+.creation-points-overspent .creation-points-dismiss:hover,
+.creation-points-overspent .creation-points-dismiss:focus-visible {
+    background: var(--crimson-soft);
     color: var(--crimson);
-    font-weight: 700;
-}
-
-.header-right .creation-points-row.creation-points-overspent .creation-points-dismiss:hover,
-.header-right .creation-points-row.creation-points-overspent .creation-points-dismiss:focus-visible {
-    background: rgba(158, 30, 36, 0.15);
-    color: var(--crimson);
-}
-
-.header-right .creation-points-row.creation-points-inactive {
-    display: none;
 }
 
 /* Secondary Stats (Official Stone-Sepia Squares for Load/Fatigue/Shadow/Scars
@@ -4335,25 +4351,32 @@ input[type="file"] {
         padding: 12px 10px;
     }
 
-    .header-right .points-row:not(.creation-points-row) .info-item input[type="number"] {
+    .header-right .points-row .info-item input[type="number"] {
         width: 54px;
         height: 54px;
         font-size: 17px;
     }
 
-    .header-right .points-row:not(.creation-points-row) .info-item label {
+    .header-right .points-row .info-item label {
         font-size: 13px;
         margin-top: 4px;
     }
 
-    .header-right .creation-points-row .creation-points-status {
-        padding: 8px 10px 8px 12px;
+    .creation-points-row {
+        width: 100%;
         font-size: 13px;
     }
 
+    .favoured-hint-choices:not([hidden]) + .creation-points-row {
+        padding: 6px 0 0;
+        border-left: none;
+        border-top: 1px solid var(--rule-line);
+    }
+
     .creation-points-dismiss {
-        width: 28px;
-        height: 28px;
+        margin: -4px -6px -4px auto;
+        width: 36px;
+        height: 36px;
         font-size: 16px;
     }
 
@@ -5667,7 +5690,7 @@ input[type="file"] {
     background: rgba(252, 250, 243, 0.78);
     border: 1px solid var(--rule-line);
     border-left: 2.5px solid var(--forest);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.35;
     color: var(--ink-secondary);
 }
@@ -5711,7 +5734,8 @@ input[type="file"] {
     color: var(--forest);
 }
 
-.favoured-hint-chip.is-calling {
+.favoured-hint-chip.is-calling,
+.favoured-hint-chip.is-free {
     color: var(--ochre);
 }
 
@@ -5728,9 +5752,39 @@ input[type="file"] {
     background: rgba(53, 82, 64, 0.24);
 }
 
-.favoured-hint-chip.is-calling .favoured-hint-swatch {
+.favoured-hint-chip.is-calling .favoured-hint-swatch,
+.favoured-hint-chip.is-free .favoured-hint-swatch {
     border: 1.5px solid var(--ochre);
     background: rgba(140, 82, 16, 0.24);
+}
+
+.proficiency-hint-bar {
+    font-variant-numeric: tabular-nums;
+}
+
+.proficiency-hint-bar > span {
+    white-space: nowrap;
+}
+
+.proficiency-remaining {
+    margin-left: auto;
+    font-weight: 600;
+    color: var(--forest);
+}
+
+@media screen and (max-width: 540px) {
+    .proficiency-hint-bar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+    }
+
+    .proficiency-hint-bar .favoured-hint-chip {
+        grid-column: 1 / -1;
+    }
+
+    .proficiency-remaining {
+        grid-area: 1 / 2;
+    }
 }
 
 /* Reward Gear Target — Manuscript Diamond-Separator Inscription (贴身 ◆ 皮革甲) */
