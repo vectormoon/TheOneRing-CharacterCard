@@ -2011,11 +2011,12 @@ runTest('CR-19: Weary and Miserable auto-check at thresholds, highlight, honor m
     const miserableCb = doc.getElementById('status_miserable');
     const wearyTile = doc.getElementById('status_weary_tile');
     const miserableTile = doc.getElementById('status_miserable_tile');
-    const wearyPill = doc.getElementById('status_weary_pill');
 
     // 1. Blank sheet (max = 0) does NOT auto-trigger
     assert.equal(wearyCb.checked, false, 'Blank card does not trigger weary');
     assert.equal(miserableCb.checked, false, 'Blank card does not trigger miserable');
+    assert.equal(doc.getElementById('status_weary_pill'), null, 'Weary threshold pill removed');
+    assert.equal(doc.getElementById('status_miserable_pill'), null, 'Miserable threshold pill removed');
 
     // 2. Setup Barding (endurance +20, hope +8) with Body 5 (max 25), Heart 4 (max 12)
     tab.setSelect('heroic_culture', '巴德一族的人类');
@@ -2031,18 +2032,16 @@ runTest('CR-19: Weary and Miserable auto-check at thresholds, highlight, honor m
     assert.equal(doc.getElementById('load_val').value, '9');
     assert.equal(wearyCb.checked, false, 'Endurance 25 > 19 not weary');
 
-    // 3. Drop endurance to 19 => auto-checks weary with highlight & pill
+    // 3. Drop endurance to 19 => auto-checks weary with highlight
     tab.setInput('current_endurance', '19', { change: true });
     assert.equal(wearyCb.checked, true, 'Endurance 19 <= 19 auto-checks weary');
     assert.equal(wearyTile.classList.contains('is-auto-triggered'), true, 'Weary tile highlighted');
-    assert.equal(wearyPill.hidden, false, 'Weary threshold pill shown');
     assert.equal(doc.getElementById('endurance_status_box').classList.contains('is-condition-active'), true);
 
     // 4. Heal endurance to 20 => auto-unchecks weary
     tab.setInput('current_endurance', '20', { change: true });
     assert.equal(wearyCb.checked, false, 'Healing above threshold auto-clears weary');
     assert.equal(wearyTile.classList.contains('is-auto-triggered'), false);
-    assert.equal(wearyPill.hidden, true);
 
     // 5. Manual check while safe is preserved across safe edits
     wearyCb.checked = true;
