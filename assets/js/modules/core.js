@@ -282,7 +282,9 @@
         if (app.rewards && app.rewards.syncBrokenSpellsUI) {
             app.rewards.syncBrokenSpellsUI({ pruneInvalid: true });
         }
-        updateProficiencyOrHints();
+        if (proficiencyRankContainers.includes(checkbox.parentNode.id)) {
+            updateProficiencyOrHints();
+        }
     }
 
     function getProficiencyRank(containerId) {
@@ -297,7 +299,7 @@
         return true;
     }
 
-    /** 文化初始战斗熟练二选一：未有任一侧升至 2 级前，在两项熟练容器上显示开卡提示。 */
+    /** 免费等级按开卡计费时的分配结果统计，避免把额外购买的等级计入进度。 */
     function updateProficiencyOrHints() {
         proficiencyRankContainers.forEach((id) => {
             const el = document.getElementById(id);
@@ -308,18 +310,39 @@
                 delete el.dataset.orHintTitle;
             }
         });
-        if (!isCreationChoiceHintActive()) return;
+        const hintBar = document.getElementById('proficiency_hint_bar');
         const cultureEl = document.getElementById('heroic_culture');
         const culture = cultureEl ? cultureEl.value : '';
         const pair = typeof cultureCombatProficiencyOrPair !== 'undefined'
             ? cultureCombatProficiencyOrPair[culture]
             : null;
-        if (!pair) return;
-        const [a, b] = pair;
-        const ra = getProficiencyRank(a);
-        const rb = getProficiencyRank(b);
-        if (ra >= 2 || rb >= 2) return;
-        [a, b].forEach((id) => {
+        if (!pair || !isCreationChoiceHintActive()) {
+            if (hintBar) hintBar.hidden = true;
+            return;
+        }
+
+        const ranks = Object.fromEntries(proficiencyRankContainers.map(id => [id, getProficiencyRank(id)]));
+        const baseline = app.creation.computeCultureProfBaseline(culture, ranks);
+        const pairRank = Math.min(2, Math.max(...pair.map(id => baseline[id])));
+        const used = Object.values(baseline).reduce((sum, rank) => sum + rank, 0);
+        if (hintBar) {
+            if (used < 3) {
+                const names = pair.map(id =>
+                    document.getElementById(id).closest('.skill-item').querySelector('label').textContent
+                ).join('、');
+                const setHint = (id, text) => {
+                    const el = document.getElementById(id);
+                    if (el.textContent !== text) el.textContent = text;
+                };
+                setHint('proficiency_pair_hint', `${names}二选一 ${pairRank}/2 级`);
+                setHint('proficiency_free_progress', `${used - pairRank}/1 级`);
+                setHint('proficiency_remaining', `剩余免费等级 ${3 - used} / 3`);
+            }
+            hintBar.hidden = used >= 3;
+        }
+
+        if (pairRank >= 2) return;
+        pair.forEach((id) => {
             const el = document.getElementById(id);
             if (!el) return;
             el.classList.add('prof-or-hint');
