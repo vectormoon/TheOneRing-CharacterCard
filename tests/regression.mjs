@@ -2293,7 +2293,11 @@ runTest('CR-22: Rewards bind to gear items, auto-calculate all 6 built-in effect
 
     assert.equal(swordRow.querySelector('input[data-key="damage"]').value, '6', 'Fell adds +1 damage');
     assert.equal(swordRow.querySelector('input[data-key="injury"]').value, '18 (单手) / 20 (双手)', 'Grievous adds +2 to both 1H and 2H injury');
-    assert(swordRow.querySelector('input[data-key="notes"]').value.includes('利刃（9+致命）'), 'Keen annotates weapon notes');
+    const keenNote = '利刃：攻击命中时，若技艺骰结果为 9，则造成致命一击。';
+    assert.equal(swordRow.querySelector('input[data-key="notes"]').value, '可单手或双手持握；' + keenNote);
+    assert.equal(swordRow.querySelector('.combat-gear-notes').textContent, '可单手或双手持握');
+    assert.equal(swordRow.querySelector('.combat-gear-effect').textContent, keenNote);
+    assert.equal(doc.getElementById('reward_select_3').closest('.info-item').querySelector('.reward-target-pill-wrap').dataset.effect, '命中且技艺骰为 9：致命一击');
 
     // Bind TWO Cunning Make (精工) to TWO different protective items (armor & helmet)
     tab.setSelect('reward_select_4', '精工');
@@ -2348,6 +2352,10 @@ runTest('CR-22: Rewards bind to gear items, auto-calculate all 6 built-in effect
     assert.equal(impRow.querySelector('input[data-key="injury"]').value, '18 (单手) / 20 (双手)');
     assert.equal(imported.document.getElementById('load_val').value, '12');
     assert.equal(imported.document.getElementById('parry_val').textContent, '17');
+    assert.equal(impRow.querySelector('.combat-gear-effect').textContent, keenNote);
+    imported.setSelect('reward_target_3', '');
+    assert.equal(impRow.querySelector('.combat-gear-effect').textContent, '');
+    assert.equal(impRow.querySelector('input[data-key="notes"]').value, '可单手或双手持握');
 
     // Deleting weapon cleanly unbinds rewards
     impRow.click();

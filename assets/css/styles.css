@@ -127,6 +127,8 @@ a,
 .feature-drawer-toggle,
 .feature-drawer-header,
 .feature-empty,
+.combat-gear-notes,
+.combat-gear-effect,
 .combat-gear-edit {
     display: none;
 }
@@ -1831,6 +1833,25 @@ input[type="file"] {
 
 .gear-table tbody tr:hover td {
     background-color: var(--parchment-hover);
+}
+
+@media screen {
+    #combat_gear_body input[data-key="notes"] {
+        display: none;
+    }
+
+    .combat-gear-notes:not(:empty),
+    .combat-gear-effect:not(:empty) {
+        display: block;
+        text-align: left;
+        overflow-wrap: anywhere;
+        color: var(--ink-secondary);
+    }
+
+    .combat-gear-effect:not(:empty) {
+        color: var(--crimson-dark);
+        font-weight: 700;
+    }
 }
 
 .gear-table input {
@@ -7441,6 +7462,7 @@ input[type="file"] {
         margin-top: 6px;
         padding: 6px 28px 6px 25px;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
@@ -7619,8 +7641,17 @@ input[type="file"] {
     }
 
     #combat_gear_body td:first-child > input,
-    #combat_gear_body td:nth-child(5) {
+    #combat_gear_body td:nth-child(5):not(:has(span:not(:empty))) {
         display: none;
+    }
+
+    #combat_gear_body td:nth-child(5) {
+        grid-column: 1 / -1;
+        gap: 4px;
+        padding-top: 6px;
+        border-top: 1px solid var(--rule-line);
+        font-size: 13px;
+        line-height: 1.55;
     }
 
     .combat-gear-edit {

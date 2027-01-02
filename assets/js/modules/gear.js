@@ -181,20 +181,17 @@
             ? applyNumericDeltaToText(base.injury, 2)
             : base.injury;
         const effectiveLoad = base.load;
-        let effectiveNotes = base.notes;
-        if (bound.includes('利刃')) {
-            const trimmed = (effectiveNotes || '').trim();
-            if (!trimmed || trimmed === '—' || trimmed === '-') {
-                effectiveNotes = '利刃（9+致命）';
-            } else if (!trimmed.includes('利刃')) {
-                effectiveNotes = `${trimmed}；利刃（9+致命）`;
-            }
-        }
+        const notes = base.notes.trim();
+        const userNotes = notes === '—' || notes === '-' ? '' : notes;
+        const keenNote = bound.includes('利刃') ? '利刃：攻击命中时，若技艺骰结果为 9，则造成致命一击。' : '';
+        const effectiveNotes = keenNote ? [userNotes, keenNote].filter(Boolean).join('；') : base.notes;
 
         row.querySelector('input[data-key="damage"]').value = effectiveDamage;
         row.querySelector('input[data-key="injury"]').value = effectiveInjury;
         row.querySelector('input[data-key="load"]').value = effectiveLoad;
         row.querySelector('input[data-key="notes"]').value = effectiveNotes;
+        row.querySelector('.combat-gear-notes').textContent = userNotes;
+        row.querySelector('.combat-gear-effect').textContent = keenNote;
         const editButton = row.querySelector('.combat-gear-edit');
         if (editButton) {
             const name = base.name || '未命名装备';
@@ -608,6 +605,13 @@
                 editButton.appendChild(name);
                 editButton.appendChild(caption);
                 cell.appendChild(editButton);
+            } else if (key === 'notes') {
+                const notes = document.createElement('span');
+                notes.className = 'combat-gear-notes';
+                const effect = document.createElement('span');
+                effect.className = 'combat-gear-effect';
+                cell.appendChild(notes);
+                cell.appendChild(effect);
             }
         });
         setCombatGearBaseValues(newRow, data);

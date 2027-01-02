@@ -24,7 +24,7 @@
         '加固': { kind: 'protective', slots: ['shield'], effectLabel: '招架 +1', emptyHint: '需先装备盾牌' },
         '致命': { kind: 'combat', effectLabel: '致伤 +2', emptyHint: '需先添加作战装备' },
         '深化': { kind: 'combat', effectLabel: '伤害 +1', emptyHint: '需先添加作战装备' },
-        '利刃': { kind: 'combat', effectLabel: '9+ 致命', emptyHint: '需先添加作战装备' }
+        '利刃': { kind: 'combat', effectLabel: '命中且技艺骰为 9：致命一击', emptyHint: '需先添加作战装备' }
     };
     const STRENGTH_SKILLS = [
         { id: 'skill_awe', name: '威慑' },
