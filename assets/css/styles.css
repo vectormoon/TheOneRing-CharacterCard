@@ -7581,6 +7581,11 @@ input[type="file"] {
         box-shadow: 0 1px 3px rgba(43, 36, 29, 0.06);
     }
 
+    /* Leave room for both one-handed and two-handed injury values. */
+    #combat_gear_body tr:has(input[data-key="injury"][title*="/"]) {
+        grid-template-columns: 1fr minmax(min(160px, 62%), 1fr) 1fr;
+    }
+
     #combat_gear_body tr:active {
         background-color: var(--parchment-hover);
     }
@@ -7596,9 +7601,10 @@ input[type="file"] {
     }
 
     #combat_gear_body td::before {
-        font-size: 11px;
+        font-family: var(--font-body);
+        font-size: 12px;
         font-weight: 700;
-        color: var(--ink-stone);
+        color: var(--ink-secondary);
         letter-spacing: 0.04em;
         margin-bottom: 2px;
     }
@@ -7618,6 +7624,7 @@ input[type="file"] {
     }
 
     .combat-gear-edit {
+        font-family: var(--font-body);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -7690,8 +7697,9 @@ input[type="file"] {
     #combat_gear_body td:nth-child(2) input,
     #combat_gear_body td:nth-child(3) input,
     #combat_gear_body td:nth-child(4) input {
-        font-family: system-ui, sans-serif;
-        font-variant-numeric: tabular-nums;
+        font-family: 'Cinzel', 'Ringbearer', var(--font-body);
+        font-size: 16px;
+        font-variant-numeric: lining-nums tabular-nums;
         font-weight: 700;
         color: var(--crimson-dark);
     }
