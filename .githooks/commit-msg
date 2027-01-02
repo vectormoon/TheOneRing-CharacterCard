@@ -12,7 +12,7 @@ node - "$MSG_FILE" <<'EOF'
 const fs = require('node:fs');
 
 const msgFile = process.argv[2];
-const raw = fs.readFileSync(msgFile, 'utf8');
+const raw = fs.readFileSync(msgFile, 'utf8').replace(/^\uFEFF/, '');
 const lines = raw.split(/\r?\n/);
 const header = lines.find(line => line.trim() !== '' && !line.trimStart().startsWith('#')) || '';
 
@@ -26,16 +26,16 @@ if (bypassPatterns.some(re => re.test(header))) {
     process.exit(0);
 }
 
-const conventionalRe = /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: \S.*$/;
+const conventionalRe = /^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)\([a-zA-Z0-9][a-zA-Z0-9._/-]*\)!?: \S.*$/;
 
 if (!conventionalRe.test(header)) {
-    console.error('[commit-msg] 提交信息不符合 Conventional Commits 规范。');
+    console.error('[commit-msg] 提交信息不符合 Conventional Commits 规范（必须包含 scope）。');
     console.error(`  当前标题: ${header || '(空)'}`);
-    console.error('  允许格式: <type>[optional (scope)][!]: <description>');
+    console.error('  允许格式: <type>(<scope>)[!]: <description>');
     console.error('  常用类型: feat | fix | docs | style | refactor | perf | test | build | ci | chore | revert');
     console.error('  示例:');
-    console.error('    fix: 修复手动修改生活水平无法恢复的问题');
-    console.error('    feat(ui): add autosave conflict notice banner');
+    console.error('    feat(mobile-ui): simplify attribute layout');
+    console.error('    fix(gear): 修复护甲负重计算异常');
     console.error('    docs(readme): clarify localStorage backup guidance');
     process.exit(1);
 }
