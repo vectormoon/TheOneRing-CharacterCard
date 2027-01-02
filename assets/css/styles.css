@@ -3786,56 +3786,72 @@ input[type="file"] {
     .header-info #personal_traits_section {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: 44px auto auto 44px auto auto;
         column-gap: 10px;
+        row-gap: 0;
         align-content: start;
     }
 
-    .header-info #personal_traits_section :is(.trait1-item, .trait2-item) {
+    .header-info #personal_traits_section > :is(.trait-box, .cultural-blessing) {
         display: contents;
-    }
-
-    #personal_traits_section .trait1-item {
         --trait-column: 1;
+        --trait-row: 1;
     }
 
-    #personal_traits_section .trait2-item {
+    .header-info #personal_traits_section > :is(.trait2-item, .cultural-blessing) {
         --trait-column: 2;
     }
 
-    #personal_traits_section :is(.trait1-item, .trait2-item) > label {
+    .header-info #personal_traits_section > :is(.trait3-item, .cultural-blessing) {
+        --trait-row: 4;
+    }
+
+    .header-info #personal_traits_section > :is(.trait-box, .cultural-blessing) > label {
         grid-column: var(--trait-column);
-        grid-row: 1;
+        grid-row: var(--trait-row);
         width: auto;
         text-align: left;
-        align-self: end;
+        align-self: center;
+        justify-self: start;
         margin-bottom: 0;
     }
 
-    #personal_traits_section :is(.trait1-item, .trait2-item) > select {
+    #personal_traits_section > div > :is(select, input, .calling-feature-controls) {
         grid-column: var(--trait-column);
-        grid-row: 2;
+        grid-row: calc(var(--trait-row) + 1);
+        align-self: start;
         width: 100%;
         min-width: 0;
+    }
+
+    #personal_traits_section :is(select, input) {
         min-height: 44px;
     }
 
-    #personal_traits_section :is(.trait1-item, .trait2-item) > .mobile-lore-toggle {
+    #personal_traits_section .mobile-lore-toggle {
         grid-column: var(--trait-column);
-        grid-row: 3;
-        justify-self: start;
-        min-height: 44px;
-        margin-top: 0;
+        grid-row: var(--trait-row);
+        justify-self: end;
+        width: 44px;
+        height: 44px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
     }
 
-    #personal_traits_section > .trait3-item {
+    #personal_traits_section .mobile-lore-toggle::after {
+        content: none;
+    }
+
+    #personal_traits_section .mobile-lore-toggle[aria-expanded="true"] {
+        color: var(--crimson-dark);
+        background: radial-gradient(circle, var(--crimson-soft) 14px, transparent 15px);
+    }
+
+    #personal_traits_section .is-lore-open > .description-box {
         grid-column: 1 / -1;
-    }
-
-    #personal_traits_section :is(.trait1-item, .trait2-item).is-lore-open > .description-box {
-        grid-column: var(--trait-column);
-        grid-row: 4;
-        align-self: start;
-        margin-top: 0;
+        grid-row: calc(var(--trait-row) + 2);
         overflow-wrap: anywhere;
     }
 
@@ -4215,6 +4231,11 @@ input[type="file"] {
         border-radius: 6px;
         padding: 12px 10px;
         gap: 10px;
+    }
+
+    .header-info #personal_traits_section {
+        row-gap: 0;
+        padding-top: 2px;
     }
 
     .header-info .info-item,

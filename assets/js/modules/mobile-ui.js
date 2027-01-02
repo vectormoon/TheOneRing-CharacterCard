@@ -43,10 +43,20 @@
 
     function setLoreOpenState(container, toggleBtn, isOpen) {
         if (!container || !toggleBtn) return;
+        // Each pair shares a full-width description row on mobile.
+        if (isOpen && container.closest('#personal_traits_section')) {
+            const openInRow = container.matches('.trait1-item, .trait2-item')
+                ? '.trait1-item.is-lore-open, .trait2-item.is-lore-open'
+                : '.trait3-item.is-lore-open, .cultural-blessing.is-lore-open';
+            const sibling = container.parentNode.querySelector(openInRow);
+            if (sibling && sibling !== container) {
+                setLoreOpenState(sibling, sibling.querySelector('.mobile-lore-toggle'), false);
+            }
+        }
         container.classList.toggle('is-lore-open', isOpen);
         toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         if (toggleBtn.classList.contains('is-icon-toggle')) {
-            const labelText = isOpen ? '收起效果详情' : '查看效果详情';
+            const labelText = (isOpen ? '收起' : '查看') + (toggleBtn.dataset.loreName || '效果') + '详情';
             toggleBtn.setAttribute('aria-label', labelText);
             toggleBtn.title = labelText;
             return;
@@ -89,8 +99,16 @@
             }
             if (!toggleBtn) {
                 if (!showToggle) return;
-                toggleBtn = createLoreToggleButton(box, isFeatureSlot);
-                container.insertBefore(toggleBtn, box);
+                const isTrait = container.closest('#personal_traits_section, .cultural-blessing');
+                toggleBtn = createLoreToggleButton(box, isFeatureSlot || isTrait);
+                if (isTrait) {
+                    const label = container.querySelector('label');
+                    toggleBtn.dataset.loreName = label.textContent.trim();
+                    setLoreOpenState(container, toggleBtn, false);
+                    container.insertBefore(toggleBtn, label.nextSibling);
+                } else {
+                    container.insertBefore(toggleBtn, box);
+                }
             }
             toggleBtn.hidden = !showToggle;
             if (!showToggle && container.classList.contains('is-lore-open')) {
@@ -751,6 +769,8 @@
         const pointsRow = headerRight.querySelector('.points-row');
         const headerExtra = headerRight.querySelector('.header-extra');
         const travelGear = headerExtra?.querySelector('.travel-gear-item');
+        const traits = document.getElementById('personal_traits_section');
+        const blessing = identityGroup.querySelector('.cultural-blessing');
 
         // Print preview can report a narrow viewport after beforeprint fires.
         const mql = typeof window.matchMedia === 'function'
@@ -759,6 +779,10 @@
 
         const syncPlacement = (forceDesktop = false) => {
             const useMobilePlacement = !forceDesktop && Boolean(mql && mql.matches);
+            const blessingParent = useMobilePlacement ? traits : identityGroup;
+            if (blessing && blessingParent && blessing.parentNode !== blessingParent) {
+                blessingParent.appendChild(blessing);
+            }
             const pointsParent = useMobilePlacement ? headerExtra : headerRight;
             if (pointsRow && pointsParent && pointsRow.parentNode !== pointsParent) {
                 pointsParent.insertBefore(pointsRow, useMobilePlacement ? travelGear : headerExtra);
