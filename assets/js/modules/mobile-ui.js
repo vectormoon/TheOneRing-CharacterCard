@@ -212,6 +212,22 @@
         if (hud) hud.setAttribute('aria-expanded', 'false');
     }
 
+    function syncResourceCard(id, current, maximum, isAlert) {
+        const card = document.getElementById(`${id}_group`);
+        const meter = document.getElementById(`${id}_meter`);
+        const limit = document.getElementById(`${id}_limit`);
+        const alert = document.getElementById(`${id}_alert`);
+        if (!card || !meter || !limit || !alert) return;
+
+        const max = Math.max(0, Number(maximum?.textContent) || 0);
+        const value = Number(current?.value) || 0;
+        meter.max = Math.max(1, max);
+        meter.value = Math.max(0, Math.min(value, max));
+        if (limit.textContent !== String(max)) limit.textContent = String(max);
+        card.classList.toggle('is-alert', isAlert);
+        alert.hidden = !isAlert;
+    }
+
     function syncMobileHudValues() {
         const hud = document.getElementById('mobile_hud');
         if (!hud) return;
@@ -253,6 +269,9 @@
         const weary = Boolean(document.getElementById('status_weary')?.checked);
         const miserable = Boolean(document.getElementById('status_miserable')?.checked);
         const wounded = Boolean(document.getElementById('status_wounded')?.checked);
+
+        syncResourceCard('current_endurance', curEndEl, maxEndEl, weary);
+        syncResourceCard('current_hope', curHopeEl, maxHopeEl, miserable);
 
         const endStat = document.getElementById('mobile_hud_endurance_stat');
         if (endStat) endStat.classList.toggle('is-alert', weary);
@@ -519,24 +538,41 @@
         });
     }
 
-    function setupMobileHeroPlacement() {
+    function setupResponsivePlacement() {
         const portraitBox = document.querySelector('.portrait-box');
         const gameModeBox = document.querySelector('.info-item.game-mode');
         const headerRight = document.querySelector('.header-right');
         const identityGroup = document.querySelector('.identity-group');
         if (!portraitBox || !headerRight || !identityGroup) return;
+        const pointsRow = headerRight.querySelector('.points-row');
+        const headerExtra = headerRight.querySelector('.header-extra');
+        const travelGear = headerExtra?.querySelector('.travel-gear-item');
+        const primaryResources = document.getElementById('mobile_primary_resources');
+        const resources = [
+            [document.getElementById('current_endurance_group'), document.querySelector('#endurance_status_box .diamond-content')],
+            [document.getElementById('current_hope_group'), document.querySelector('#hope_status_box .diamond-content')]
+        ];
 
         // Print preview can report a narrow viewport after beforeprint fires.
         const mql = typeof window.matchMedia === 'function'
             ? window.matchMedia(MOBILE_LAYOUT_QUERY)
             : null;
 
-        const syncHeroPlacement = (forceDesktop = false) => {
+        const syncPlacement = (forceDesktop = false) => {
             const useMobilePlacement = !forceDesktop && Boolean(mql && mql.matches);
+            resources.forEach(([group, desktopParent]) => {
+                const parent = useMobilePlacement ? primaryResources : desktopParent;
+                if (group && parent && group.parentNode !== parent) parent.appendChild(group);
+            });
+            const pointsParent = useMobilePlacement ? headerExtra : headerRight;
+            if (pointsRow && pointsParent && pointsRow.parentNode !== pointsParent) {
+                pointsParent.insertBefore(pointsRow, useMobilePlacement ? travelGear : headerExtra);
+            }
+
             const targetParent = useMobilePlacement ? identityGroup : headerRight;
             const anchor = useMobilePlacement
                 ? identityGroup.querySelector('.info-item.char-name')
-                : headerRight.querySelector('.points-row');
+                : pointsRow;
 
             if (portraitBox.parentNode !== targetParent) {
                 targetParent.insertBefore(portraitBox, anchor || targetParent.firstChild);
@@ -550,10 +586,10 @@
             }
         };
 
-        syncHeroPlacement(false);
+        syncPlacement(false);
 
         if (mql) {
-            const handleMediaChange = () => syncHeroPlacement(false);
+            const handleMediaChange = () => syncPlacement(false);
             if (typeof mql.addEventListener === 'function') {
                 mql.addEventListener('change', handleMediaChange);
             } else if (typeof mql.addListener === 'function') {
@@ -562,8 +598,8 @@
         }
 
         if (typeof window.addEventListener === 'function') {
-            window.addEventListener('beforeprint', () => syncHeroPlacement(true));
-            window.addEventListener('afterprint', () => syncHeroPlacement(false));
+            window.addEventListener('beforeprint', () => syncPlacement(true));
+            window.addEventListener('afterprint', () => syncPlacement(false));
         }
     }
 
@@ -583,12 +619,15 @@
     }
 
     function setupVitalSteppers() {
-        const inlineVitals = [
+        const adjustableResources = [
             ['current_endurance', '当前耐力'],
-            ['current_hope', '当前希望']
+            ['current_hope', '当前希望'],
+            ['fatigue_val', '劳顿值'],
+            ['shadow_val', '魔影'],
+            ['shadow_scar_val', '伤疤']
         ];
 
-        inlineVitals.forEach(([id, label]) => {
+        adjustableResources.forEach(([id, label]) => {
             const input = document.getElementById(id);
             if (!input || !input.parentNode) return;
             if (input.parentNode.classList && input.parentNode.classList.contains('mobile-vital-stepper')) {
@@ -615,37 +654,6 @@
             wrapper.appendChild(minusBtn);
             wrapper.appendChild(input);
             wrapper.appendChild(plusBtn);
-        });
-
-        const stackedVitals = [
-            ['fatigue_val', '劳顿值'],
-            ['shadow_val', '魔影'],
-            ['shadow_scar_val', '伤疤']
-        ];
-
-        stackedVitals.forEach(([id, label]) => {
-            const input = document.getElementById(id);
-            if (!input || !input.parentNode) return;
-            if (input.parentNode.querySelector('.mobile-stepper-pair')) return;
-
-            const pair = document.createElement('div');
-            pair.className = 'mobile-stepper-pair';
-
-            const minusBtn = document.createElement('button');
-            minusBtn.type = 'button';
-            minusBtn.textContent = '−';
-            minusBtn.setAttribute('aria-label', `减少${label}`);
-            minusBtn.addEventListener('click', () => stepNumericInput(input, -1));
-
-            const plusBtn = document.createElement('button');
-            plusBtn.type = 'button';
-            plusBtn.textContent = '+';
-            plusBtn.setAttribute('aria-label', `增加${label}`);
-            plusBtn.addEventListener('click', () => stepNumericInput(input, 1));
-
-            pair.appendChild(minusBtn);
-            pair.appendChild(plusBtn);
-            input.parentNode.appendChild(pair);
         });
     }
 
@@ -705,7 +713,7 @@
     function init() {
         if (typeof document === 'undefined') return;
         const sheetEl = document.querySelector('.character-sheet');
-        setupMobileHeroPlacement();
+        setupResponsivePlacement();
         setupVitalSteppers();
         setupLoreToggles(sheetEl);
         setupMobileHud(sheetEl);

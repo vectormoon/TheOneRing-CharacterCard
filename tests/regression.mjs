@@ -2470,12 +2470,15 @@ runTest('CR-26: Mobile HUD opens in-place quick-adjust drawer, steps vitals, syn
     endMinus.click();
     assert.equal(document.getElementById('current_endurance').value, '24', 'Sheet endurance decremented');
     assert.equal(document.getElementById('mobile_hud_endurance').textContent, '24/25', 'HUD endurance updated');
+    assert.equal(Number(document.getElementById('current_endurance_meter').value), 24, 'Inline resource meter updated');
+    assert.equal(document.getElementById('current_endurance_limit').textContent, '25', 'Inline resource limit displayed');
+    assert.equal(document.getElementById('current_endurance_alert').hidden, false, 'Inline weary alert visible');
     assert.equal(document.getElementById('status_weary').checked, true, 'Weary auto-triggered at threshold');
     assert.equal(document.getElementById('hud_drawer_weary_btn').classList.contains('is-active'), true, 'Drawer weary chip active');
-    assert.deepEqual(
-        Array.from(document.querySelectorAll('#mobile_hud_flags .mobile-hud-flag')).map(el => el.textContent),
-        ['疲'],
-        'HUD shows compact 疲 flag'
+    assert.equal(
+        document.getElementById('mobile_hud_flags').textContent,
+        '疲惫',
+        'HUD shows the weary condition'
     );
 
     // Toggle Wounded directly from drawer
@@ -2483,10 +2486,10 @@ runTest('CR-26: Mobile HUD opens in-place quick-adjust drawer, steps vitals, syn
     woundedBtn.click();
     assert.equal(document.getElementById('status_wounded').checked, true, 'Sheet wounded checkbox toggled on');
     assert.equal(woundedBtn.getAttribute('aria-pressed'), 'true');
-    assert.deepEqual(
-        Array.from(document.querySelectorAll('#mobile_hud_flags .mobile-hud-flag')).map(el => el.textContent),
-        ['疲', '伤'],
-        'HUD shows compact 疲 and 伤 flags'
+    assert.equal(
+        document.getElementById('mobile_hud_flags').textContent,
+        '疲惫\u2009·\u2009重伤',
+        'HUD shows the weary and wounded conditions'
     );
 
     // Close drawer via Done button
