@@ -741,9 +741,10 @@
 
     function populateTraitSelectors(traitList) {
         const { trait1Select, trait2Select } = app.elements;
+        const placeholder = traitList.length ? '选择特质' : '先选文化';
         [trait1Select, trait2Select].forEach(select => {
             const currentValue = select.value;
-            select.innerHTML = '<option value="">--请选择特质--</option>';
+            select.innerHTML = `<option value="">${placeholder}</option>`;
             traitList.forEach(trait => {
                 const option = document.createElement('option');
                 option.value = trait;

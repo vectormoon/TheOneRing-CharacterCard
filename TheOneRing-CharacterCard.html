@@ -144,14 +144,14 @@
                     <div class="trait-box trait1-item">
                         <label for="trait1_select">文化特质 1</label>
                         <select id="trait1_select" name="trait1_select" disabled>
-                            <option value="">--先选择文化--</option>
+                            <option value="">先选文化</option>
                         </select>
                         <div class="description-box" id="trait1_desc"></div>
                     </div>
                     <div class="trait-box trait2-item">
                         <label for="trait2_select">文化特质 2</label>
                         <select id="trait2_select" name="trait2_select" disabled>
-                            <option value="">--先选择文化--</option>
+                            <option value="">先选文化</option>
                         </select>
                         <div class="description-box" id="trait2_desc"></div>
                     </div>
@@ -376,8 +376,8 @@
                 </div>
 
                 <div class="info-item game-mode">
-                    <label>游戏模式</label>
-                    <div class="game-mode-group">
+                    <label id="game_mode_label">游戏模式</label>
+                    <div class="game-mode-group" role="group" aria-labelledby="game_mode_label">
                         <div><input type="radio" id="mode_normal" name="game_mode" value="20" checked><label for="mode_normal"> 普通</label></div>
                         <div><input type="radio" id="mode_easy" name="game_mode" value="18"><label for="mode_easy"> 简单</label></div>
                     </div>

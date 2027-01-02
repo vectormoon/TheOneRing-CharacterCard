@@ -1,6 +1,10 @@
 (function() {
     const app = window.TorCharacterApp = window.TorCharacterApp || {};
 
+    // Keep this query in sync with the mobile layout rules in styles.css.
+    const MOBILE_LAYOUT_QUERY = 'screen and (max-width: 820px), '
+        + 'screen and (orientation: landscape) and (max-height: 500px) and (max-width: 960px)';
+
     const MODAL_CANCEL_MAP = [
         ['combatGearModal', 'cancel_combat_gear_btn'],
         ['protectiveGearModal', 'cancel_protective_gear_btn'],
@@ -91,7 +95,7 @@
                 return;
             }
 
-            if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 820px)').matches) {
+            if (typeof window.matchMedia === 'function' && window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
                 const readonlyInput = event.target.closest('.cultural-blessing input[readonly], .trait3-item input[readonly]');
                 if (readonlyInput) {
                     const container = readonlyInput.closest('.info-item, .trait-box');
@@ -347,7 +351,7 @@
         const updateHudVisibility = () => {
             hudTicking = false;
             const isMobile = typeof window.matchMedia === 'function'
-                && window.matchMedia('(max-width: 820px)').matches;
+                && window.matchMedia(MOBILE_LAYOUT_QUERY).matches;
             if (!isMobile) {
                 hud.classList.remove('is-visible');
                 if (drawer && !drawer.classList.contains('hidden')) {
@@ -426,7 +430,7 @@
         let scrollTicking = false;
         const updateActiveOnScroll = () => {
             scrollTicking = false;
-            if (typeof window.matchMedia === 'function' && !window.matchMedia('(max-width: 820px)').matches) {
+            if (typeof window.matchMedia === 'function' && !window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
                 return;
             }
             const docEl = document.documentElement;
@@ -458,6 +462,7 @@
                 setTimeout(updateActiveOnScroll, 16);
             }
         }, { passive: true });
+        window.addEventListener('resize', updateActiveOnScroll, { passive: true });
     }
 
     function setupTouchTiles(sheetEl) {
@@ -473,7 +478,7 @@
         sheetEl.addEventListener('focusin', (event) => {
             const input = event.target;
             if (!input || input.tagName !== 'INPUT' || input.type !== 'number' || input.readOnly) return;
-            if (typeof window.matchMedia === 'function' && !window.matchMedia('(max-width: 820px)').matches) {
+            if (typeof window.matchMedia === 'function' && !window.matchMedia(MOBILE_LAYOUT_QUERY).matches) {
                 return;
             }
             if (input.value !== '' && typeof input.select === 'function') {
@@ -530,7 +535,7 @@
 
         // Print preview can report a narrow viewport after beforeprint fires.
         const mql = typeof window.matchMedia === 'function'
-            ? window.matchMedia('screen and (max-width: 820px)')
+            ? window.matchMedia(MOBILE_LAYOUT_QUERY)
             : null;
 
         const syncHeroPlacement = (forceDesktop = false) => {
@@ -544,9 +549,10 @@
                 targetParent.insertBefore(portraitBox, anchor || targetParent.firstChild);
             }
             if (gameModeBox) {
-                const desiredNext = portraitBox.nextSibling;
+                const precedingBox = useMobilePlacement && anchor ? anchor : portraitBox;
+                const desiredNext = precedingBox.nextSibling;
                 if (gameModeBox.parentNode !== targetParent || gameModeBox !== desiredNext) {
-                    targetParent.insertBefore(gameModeBox, portraitBox.nextSibling);
+                    targetParent.insertBefore(gameModeBox, desiredNext);
                 }
             }
         };
