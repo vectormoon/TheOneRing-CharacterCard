@@ -43,16 +43,6 @@
 
     function setLoreOpenState(container, toggleBtn, isOpen) {
         if (!container || !toggleBtn) return;
-        // Each pair shares a full-width description row on mobile.
-        if (isOpen && container.closest('#personal_traits_section')) {
-            const openInRow = container.matches('.trait1-item, .trait2-item')
-                ? '.trait1-item.is-lore-open, .trait2-item.is-lore-open'
-                : '.trait3-item.is-lore-open, .cultural-blessing.is-lore-open';
-            const sibling = container.parentNode.querySelector(openInRow);
-            if (sibling && sibling !== container) {
-                setLoreOpenState(sibling, sibling.querySelector('.mobile-lore-toggle'), false);
-            }
-        }
         container.classList.toggle('is-lore-open', isOpen);
         toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
         if (toggleBtn.classList.contains('is-icon-toggle')) {

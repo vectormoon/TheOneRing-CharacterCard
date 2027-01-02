@@ -3850,8 +3850,14 @@ input[type="file"] {
     }
 
     #personal_traits_section .is-lore-open > .description-box {
-        grid-column: 1 / -1;
+        grid-column: var(--trait-column);
         grid-row: calc(var(--trait-row) + 2);
+        align-self: start;
+        padding: 6px 8px;
+        background: var(--parchment-light);
+        border: 0;
+        border-left: 2px solid var(--ochre-edge);
+        border-radius: 0;
         overflow-wrap: anywhere;
     }
 
