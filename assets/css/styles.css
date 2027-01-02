@@ -3801,9 +3801,9 @@ input[type="file"] {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 5px;
-        min-height: 34px;
-        padding: 5px 12px;
+        gap: 6px;
+        min-height: 40px;
+        padding: 6px 14px;
         margin-top: 6px;
         align-self: flex-start;
         border: 1px solid var(--crimson-edge);
@@ -3811,7 +3811,7 @@ input[type="file"] {
         background: var(--crimson-soft);
         color: var(--crimson-dark);
         font-family: var(--font-body);
-        font-size: 13px;
+        font-size: 13.5px;
         font-weight: 700;
         line-height: 1.2;
         cursor: pointer;
@@ -3822,7 +3822,7 @@ input[type="file"] {
     .mobile-lore-toggle::after {
         content: '';
         position: absolute;
-        inset: -5px -4px;
+        inset: -4px;
     }
 
     .mobile-lore-toggle[hidden] {
@@ -3938,16 +3938,24 @@ input[type="file"] {
     body {
         font-size: 15px;
         line-height: 1.5;
-        padding:
-            max(8px, env(safe-area-inset-top))
-            max(8px, env(safe-area-inset-right))
-            calc(86px + env(safe-area-inset-bottom))
-            max(8px, env(safe-area-inset-left));
+        background: var(--parchment-base);
+        padding: 0 0 calc(84px + env(safe-area-inset-bottom));
     }
 
     .character-sheet {
-        padding: 14px 12px 18px;
-        border-radius: 6px;
+        width: 100%;
+        min-height: auto;
+        padding:
+            calc(12px + env(safe-area-inset-top))
+            max(10px, env(safe-area-inset-right))
+            16px
+            max(10px, env(safe-area-inset-left));
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    .character-sheet::before {
+        box-shadow: inset 0 0 36px rgba(164, 146, 114, 0.16);
     }
 
     /* Prevent iOS Safari focus auto-zoom across all editable fields */
@@ -3994,7 +4002,7 @@ input[type="file"] {
         background: rgba(252, 250, 243, 0.72);
         border: 1px solid var(--rule-line);
         border-radius: 6px;
-        padding: 12px;
+        padding: 12px 10px;
         gap: 10px;
     }
 
@@ -4017,7 +4025,8 @@ input[type="file"] {
     }
 
     .header-info .info-item,
-    .header-info .trait-box {
+    .header-info .trait-box,
+    .header-info #personal_traits_section .trait-box {
         flex-direction: column;
         align-items: stretch;
         gap: 4px;
@@ -4085,7 +4094,7 @@ input[type="file"] {
     /* Core Attributes: 3-Column Upright Crimson Crest Strip (Zero Overlap) */
     .attributes-section {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
+        gap: 6px;
         margin: 2px 0 2px;
     }
 
@@ -4100,7 +4109,7 @@ input[type="file"] {
             inset 0 0 0 2px var(--parchment-center),
             inset 0 0 0 3px rgba(158, 30, 36, 0.42),
             0 2px 6px rgba(43, 36, 29, 0.08);
-        padding: 10px 6px 8px;
+        padding: 10px 5px 8px;
     }
 
     .diamond-box:not(.diamond-box-small)::before {
@@ -4150,8 +4159,8 @@ input[type="file"] {
     .diamond-box:not(.diamond-box-small) .attr-tn input,
     .diamond-box:not(.diamond-box-small) .attr-val input {
         width: 100%;
-        max-width: 48px;
-        height: 40px;
+        max-width: 52px;
+        height: 44px;
         font-size: 16px;
         border-radius: 3px;
     }
@@ -4186,7 +4195,7 @@ input[type="file"] {
         background: rgba(252, 250, 243, 0.72);
         border: 1px solid var(--rule-line);
         border-radius: 6px;
-        padding: 12px 10px;
+        padding: 12px 8px;
     }
 
     .skills-col-header,
@@ -4201,9 +4210,9 @@ input[type="file"] {
     }
 
     .skill-item {
-        min-height: 44px;
+        min-height: 48px;
         padding: 6px 4px;
-        gap: 7px;
+        gap: 8px;
         font-size: 15px;
         border-bottom: 1px solid rgba(218, 209, 189, 0.65);
     }
@@ -4213,42 +4222,42 @@ input[type="file"] {
     }
 
     .specialization-container {
-        width: 32px;
-        height: 36px;
+        width: 36px;
+        height: 40px;
         position: relative;
     }
 
     .specialization-container input[type="checkbox"] {
-        width: 16px;
-        height: 16px;
+        width: 18px;
+        height: 18px;
         border-width: 1.8px;
     }
 
     .specialization-container input[type="checkbox"]::before {
         content: '';
         position: absolute;
-        inset: -10px;
+        inset: -12px;
     }
 
     .skill-ranks {
-        gap: 6px;
+        gap: 7px;
     }
 
     .skill-ranks input[type="checkbox"] {
-        width: 26px;
-        height: 26px;
+        width: 30px;
+        height: 30px;
         border-width: 1.7px;
         border-radius: 2px;
     }
 
     .skill-ranks input[type="checkbox"]::before {
-        inset: 3.5px;
+        inset: 4px;
     }
 
     .skill-ranks input[type="checkbox"]::after {
         content: '';
         position: absolute;
-        inset: -8px -3px;
+        inset: -7px -3px;
     }
 
     .skill-ranks input[type="checkbox"]:active,
@@ -4735,7 +4744,7 @@ input[type="file"] {
         border: 1px solid var(--rule-line);
         border-top: 2px solid var(--crimson);
         border-radius: 6px;
-        padding: 12px 8px;
+        padding: 12px 6px;
     }
 
     .square-box-small .attr-tn label,
@@ -4747,14 +4756,14 @@ input[type="file"] {
     .secondary-stats-container #fatigue_val,
     .secondary-stats-container #shadow_val,
     .secondary-stats-container #shadow_scar_val {
-        width: 46px;
-        height: 42px;
+        width: 50px;
+        height: 44px;
         font-size: 16px;
     }
 
     .square-box-small .attr-derived {
         flex-direction: column;
-        gap: 5px;
+        gap: 6px;
         padding-top: 8px;
         margin-top: 4px;
         border-top: 1px solid rgba(218, 209, 189, 0.72);
@@ -4776,22 +4785,22 @@ input[type="file"] {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 7px;
+        gap: 6px;
     }
 
     .mobile-stepper-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 32px;
-        height: 32px;
+        width: 38px;
+        height: 38px;
         padding: 0;
         border: 1.4px solid var(--crimson-edge);
         border-radius: 50%;
         background: var(--parchment-center);
         color: var(--crimson);
         font-family: var(--font-num);
-        font-size: 18px;
+        font-size: 20px;
         font-weight: 700;
         line-height: 1;
         cursor: pointer;
@@ -4803,7 +4812,7 @@ input[type="file"] {
     .mobile-stepper-btn::after {
         content: '';
         position: absolute;
-        inset: -6px;
+        inset: -4px;
     }
 
     .mobile-stepper-btn:active {
@@ -4816,11 +4825,11 @@ input[type="file"] {
     .mobile-stepper-pair {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        width: 60px;
-        height: 28px;
-        margin-top: 4px;
+        width: 68px;
+        height: 36px;
+        margin-top: 5px;
         border: 1.2px solid var(--rule-line-strong);
-        border-radius: 4px;
+        border-radius: 5px;
         background: var(--parchment-center);
         overflow: visible;
     }
@@ -4836,7 +4845,7 @@ input[type="file"] {
         background: transparent;
         color: var(--crimson-dark);
         font-family: var(--font-num);
-        font-size: 16px;
+        font-size: 18px;
         font-weight: 700;
         line-height: 1;
         cursor: pointer;
@@ -4851,7 +4860,7 @@ input[type="file"] {
     .mobile-stepper-pair button::after {
         content: '';
         position: absolute;
-        inset: -7px -2px;
+        inset: -4px -2px;
     }
 
     .mobile-stepper-pair button:active {
@@ -4899,7 +4908,7 @@ input[type="file"] {
     }
 
     .header-right .wound-severity {
-        min-height: 46px;
+        min-height: 50px;
         padding: 6px 12px;
         border-radius: 5px;
     }
@@ -4909,7 +4918,8 @@ input[type="file"] {
     }
 
     .header-right .wound-severity input {
-        height: 34px;
+        min-height: 42px;
+        height: 42px;
         font-size: 16px;
     }
 
@@ -4991,16 +5001,32 @@ input[type="file"] {
         color: var(--crimson-dark);
     }
 
-    /* Footer: Clean Stacked Lines, No Orphan Dots */
+    /* Footer: Clean Stacked Lines on Full-Bleed Parchment */
     .project-link {
         flex-direction: column;
         align-items: center;
         gap: 5px;
-        margin-top: 14px;
-        padding: 4px 10px 0;
+        margin-top: 4px;
+        padding: 12px 12px 6px;
+        border-top: 1px solid var(--rule-line);
         font-size: 12.5px;
         line-height: 1.5;
+        color: var(--ink-secondary);
         overflow-wrap: anywhere;
+    }
+
+    .project-link a {
+        color: var(--crimson-dark);
+        border-bottom-color: var(--crimson-edge);
+    }
+
+    .project-link a:hover {
+        color: var(--crimson);
+        border-bottom-color: var(--crimson);
+    }
+
+    .sheet-version {
+        color: var(--ink-muted);
     }
 
     .project-link-sep {
@@ -5122,16 +5148,16 @@ input[type="file"] {
     }
 
     .skill-ranks {
-        gap: 4px;
+        gap: 5px;
     }
 
     .skill-ranks input[type="checkbox"] {
-        width: 23px;
-        height: 23px;
+        width: 27px;
+        height: 27px;
     }
 
     .attributes-section {
-        gap: 6px;
+        gap: 5px;
     }
 
     .diamond-box:not(.diamond-box-small) {
@@ -5140,7 +5166,16 @@ input[type="file"] {
 
     .diamond-box:not(.diamond-box-small) .attr-tn input,
     .diamond-box:not(.diamond-box-small) .attr-val input {
+        height: 42px;
+    }
+
+    .mobile-stepper-btn {
+        width: 36px;
         height: 36px;
+    }
+
+    .mobile-stepper-pair {
+        width: 64px;
     }
 }
 
@@ -5879,10 +5914,14 @@ input[type="file"] {
         max-height: 60vh;
     }
 
+    .roster-card-actions {
+        gap: 7px;
+    }
+
     .roster-card-btn {
-        min-height: 34px;
-        padding: 4px 11px;
-        font-size: 12.5px;
+        min-height: 40px;
+        padding: 6px 12px;
+        font-size: 13px;
     }
 
     .roster-toast {
@@ -6444,6 +6483,8 @@ input[type="file"] {
 
 @media screen and (max-width: 820px) {
     .calling-feature-controls {
+        flex: none;
+        width: 100%;
         flex-direction: column;
         align-items: stretch;
         gap: 8px;
@@ -6464,7 +6505,7 @@ input[type="file"] {
     }
 
     .prowess-attr-btn {
-        height: 40px;
+        height: 44px;
         font-size: 13.5px;
         border-radius: 4px;
     }
