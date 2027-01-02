@@ -201,17 +201,29 @@
         }, TOAST_DURATION_MS);
     }
 
-    function updateRosterBar() {
+    function updateRosterBar(liveOverride) {
         const activeEntry = getActiveEntry();
-        const currentData = activeEntry ? activeEntry.data : (app.storage ? app.storage.buildCharacterData() : {});
+        const currentData = (liveOverride && typeof liveOverride === 'object')
+            ? liveOverride
+            : (activeEntry ? activeEntry.data : (app.storage ? app.storage.buildCharacterData() : {}));
         const summary = extractCharacterSummary(currentData);
 
         const countEl = document.getElementById('roster_bar_count');
         const openBtn = document.getElementById('roster_open_btn');
+        const nameEl = document.getElementById('roster_bar_name');
+        const metaEl = document.getElementById('roster_bar_meta');
         const total = rosterState.characters.length || 1;
 
         if (countEl) {
             countEl.textContent = String(total);
+        }
+        if (nameEl) {
+            nameEl.textContent = summary.displayName;
+            nameEl.classList.toggle('is-unnamed', summary.isUnnamed);
+        }
+        if (metaEl) {
+            const parts = [summary.culture, summary.calling].filter(Boolean);
+            metaEl.textContent = parts.length > 0 ? parts.join(' · ') : '点击切换人物档案';
         }
         if (openBtn) {
             openBtn.title = `当前：${summary.displayName}（共 ${total} 位人物，点击切换或管理）`;
@@ -906,6 +918,23 @@
                 renderRosterModalList();
             });
         }
+
+        const syncLiveBarSummary = () => {
+            const nameInput = document.getElementById('char_name');
+            const cultureSel = document.getElementById('heroic_culture');
+            const callingSel = document.getElementById('calling');
+            updateRosterBar({
+                char_name: nameInput ? nameInput.value : '',
+                heroic_culture: cultureSel ? cultureSel.value : '',
+                calling: callingSel ? callingSel.value : ''
+            });
+        };
+        const charNameInput = document.getElementById('char_name');
+        const cultureSelect = document.getElementById('heroic_culture');
+        const callingSelect = document.getElementById('calling');
+        if (charNameInput) charNameInput.addEventListener('input', syncLiveBarSummary);
+        if (cultureSelect) cultureSelect.addEventListener('change', syncLiveBarSummary);
+        if (callingSelect) callingSelect.addEventListener('change', syncLiveBarSummary);
     }
 
     function init() {

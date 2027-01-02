@@ -4928,6 +4928,8 @@ input[type="file"] {
     flex-shrink: 0;
 }
 
+.roster-bookmark-summary,
+.roster-bookmark-chevron,
 .roster-bookmark-new-text {
     display: none;
 }
@@ -5406,28 +5408,35 @@ input[type="file"] {
         left: auto;
         top: auto;
         z-index: 3;
-        grid-column: 1 / -1;
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: stretch;
         gap: 8px;
-        margin: 4px 0 2px;
+        margin: 0 0 12px;
     }
 
     .roster-bookmark-tab {
-        width: 100%;
-        height: 42px;
+        width: auto;
+        min-height: 44px;
+        height: auto;
         flex-direction: row;
-        padding: 0 12px;
-        gap: 6px;
-        border-radius: var(--radius-xs);
-        border: 1.3px solid var(--ink-stone);
-        box-shadow: 0 1px 4px rgba(43, 36, 29, 0.1);
+        padding: 6px 12px;
+        gap: 8px;
+        border-radius: 6px;
+        border: 1.2px solid var(--rule-line-strong);
+        box-shadow: 0 1px 4px rgba(43, 36, 29, 0.08);
         transform: none;
     }
 
     .roster-bookmark-archive {
-        background: var(--parchment-center);
+        width: 100%;
+        justify-content: space-between;
+        padding: 6px 10px 6px 12px;
+        background: rgba(252, 250, 243, 0.94);
+        border: 1.2px solid var(--rule-line-strong);
+        border-left: 3px solid var(--crimson);
         color: var(--ink-primary);
+        box-shadow: 0 1px 4px rgba(43, 36, 29, 0.08);
     }
 
     .roster-bookmark-archive::before {
@@ -5437,46 +5446,107 @@ input[type="file"] {
     .roster-bookmark-archive:hover,
     .roster-bookmark-archive:active {
         width: 100%;
-        padding: 0 12px;
+        padding: 6px 10px 6px 12px;
         transform: none;
         border-color: var(--crimson);
-        color: var(--crimson);
+        border-left: 3px solid var(--crimson-dark);
+        color: var(--ink-primary);
         background: #ffffff;
     }
 
-    .roster-bookmark-label {
-        writing-mode: horizontal-tb;
-        text-orientation: mixed;
-        font-size: 14px;
-        letter-spacing: 0.06em;
+    .roster-bookmark-archive:active {
+        background: var(--parchment-hover);
     }
 
-    .roster-bookmark-label::before {
-        content: '人物';
+    .roster-bookmark-label {
+        display: none;
+    }
+
+    .roster-bookmark-summary {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        flex: 1 1 0;
+        min-width: 0;
+        gap: 1px;
+        text-align: left;
+    }
+
+    .roster-bookmark-name {
+        display: block;
+        max-width: 100%;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: var(--ink-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .roster-bookmark-name.is-unnamed {
+        color: var(--ink-secondary);
+    }
+
+    .roster-bookmark-meta {
+        display: block;
+        max-width: 100%;
+        font-size: 11.5px;
+        font-weight: 500;
+        line-height: 1.25;
+        color: var(--ink-secondary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .roster-bookmark-count {
+        min-width: 21px;
+        height: 21px;
+        padding: 0 6px;
+        font-size: 11px;
+        flex-shrink: 0;
+    }
+
+    .roster-bookmark-chevron {
+        display: block;
+        width: 11px;
+        height: 8px;
+        color: var(--crimson);
+        opacity: 0.78;
+        flex-shrink: 0;
     }
 
     .roster-bookmark-new {
-        height: 42px;
-        padding: 0 12px;
-        border-color: var(--crimson-dark);
+        min-height: 44px;
+        padding: 0 13px;
+        gap: 5px;
+        border: 1.2px solid var(--crimson-dark);
         background: var(--crimson);
         color: #fffaf2;
         box-shadow: 0 2px 6px rgba(120, 19, 24, 0.22);
+        flex-shrink: 0;
     }
 
     .roster-bookmark-new:hover,
     .roster-bookmark-new:active {
-        width: 100%;
-        padding: 0 12px;
+        width: auto;
+        padding: 0 13px;
         transform: none;
         background: var(--crimson-light);
     }
 
+    .roster-bookmark-new:active {
+        background: var(--crimson-dark);
+    }
+
     .roster-bookmark-new-text {
         display: inline;
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 700;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
     }
 
     .modal-content.roster-modal {

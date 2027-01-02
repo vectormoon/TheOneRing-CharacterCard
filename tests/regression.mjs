@@ -2423,6 +2423,29 @@ runTest('CR-24: Print uses current field values, including scrolled notes, witho
     window.dispatchEvent(new window.Event('afterprint'));
 });
 
+runTest('CR-25: Top roster switcher bar reflects live character name, culture & calling and updates on switch', () => {
+    const tab = createTab(createSharedStorage());
+    const { document, app } = tab;
+    const sheet = document.querySelector('.character-sheet');
+    const mastheadIdx = sheet.children.findIndex(el => el.classList.contains('sheet-masthead'));
+    const rosterBarIdx = sheet.children.findIndex(el => el.id === 'roster_bar');
+    const gridIdx = sheet.children.findIndex(el => el.classList.contains('grid-container'));
+    assert(mastheadIdx >= 0 && rosterBarIdx === mastheadIdx + 1 && rosterBarIdx < gridIdx, 'Roster bar sits right below masthead and above grid');
+
+    assert.equal(document.getElementById('roster_bar_name').textContent, '未命名英雄');
+    assert.equal(document.getElementById('roster_bar_meta').textContent, '点击切换人物档案');
+
+    tab.setInput('char_name', '阿拉贡');
+    tab.setSelect('heroic_culture', '北方的游民');
+    tab.setSelect('calling', '守望者');
+    assert.equal(document.getElementById('roster_bar_name').textContent, '阿拉贡', 'Bar name updates live on input');
+    assert.equal(document.getElementById('roster_bar_meta').textContent, '北方的游民 · 守望者', 'Bar meta updates live on select');
+
+    app.roster.createNewCharacter();
+    assert.equal(document.getElementById('roster_bar_count').textContent, '2', 'Roster count increments to 2');
+    assert.equal(document.getElementById('roster_bar_name').textContent, '未命名英雄', 'New character resets bar name');
+});
+
 const failed = results.filter(r => !r.pass);
 console.log(`\nSummary: ${results.length - failed.length}/${results.length} test suites passed.`);
 if (failed.length > 0) process.exit(1);

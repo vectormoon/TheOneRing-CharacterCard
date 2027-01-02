@@ -50,6 +50,26 @@
         </div>
     </header>
 
+    <aside class="roster-bookmarks" id="roster_bar" aria-label="人物档案书签">
+        <button type="button" class="roster-bookmark-tab roster-bookmark-archive" id="roster_open_btn" aria-label="打开人物档案库">
+            <span class="roster-bookmark-label">档案</span>
+            <span class="roster-bookmark-summary">
+                <span class="roster-bookmark-name" id="roster_bar_name">未命名英雄</span>
+                <span class="roster-bookmark-meta" id="roster_bar_meta">点击切换人物档案</span>
+            </span>
+            <span class="roster-bookmark-count" id="roster_bar_count">1</span>
+            <svg class="roster-bookmark-chevron" viewBox="0 0 12 8" aria-hidden="true">
+                <path d="M1.5 1.5L6 6.2L10.5 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+        <button type="button" class="roster-bookmark-tab roster-bookmark-new" id="roster_new_btn" title="新建人物" aria-label="新建人物">
+            <svg class="roster-bookmark-plus" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 4.5v11M4.5 10h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span class="roster-bookmark-new-text">新建</span>
+        </button>
+    </aside>
+
     <div class="grid-container">
         <div class="main-left">
             <div class="header-info" id="section_identity">
@@ -444,19 +464,6 @@
             </button>
         </div>
     </div>
-
-    <aside class="roster-bookmarks" id="roster_bar" aria-label="人物档案书签">
-        <button type="button" class="roster-bookmark-tab roster-bookmark-archive" id="roster_open_btn" aria-label="打开人物档案库">
-            <span class="roster-bookmark-label">档案</span>
-            <span class="roster-bookmark-count" id="roster_bar_count">1</span>
-        </button>
-        <button type="button" class="roster-bookmark-tab roster-bookmark-new" id="roster_new_btn" title="新建人物" aria-label="新建人物">
-            <svg class="roster-bookmark-plus" viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M10 4.5v11M4.5 10h11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-            <span class="roster-bookmark-new-text">新建人物</span>
-        </button>
-    </aside>
 </div>
 
 <div class="project-link">
