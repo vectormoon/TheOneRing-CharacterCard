@@ -7121,6 +7121,8 @@ input[type="file"] {
 
     .feature-controls {
         order: 1;
+        position: relative;
+        isolation: isolate;
         box-shadow: 0 1px 4px rgba(43, 36, 29, 0.05);
         transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-fast);
     }
@@ -7139,6 +7141,19 @@ input[type="file"] {
     .feature-title-text::before,
     .feature-title-text::after {
         display: none;
+    }
+
+    /* Extend the drawer button across the card, keeping the level editable. */
+    .feature-drawer-toggle::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 8px;
+    }
+
+    .feature-title-input {
+        position: relative;
+        z-index: 1;
     }
 
     .feature-title-input input[type="number"] {
