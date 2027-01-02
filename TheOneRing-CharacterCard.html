@@ -275,26 +275,40 @@
             </div>
 
             <div class="feature-box">
-                <h2 class="feature-title-bar">
-                    <span class="feature-title-text">英勇</span>
-                    <span class="feature-title-input">
-                        <label for="valour" class="visually-hidden">英勇</label>
-                        <input type="number" inputmode="numeric" id="valour" name="valour" min="0" max="10" value="0">
-                    </span>
-                </h2>
-                <div id="rewards_container">
+                <div class="feature-controls">
+                    <h2 class="feature-title-bar">
+                        <span class="feature-title-text">英勇</span>
+                        <span class="feature-title-input">
+                            <label for="valour" class="visually-hidden">英勇</label>
+                            <input type="number" inputmode="numeric" id="valour" name="valour" min="0" max="10" value="0">
+                        </span>
+                    </h2>
+                    <button type="button" class="feature-drawer-toggle" aria-expanded="false" aria-controls="combat_rewards_panel">
+                        <span>勋绩 <span class="feature-selection-count">0</span></span>
+                    </button>
+                </div>
+                <div id="combat_rewards_panel" class="feature-drawer-content">
+                    <p class="feature-empty">填写英勇等级后可选择勋绩。</p>
+                    <div id="rewards_container"></div>
                 </div>
             </div>
 
             <div class="feature-box">
-                <h2 class="feature-title-bar">
-                    <span class="feature-title-text">智慧</span>
-                    <span class="feature-title-input">
-                        <label for="wisdom" class="visually-hidden">智慧</label>
-                        <input type="number" inputmode="numeric" id="wisdom" name="wisdom" min="0" max="10" value="0">
-                    </span>
-                </h2>
-                <div id="virtues_container">
+                <div class="feature-controls">
+                    <h2 class="feature-title-bar">
+                        <span class="feature-title-text">智慧</span>
+                        <span class="feature-title-input">
+                            <label for="wisdom" class="visually-hidden">智慧</label>
+                            <input type="number" inputmode="numeric" id="wisdom" name="wisdom" min="0" max="10" value="0">
+                        </span>
+                    </h2>
+                    <button type="button" class="feature-drawer-toggle" aria-expanded="false" aria-controls="combat_virtues_panel">
+                        <span>美德 <span class="feature-selection-count">0</span></span>
+                    </button>
+                </div>
+                <div id="combat_virtues_panel" class="feature-drawer-content">
+                    <p class="feature-empty">填写智慧等级后可选择美德。</p>
+                    <div id="virtues_container"></div>
                 </div>
             </div>
         </div>

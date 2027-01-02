@@ -122,7 +122,10 @@ a,
 .mobile-skills-legend,
 .mobile-stepper-btn,
 .mobile-primary-resources,
-.mobile-resource-summary {
+.mobile-resource-summary,
+.feature-drawer-toggle,
+.feature-empty,
+.combat-gear-edit {
     display: none;
 }
 
@@ -4507,167 +4510,6 @@ input[type="file"] {
         padding: 12px 10px;
     }
 
-    .gear-table-wide table,
-    .gear-table-wide thead,
-    .gear-table-wide tbody,
-    .gear-table-wide thead tr {
-        display: block;
-        width: 100%;
-    }
-
-    .gear-table-wide thead th:not(:first-child) {
-        display: none;
-    }
-
-    .gear-table-wide thead th:first-child {
-        display: block;
-        width: 100%;
-        font-size: 14.5px;
-        padding: 0 2px 8px;
-        border-bottom: 1.4px solid var(--crimson);
-    }
-
-    #combat_gear_body tr {
-        display: grid;
-        grid-template-columns: 56px 52px minmax(0, 1fr);
-        gap: 6px 8px;
-        padding: 10px 10px 9px;
-        margin-top: 9px;
-        background: var(--parchment-center);
-        border: 1px solid var(--rule-line-strong);
-        border-left: 3px solid var(--crimson);
-        border-radius: 5px;
-        box-shadow: 0 1px 3px rgba(43, 36, 29, 0.06);
-    }
-
-    #combat_gear_body tr:active {
-        background-color: var(--parchment-hover);
-    }
-
-    #combat_gear_body td {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        padding: 0;
-        border: none;
-        text-align: left;
-        min-width: 0;
-    }
-
-    #combat_gear_body td::before {
-        font-size: 11px;
-        font-weight: 700;
-        color: var(--ink-stone);
-        letter-spacing: 0.04em;
-        margin-bottom: 2px;
-    }
-
-    #combat_gear_body td:nth-child(1) {
-        grid-column: 1 / -1;
-        grid-row: 1;
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        padding-bottom: 6px;
-        border-bottom: 1px solid rgba(218, 209, 189, 0.72);
-    }
-
-    #combat_gear_body td:nth-child(1)::after {
-        content: '编辑 ›';
-        font-size: 12px;
-        font-weight: 700;
-        color: var(--crimson);
-        flex-shrink: 0;
-        margin-left: 8px;
-    }
-
-    #combat_gear_body td:nth-child(2) {
-        grid-column: 1;
-        grid-row: 2;
-    }
-
-    #combat_gear_body td:nth-child(2)::before {
-        content: '伤害值';
-    }
-
-    #combat_gear_body td:nth-child(4) {
-        grid-column: 2;
-        grid-row: 2;
-    }
-
-    #combat_gear_body td:nth-child(4)::before {
-        content: '负重';
-    }
-
-    #combat_gear_body td:nth-child(3) {
-        grid-column: 3;
-        grid-row: 2;
-    }
-
-    #combat_gear_body td:nth-child(3)::before {
-        content: '致伤值';
-    }
-
-    #combat_gear_body td:nth-child(5) {
-        grid-column: 1 / -1;
-        grid-row: 3;
-        padding-top: 6px;
-        border-top: 1px dashed rgba(218, 209, 189, 0.75);
-    }
-
-    #combat_gear_body td:nth-child(5)::before {
-        content: '备注';
-    }
-
-    #combat_gear_body input,
-    #combat_gear_body input.short-input,
-    #combat_gear_body input[data-key="damage"],
-    #combat_gear_body input[data-key="load"],
-    #combat_gear_body input[data-key="notes"] {
-        max-width: none;
-        width: 100%;
-        height: auto;
-        margin: 0;
-        padding: 1px 0;
-        text-align: left;
-        font-size: 14px;
-        line-height: 1.35;
-        pointer-events: none;
-    }
-
-    #combat_gear_body td:nth-child(1) input {
-        font-size: 16px;
-        font-weight: 700;
-        color: var(--ink-primary);
-    }
-
-    #combat_gear_body td:nth-child(2) input,
-    #combat_gear_body td:nth-child(4) input {
-        font-family: var(--font-num);
-        font-weight: 700;
-        color: var(--crimson-dark);
-    }
-
-    .gear-controls {
-        margin-top: 10px;
-    }
-
-    .gear-controls button {
-        width: 100%;
-        min-height: 44px;
-        font-size: 16px;
-        border-style: dashed;
-        border-radius: 5px;
-        gap: 4px;
-    }
-
-    #add_combat_gear_btn::after {
-        content: ' 添加作战装备';
-        font-size: 14px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-    }
-
     .protective-gear-table table,
     .protective-gear-table thead,
     .protective-gear-table tbody,
@@ -6810,14 +6652,281 @@ input[type="file"] {
     .header-info #personal_traits_section {
         grid-column: 2;
     }
+}
 
+@media screen and (max-width: 820px),
+    screen and (orientation: landscape) and (max-height: 500px) and (max-width: 960px) {
     .combat-features-section {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
     }
 
-    .combat-proficiencies {
+    .combat-proficiencies,
+    .feature-drawer-content {
         grid-column: 1 / -1;
+    }
+
+    .combat-features-section .feature-box {
+        display: contents;
+    }
+
+    .feature-controls,
+    .feature-drawer-content,
+    .gear-table-wide {
+        min-width: 0;
+        padding: 8px 10px;
+        border: 1px solid var(--rule-line);
+        border-radius: 6px;
+        background: var(--parchment-center);
+    }
+
+    .feature-controls {
+        order: 1;
+    }
+
+    .feature-box .feature-title-bar {
+        margin-bottom: 4px;
+        padding: 0;
+    }
+
+    .feature-title-text::before,
+    .feature-title-text::after {
+        display: none;
+    }
+
+    .feature-title-input input[type="number"] {
+        width: 44px;
+        height: 44px;
+        background-size: 36px;
+        font-size: 16px;
+    }
+
+    .feature-title-input input[type="number"]:is(:hover, :focus) {
+        background-size: 36px;
+    }
+
+    .feature-drawer-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        min-height: 44px;
+        padding: 0 2px;
+        border: 0;
+        border-top: 1px solid var(--rule-line);
+        background: transparent;
+        color: var(--ink-primary);
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    .feature-drawer-toggle::after {
+        content: '';
+        width: 8px;
+        height: 8px;
+        margin-right: 4px;
+        border-right: 1.5px solid var(--crimson);
+        border-bottom: 1.5px solid var(--crimson);
+        transform: rotate(45deg);
+    }
+
+    .feature-drawer-toggle[aria-expanded="true"]::after {
+        transform: rotate(225deg);
+    }
+
+    .feature-selection-count {
+        margin-inline-start: 4px;
+        color: var(--ink-secondary);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .feature-drawer-content {
+        order: 2;
+    }
+
+    .feature-box:has(.feature-drawer-toggle[aria-expanded="false"]) .feature-drawer-content {
+        display: none;
+    }
+
+    .feature-drawer-content:not(:has(select)) .feature-empty {
+        display: block;
+        margin: 0;
+        font-size: 13px;
+        color: var(--ink-secondary);
+    }
+
+    .gear-table-wide {
+        overflow: visible;
+    }
+
+    .gear-table-wide table,
+    .gear-table-wide thead,
+    .gear-table-wide tbody,
+    .gear-table-wide thead tr {
+        display: block;
+        width: 100%;
+    }
+
+    .gear-table-wide thead th:not(:first-child) {
+        display: none;
+    }
+
+    .gear-table-wide thead th:first-child {
+        display: block;
+        width: 100%;
+        font-size: 14.5px;
+        padding: 0 2px 8px;
+        border-bottom: 1.4px solid var(--crimson);
+    }
+
+    #combat_gear_body tr {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px 8px;
+        padding: 0 10px 8px;
+        margin-top: 9px;
+        background: var(--parchment-center);
+        border: 1px solid var(--rule-line-strong);
+        border-left: 3px solid var(--crimson);
+        border-radius: 5px;
+        box-shadow: 0 1px 3px rgba(43, 36, 29, 0.06);
+    }
+
+    #combat_gear_body tr:active {
+        background-color: var(--parchment-hover);
+    }
+
+    #combat_gear_body td {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 0;
+        border: none;
+        text-align: left;
+        min-width: 0;
+    }
+
+    #combat_gear_body td::before {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--ink-stone);
+        letter-spacing: 0.04em;
+        margin-bottom: 2px;
+    }
+
+    #combat_gear_body td:nth-child(1) {
+        grid-column: 1 / -1;
+        grid-row: 1;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(218, 209, 189, 0.72);
+    }
+
+    #combat_gear_body td:first-child > input,
+    #combat_gear_body td:nth-child(5) {
+        display: none;
+    }
+
+    .combat-gear-edit {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        padding: 6px 0;
+        text-align: left;
+        border: 0;
+        background: transparent;
+        color: var(--ink-primary);
+        cursor: pointer;
+    }
+
+    .combat-gear-card-name {
+        font-size: 16px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .combat-gear-edit-caption {
+        flex-shrink: 0;
+        font-size: 13px;
+        color: var(--crimson);
+        font-weight: 700;
+    }
+
+    #combat_gear_body td:nth-child(2) {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    #combat_gear_body td:nth-child(2)::before {
+        content: '伤害值';
+    }
+
+    #combat_gear_body td:nth-child(4) {
+        grid-column: 3;
+        grid-row: 2;
+    }
+
+    #combat_gear_body td:nth-child(4)::before {
+        content: '负重';
+    }
+
+    #combat_gear_body td:nth-child(3) {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    #combat_gear_body td:nth-child(3)::before {
+        content: '致伤值';
+    }
+
+    #combat_gear_body input,
+    #combat_gear_body input.short-input,
+    #combat_gear_body input[data-key="damage"],
+    #combat_gear_body input[data-key="load"] {
+        max-width: none;
+        width: 100%;
+        height: auto;
+        margin: 0;
+        padding: 1px 0;
+        text-align: left;
+        font-size: 14px;
+        line-height: 1.35;
+        pointer-events: none;
+    }
+
+    #combat_gear_body td:nth-child(2) input,
+    #combat_gear_body td:nth-child(3) input,
+    #combat_gear_body td:nth-child(4) input {
+        font-family: system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        color: var(--crimson-dark);
+    }
+
+    .gear-controls {
+        margin-top: 10px;
+    }
+
+    .gear-controls button {
+        width: 100%;
+        min-height: 44px;
+        font-size: 16px;
+        border-style: dashed;
+        border-radius: 5px;
+        gap: 4px;
+    }
+
+    #add_combat_gear_btn::after {
+        content: ' 添加作战装备';
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
     }
 }
 

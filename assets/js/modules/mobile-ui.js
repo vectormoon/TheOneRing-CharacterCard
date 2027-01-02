@@ -116,6 +116,7 @@
                 const run = () => {
                     scheduled = false;
                     syncLoreToggles(sheetEl);
+                    syncCombatFeatureCounts();
                     syncMobileHudValues();
                 };
                 if (typeof window.requestAnimationFrame === 'function') {
@@ -142,6 +143,30 @@
                 characterData: true
             });
         }
+    }
+
+    function syncCombatFeatureCounts() {
+        document.querySelectorAll('.feature-drawer-toggle').forEach(button => {
+            const panel = document.getElementById(button.getAttribute('aria-controls'));
+            const count = button.querySelector('.feature-selection-count');
+            if (!panel || !count) return;
+            const selected = Array.from(panel.querySelectorAll('.reward-select, .virtue-select'))
+                .filter(select => select.value).length;
+            if (count.textContent !== String(selected)) count.textContent = String(selected);
+        });
+    }
+
+    function setupCombatFeatures() {
+        const section = document.getElementById('section_combat');
+        if (!section) return;
+
+        section.addEventListener('click', event => {
+            const button = event.target.closest('.feature-drawer-toggle');
+            if (!button) return;
+            button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+        });
+        section.addEventListener('change', syncCombatFeatureCounts);
+        syncCombatFeatureCounts();
     }
 
     function syncMobileHudDrawerValues() {
@@ -758,6 +783,7 @@
         setupResponsivePlacement();
         setupVitalSteppers();
         setupLoreToggles(sheetEl);
+        setupCombatFeatures();
         setupMobileHud(sheetEl);
         setupMobileNav();
         setupTouchTiles(sheetEl);

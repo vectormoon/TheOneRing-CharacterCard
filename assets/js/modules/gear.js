@@ -195,6 +195,12 @@
         row.querySelector('input[data-key="injury"]').value = effectiveInjury;
         row.querySelector('input[data-key="load"]').value = effectiveLoad;
         row.querySelector('input[data-key="notes"]').value = effectiveNotes;
+        const editButton = row.querySelector('.combat-gear-edit');
+        if (editButton) {
+            const name = base.name || '未命名装备';
+            editButton.querySelector('.combat-gear-card-name').textContent = name;
+            editButton.setAttribute('aria-label', `编辑${name}`);
+        }
         row.classList.toggle('has-bound-rewards', bound.length > 0);
         syncCombatGearTooltips(row, bound);
     }
@@ -588,6 +594,21 @@
             input.readOnly = true;
             if (type === 'number') input.min = '0';
             cell.appendChild(input);
+            if (key === 'name') {
+                const editButton = document.createElement('button');
+                editButton.type = 'button';
+                editButton.className = 'combat-gear-edit';
+                editButton.setAttribute('aria-haspopup', 'dialog');
+
+                const name = document.createElement('span');
+                name.className = 'combat-gear-card-name';
+                const caption = document.createElement('span');
+                caption.className = 'combat-gear-edit-caption';
+                caption.textContent = '编辑';
+                editButton.appendChild(name);
+                editButton.appendChild(caption);
+                cell.appendChild(editButton);
+            }
         });
         setCombatGearBaseValues(newRow, data);
         return newRow;
@@ -618,9 +639,21 @@
         } = app.elements;
 
         const combatGearBody = document.getElementById('combat_gear_body');
+        const addCombatGearBtn = document.getElementById('add_combat_gear_btn');
+        let combatEditorTrigger = null;
+        const closeCombatEditor = () => {
+            combatGearModal.classList.add('hidden');
+            app.state.currentCombatGearRow = null;
+            if (combatEditorTrigger) {
+                const target = combatEditorTrigger.isConnected ? combatEditorTrigger : addCombatGearBtn;
+                target.focus();
+                combatEditorTrigger = null;
+            }
+        };
         combatGearBody.addEventListener('click', e => {
             const row = e.target.closest('tr');
             if (!row) return;
+            combatEditorTrigger = e.target.closest('.combat-gear-edit');
             app.state.currentCombatGearRow = row;
             combatGearForm.reset();
             const baseValues = getCombatGearBaseValues(row);
@@ -628,11 +661,12 @@
             const bound = row.dataset.gearId ? getBoundRewards(`combat:${row.dataset.gearId}`) : [];
             renderModalBoundRewardsNotice('modal_combat_bound_rewards', bound);
             combatGearModal.classList.remove('hidden');
+            if (combatEditorTrigger) combatPresetSelect.focus();
         });
 
         populateCombatGearPresets();
 
-        document.getElementById('add_combat_gear_btn').addEventListener('click', () => {
+        addCombatGearBtn.addEventListener('click', () => {
             app.state.currentCombatGearRow = null;
             combatGearForm.reset();
             combatPresetSelect.dispatchEvent(new Event('change'));
@@ -653,8 +687,7 @@
             } else {
                 addCombatGearRow(gearData);
             }
-            combatGearModal.classList.add('hidden');
-            app.state.currentCombatGearRow = null;
+            closeCombatEditor();
             if (app.rewards && app.rewards.refreshRewardTargetSelectors) {
                 app.rewards.refreshRewardTargetSelectors({ recalculate: false });
             }
@@ -666,8 +699,7 @@
         clearCombatGearBtn.addEventListener('click', () => {
             if (app.state.currentCombatGearRow) {
                 app.state.currentCombatGearRow.remove();
-                app.state.currentCombatGearRow = null;
-                combatGearModal.classList.add('hidden');
+                closeCombatEditor();
                 if (app.rewards && app.rewards.refreshRewardTargetSelectors) {
                     app.rewards.refreshRewardTargetSelectors({ recalculate: false });
                 }
@@ -682,13 +714,11 @@
             combatPresetSelect.dispatchEvent(new Event('change'));
         });
         cancelCombatGearBtn.addEventListener('click', () => {
-            app.state.currentCombatGearRow = null;
-            combatGearModal.classList.add('hidden');
+            closeCombatEditor();
         });
         combatGearModal.addEventListener('click', (e) => {
             if (e.target !== combatGearModal) return;
-            app.state.currentCombatGearRow = null;
-            combatGearModal.classList.add('hidden');
+            closeCombatEditor();
         });
         combatPresetSelect.addEventListener('change', function() {
             const selectedName = this.value;
