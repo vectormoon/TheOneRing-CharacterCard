@@ -6490,61 +6490,6 @@ input[type="file"] {
         gap: 6px 12px;
     }
 
-    #rewards_container .reward-slot-row {
-        height: auto;
-        min-height: 44px;
-        gap: 0;
-        padding: 0;
-        background-color: var(--parchment-center);
-        border: 1px solid var(--rule-line-strong);
-        border-bottom: 1.5px solid rgba(158, 30, 36, 0.45);
-        border-radius: 4px;
-    }
-
-    #rewards_container .info-item.has-reward-target .reward-slot-row {
-        grid-template-columns: 74px minmax(0, 1fr);
-    }
-
-    #rewards_container .reward-slot-row .reward-select,
-    #rewards_container .info-item.has-reward-target .reward-slot-row .reward-select {
-        min-height: 42px;
-        height: auto;
-        padding: 9px 22px 9px 10px;
-        border: none;
-        background-color: transparent;
-        background-image: var(--svg-chevron-crimson);
-        background-position: right 6px center;
-        background-size: 9px 6px;
-        border-radius: 0;
-    }
-
-    #rewards_container .reward-target-pill-wrap {
-        width: 100%;
-        height: 42px;
-        padding: 0 26px 0 22px;
-        font-size: 15px;
-        background-image: var(--svg-chevron-crimson);
-        background-position: right 10px center;
-        background-size: 10px 6px;
-    }
-
-    #rewards_container .reward-target-pill-wrap::before {
-        left: 7px;
-        width: 6px;
-        height: 6px;
-    }
-
-    #rewards_container .reward-target-pill-wrap.is-empty-pool {
-        background-image: var(--svg-chevron-muted);
-    }
-
-    #rewards_container .reward-target-pill-wrap .reward-target-select {
-        min-height: 0;
-        height: 100%;
-        padding: 0;
-        font-size: 16px;
-    }
-
     .protective-gear-table tfoot {
         display: block;
         width: 100%;
@@ -6673,6 +6618,8 @@ input[type="file"] {
 
 @media (prefers-reduced-motion: reduce) {
     .calling-feature-controls,
+    #rewards_container .reward-slot-row,
+    #rewards_container .reward-target-pill-wrap,
     .prowess-attr-btn,
     .status-checkbox-group > div,
     .square-box-small,
@@ -7454,13 +7401,19 @@ input[type="file"] {
         box-shadow: 0 1px 3px rgba(43, 36, 29, 0.05);
     }
 
-    #rewards_container .reward-slot-row,
-    #rewards_container .info-item.has-reward-target .reward-slot-row {
-        display: contents;
+    #rewards_container .reward-slot-row {
+        grid-column: 1;
+        grid-row: 1;
+        display: flex;
+        align-items: stretch;
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        min-height: 44px;
+        border-bottom: none;
     }
 
     #rewards_container .reward-slot-row .reward-select,
-    #rewards_container .info-item.has-reward-target .reward-slot-row .reward-select,
     #virtues_container .virtue-select {
         grid-column: 1;
         grid-row: 1;
@@ -7481,6 +7434,55 @@ input[type="file"] {
         border: 1px solid var(--rule-line);
         border-bottom: 1.5px solid rgba(158, 30, 36, 0.42);
         border-radius: 5px;
+    }
+
+    #rewards_container .info-item.has-reward-target .reward-slot-row {
+        display: grid;
+        grid-template-columns: 74px minmax(0, 1fr);
+        align-items: stretch;
+        gap: 0;
+        min-height: 44px;
+        background-color: var(--parchment-center);
+        border: 1px solid var(--rule-line);
+        border-bottom: 1.5px solid rgba(158, 30, 36, 0.42);
+        border-radius: 5px;
+        transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    #rewards_container .info-item.has-reward-target .reward-slot-row:focus-within {
+        border-color: var(--crimson);
+        border-bottom-color: var(--crimson);
+        box-shadow: 0 2px 0 -1px var(--crimson);
+    }
+
+    #rewards_container .info-item.has-reward-target .reward-slot-row .reward-select {
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+        height: 100%;
+        padding: 8px 22px 8px 10px;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--ink-primary);
+        background-color: transparent;
+        background-image: var(--svg-chevron-crimson);
+        background-repeat: no-repeat;
+        background-position: right 6px center;
+        background-size: 9px 6px;
+        border: none;
+        border-right: 1px solid var(--rule-line);
+        border-radius: 4px 0 0 4px;
+        box-shadow: none;
+    }
+
+    #rewards_container .info-item.has-reward-target .reward-slot-row .reward-select:hover,
+    #rewards_container .info-item.has-reward-target .reward-slot-row .reward-select:active {
+        background-color: var(--parchment-hover);
+    }
+
+    #rewards_container .info-item.has-reward-target .reward-slot-row .reward-select:focus-visible {
+        box-shadow: inset 0 0 0 2px var(--crimson);
     }
 
     #rewards_container .reward-slot-row .reward-select:has(option[value=""]:checked),
@@ -7528,7 +7530,7 @@ input[type="file"] {
         height: 44px;
         min-height: 44px;
         padding: 0;
-        margin: 0 0 0 6px;
+        margin: 0 0 0 8px;
         border-radius: 5px;
         border: 1px solid var(--crimson-edge);
         background: var(--crimson-soft);
@@ -7554,78 +7556,94 @@ input[type="file"] {
         flex-shrink: 0;
     }
 
-    /* Attached Reward Binding Strip (Row 2 inside Selected Reward Card) */
+    /* Inline Reward Binding Control (Right Half of Selected Reward Row) */
     #rewards_container .reward-target-pill-wrap {
-        grid-column: 1 / -1;
-        grid-row: 2;
+        position: relative;
         width: 100%;
-        height: auto;
-        min-height: 38px;
-        margin-top: 6px;
-        padding: 6px 28px 6px 25px;
+        min-width: 0;
+        height: 100%;
+        min-height: 41.5px;
+        margin-top: 0;
+        padding: 8px 24px 8px 24px;
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        border-radius: 4px;
-        font-size: 13.5px;
-        line-height: 1.3;
+        justify-content: flex-start;
+        gap: 0;
+        border: none;
+        border-radius: 0 4px 4px 0;
+        font-size: 15px;
+        line-height: 1.35;
         background-repeat: no-repeat;
-        background-position: right 10px center;
-        background-size: 10px 6px;
+        background-position: right 9px center;
+        background-size: 9px 6px;
+        overflow: hidden;
     }
 
     #rewards_container .reward-target-pill-wrap::before {
-        left: 9px;
+        left: 10px;
         width: 6px;
         height: 6px;
     }
 
+    #rewards_container .reward-target-pill-wrap:focus-within {
+        box-shadow: none;
+    }
+
+    #rewards_container .reward-target-pill-wrap:has(.reward-target-select:focus-visible) {
+        box-shadow: inset 0 0 0 2px var(--crimson);
+    }
+
+    #rewards_container .reward-target-pill-wrap .reward-target-pill-label {
+        display: block;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #rewards_container .reward-target-pill-wrap .reward-target-select {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        font-size: 16px;
+        border: none;
+        opacity: 0;
+        cursor: pointer;
+        z-index: 2;
+    }
+
     #rewards_container .reward-target-pill-wrap.is-bound {
         background-color: var(--crimson-soft);
-        border: 1px solid var(--crimson-edge);
+        border: none;
         color: var(--crimson-dark);
-        font-weight: 700;
-        font-style: normal;
-        background-image: var(--svg-chevron-crimson);
-    }
-
-    #rewards_container .reward-target-pill-wrap.is-bound::after {
-        content: attr(data-effect);
-        flex-shrink: 0;
-        padding: 1px 7px;
-        border-radius: 999px;
-        border: 1px solid rgba(158, 30, 36, 0.24);
-        background: rgba(252, 250, 243, 0.88);
-        color: var(--crimson);
-        font-size: 11.5px;
-        font-weight: 700;
-        line-height: 1.4;
-        pointer-events: none;
-    }
-
-    #rewards_container .reward-target-pill-wrap.needs-target {
-        background-color: var(--ochre-soft);
-        border: 1px dashed var(--ochre-edge);
-        color: var(--ochre);
         font-weight: 600;
         font-style: normal;
         background-image: var(--svg-chevron-crimson);
     }
 
-    #rewards_container .reward-target-pill-wrap.needs-target::after {
-        content: attr(data-effect);
-        flex-shrink: 0;
-        padding: 1px 7px;
-        border-radius: 999px;
-        border: 1px solid var(--ochre-edge);
-        background: rgba(252, 250, 243, 0.85);
+    #rewards_container .reward-target-pill-wrap.is-bound:hover,
+    #rewards_container .reward-target-pill-wrap.is-bound:active {
+        background-color: rgba(158, 30, 36, 0.13);
+    }
+
+    #rewards_container .reward-target-pill-wrap.needs-target {
+        background-color: var(--ochre-soft);
+        border: none;
         color: var(--ochre);
-        font-size: 11.5px;
-        font-weight: 700;
-        line-height: 1.4;
-        pointer-events: none;
+        font-weight: 600;
+        font-style: italic;
+        background-image: var(--svg-chevron-crimson);
+    }
+
+    #rewards_container .reward-target-pill-wrap.needs-target:hover,
+    #rewards_container .reward-target-pill-wrap.needs-target:active {
+        background-color: rgba(140, 82, 16, 0.18);
     }
 
     #rewards_container .reward-target-pill-wrap.is-empty-pool,
@@ -7633,26 +7651,18 @@ input[type="file"] {
     #rewards_container .reward-target-pill-wrap.is-empty-pool:focus-within {
         padding-right: 10px;
         justify-content: flex-start;
-        gap: 6px;
-        background-color: var(--parchment-readonly);
+        background-color: rgba(236, 228, 208, 0.36);
         background-image: none;
-        border: 1px dashed var(--rule-line-strong);
-        color: var(--ink-muted);
-        font-style: normal;
-        font-weight: 500;
+        border: none;
+        color: var(--ink-stone);
+        font-style: italic;
+        font-weight: 400;
         opacity: 1;
     }
 
-    #rewards_container .reward-target-pill-wrap.is-empty-pool::after {
-        content: '· ' attr(data-empty-hint);
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-size: 12px;
-        font-weight: 400;
-        color: var(--ink-stone);
-        pointer-events: none;
+    #rewards_container .reward-target-pill-wrap.is-empty-pool::before {
+        border-color: var(--ink-stone);
+        opacity: 0.78;
     }
 
     #virtues_container .prowess-attr-picker {
