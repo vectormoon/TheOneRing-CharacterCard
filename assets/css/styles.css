@@ -6005,35 +6005,6 @@ input[type="file"] {
     box-shadow: inset 0 0 0 1px var(--ochre-edge);
 }
 
-.status-auto-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 4px;
-    height: 13px;
-    border-radius: 999px;
-    font-size: 8.5px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-}
-
-.status-auto-pill[hidden] {
-    display: none;
-}
-
-.status-auto-pill.is-triggered {
-    background: var(--crimson);
-    color: #fffaf2;
-}
-
-.status-auto-pill.is-overridden {
-    background: var(--parchment-center);
-    color: var(--ochre);
-    border: 1px solid var(--ochre-edge);
-}
-
 .square-box-small.is-condition-active {
     background: linear-gradient(180deg, rgba(158, 30, 36, 0.06) 0%, rgba(158, 30, 36, 0.015) 100%);
     border-top-color: var(--crimson);
@@ -6185,12 +6156,6 @@ input[type="file"] {
 
     .protective-gear-table tfoot .protective-total-load {
         font-size: 15px;
-    }
-
-    .status-auto-pill {
-        height: 17px;
-        padding: 0 6px;
-        font-size: 10.5px;
     }
 }
 
@@ -6397,7 +6362,6 @@ input[type="file"] {
     }
 
     .favoured-hint-bar,
-    .status-auto-pill,
     .prowess-attr-picker,
     #rewards_container .reward-target-pill-wrap:not(.is-bound) {
         display: none !important;

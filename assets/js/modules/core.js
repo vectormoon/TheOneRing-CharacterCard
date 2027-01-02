@@ -75,7 +75,6 @@
         const isWeary = key === 'weary';
         const checkbox = document.getElementById(isWeary ? 'status_weary' : 'status_miserable');
         const tile = document.getElementById(isWeary ? 'status_weary_tile' : 'status_miserable_tile');
-        const pill = document.getElementById(isWeary ? 'status_weary_pill' : 'status_miserable_pill');
         const statBox = document.getElementById(isWeary ? 'endurance_status_box' : 'hope_status_box');
         if (!checkbox) return;
 
@@ -93,21 +92,6 @@
                 tile.title = `数值已达${label}阈值（${evalInfo.reason}），当前已手动取消`;
             } else {
                 tile.removeAttribute('title');
-            }
-        }
-        if (pill) {
-            if (isAutoHighlight) {
-                pill.hidden = false;
-                pill.textContent = '阈值';
-                pill.className = 'status-auto-pill is-triggered';
-            } else if (isOverriddenOff) {
-                pill.hidden = false;
-                pill.textContent = '已忽略';
-                pill.className = 'status-auto-pill is-overridden';
-            } else {
-                pill.hidden = true;
-                pill.textContent = '';
-                pill.className = 'status-auto-pill';
             }
         }
         if (statBox) {
