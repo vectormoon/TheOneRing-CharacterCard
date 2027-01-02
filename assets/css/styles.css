@@ -5009,95 +5009,19 @@ input[type="file"] {
 
 .roster-modal-toolbar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
 }
 
-.roster-search-wrap {
-    position: relative;
-    flex: 1 1 240px;
-    display: flex;
-    align-items: center;
-}
-
-.roster-search-wrap[hidden] {
-    display: none;
-}
-
-.roster-search-icon {
-    position: absolute;
-    left: 11px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 15px;
-    height: 15px;
-    color: var(--ink-muted);
-    pointer-events: none;
-    z-index: 1;
-}
-
-.roster-search-wrap input[type="text"].roster-search-input {
-    width: 100%;
-    min-height: 36px;
-    padding: 7px 32px 7px 34px;
-    font-family: var(--font-body);
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--ink-primary);
-    background-color: var(--parchment-center);
-    border: 1px solid var(--rule-line-strong);
-    border-bottom: 1.4px solid var(--ink-stone);
-    border-radius: var(--radius-xs);
-}
-
-.roster-search-wrap input[type="text"].roster-search-input:hover:not([readonly]):not(:disabled) {
-    background-color: #ffffff;
-    border-color: var(--ink-stone);
-    border-bottom-color: var(--crimson);
-}
-
-.roster-search-wrap input[type="text"].roster-search-input:focus {
-    outline: none;
-    background-color: #ffffff;
-    border-color: var(--crimson);
-    border-bottom-color: var(--crimson);
-    box-shadow: 0 0 0 2px rgba(158, 30, 36, 0.14);
-}
-
-.roster-search-clear {
-    position: absolute;
-    right: 6px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 24px;
-    height: 24px;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--ink-muted);
-    font-size: 16px;
-    line-height: 1;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.roster-search-clear:hover {
-    background: var(--crimson-soft);
-    color: var(--crimson);
-}
-
-.roster-search-clear[hidden] {
-    display: none;
-}
-
 .roster-toolbar-actions {
+    width: 100%;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+}
+
+#roster_modal_new_btn {
     margin-left: auto;
 }
 
@@ -5555,15 +5479,15 @@ input[type="file"] {
         gap: 12px;
     }
 
+    .roster-modal-close {
+        width: 40px;
+        height: 40px;
+        font-size: 22px;
+    }
+
     .roster-modal-toolbar {
         flex-direction: column;
         align-items: stretch;
-    }
-
-    .roster-search-wrap input[type="text"].roster-search-input {
-        min-height: 42px;
-        padding: 9px 36px 9px 36px;
-        font-size: 16px;
     }
 
     .roster-toolbar-actions {
@@ -5575,16 +5499,17 @@ input[type="file"] {
 
     #roster_modal_new_btn {
         grid-column: 1 / -1;
+        margin-left: 0;
     }
 
     .roster-toolbar-btn {
-        min-height: 42px;
+        min-height: 44px;
         font-size: 13.5px;
     }
 
     .roster-grid {
         grid-template-columns: 1fr;
-        max-height: 54vh;
+        max-height: 60vh;
     }
 
     .roster-card-btn {

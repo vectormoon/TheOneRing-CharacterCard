@@ -1597,16 +1597,12 @@ runTest('CR-14: Multi-character roster supports creating, switching, duplicating
     const secondId = app1.roster.getRosterState().activeId;
     assert.notEqual(firstId, secondId, 'Second character has distinct ID');
 
-    // 3. Open roster modal, verify cards & search filtering
+    // 3. Open roster modal and verify cards
     doc1.getElementById('roster_open_btn').click();
     const modal = doc1.getElementById('characterRosterModal');
     assert.equal(modal.classList.contains('hidden'), false, 'Roster modal opens');
+    assert.equal(doc1.getElementById('roster_search_wrap'), null, 'Roster search bar removed');
     assert.equal(doc1.getElementById('roster_card_list').querySelectorAll('.roster-card').length, 2, 'Modal renders 2 character cards');
-
-    tab1.setInput('roster_search_input', '游民');
-    assert.equal(doc1.getElementById('roster_card_list').querySelectorAll('.roster-card').length, 1, 'Search filters by culture');
-    tab1.setInput('roster_search_input', '');
-    assert.equal(doc1.getElementById('roster_card_list').querySelectorAll('.roster-card').length, 2, 'Clearing search restores all cards');
 
     // 4. Switch back to Aragorn and verify all fields restore
     app1.roster.switchCharacter(firstId);

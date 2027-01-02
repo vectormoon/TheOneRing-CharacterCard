@@ -9,7 +9,6 @@
         activeId: null,
         characters: []
     };
-    let searchQuery = '';
     let pendingDeleteId = null;
     let pendingDeleteTimer = null;
     let toastTimer = null;
@@ -251,45 +250,30 @@
     function renderRosterModalList() {
         const listEl = document.getElementById('roster_card_list');
         const countSummaryEl = document.getElementById('roster_modal_subtitle');
-        const searchWrap = document.getElementById('roster_search_wrap');
         if (!listEl) return;
 
         const total = rosterState.characters.length;
         if (countSummaryEl) {
             countSummaryEl.textContent = `共 ${total} 位冒险者 · 切换与修改自动保存于本地`;
         }
-        if (searchWrap) {
-            searchWrap.hidden = total <= 1 && !searchQuery;
-        }
 
-        const normalizedQuery = searchQuery.trim().toLowerCase();
         const sorted = rosterState.characters.slice().sort((a, b) => {
             if (a.id === rosterState.activeId) return -1;
             if (b.id === rosterState.activeId) return 1;
             return (b.updatedAt || 0) - (a.updatedAt || 0);
         });
 
-        const filtered = normalizedQuery
-            ? sorted.filter(entry => {
-                const s = extractCharacterSummary(entry.data);
-                const haystack = `${s.displayName} ${s.culture} ${s.calling} ${s.patron}`.toLowerCase();
-                return haystack.includes(normalizedQuery);
-            })
-            : sorted;
-
         listEl.innerHTML = '';
 
-        if (filtered.length === 0) {
+        if (sorted.length === 0) {
             const emptyEl = document.createElement('div');
             emptyEl.className = 'roster-empty-state';
-            emptyEl.textContent = normalizedQuery
-                ? `未找到与「${searchQuery.trim()}」匹配的人物。`
-                : '暂无已保存的人物，点击上方「新建人物」开始创建。';
+            emptyEl.textContent = '暂无已保存的人物，点击上方「新建人物」开始创建。';
             listEl.appendChild(emptyEl);
             return;
         }
 
-        filtered.forEach(entry => {
+        sorted.forEach(entry => {
             const isActive = entry.id === rosterState.activeId;
             const isPendingDelete = entry.id === pendingDeleteId;
             const summary = extractCharacterSummary(entry.data);
@@ -887,8 +871,6 @@
         const exportAllBtn = document.getElementById('roster_modal_export_all_btn');
         const closeBtn = document.getElementById('roster_modal_close');
         const modal = document.getElementById('characterRosterModal');
-        const searchInput = document.getElementById('roster_search_input');
-        const searchClear = document.getElementById('roster_search_clear');
 
         if (openBtn) openBtn.addEventListener('click', openModal);
         if (newBtnBar) newBtnBar.addEventListener('click', () => createNewCharacter());
@@ -899,24 +881,6 @@
         if (modal) {
             modal.addEventListener('click', handleModalClick);
             modal.addEventListener('keydown', handleModalKeydown);
-        }
-        if (searchInput) {
-            searchInput.addEventListener('input', () => {
-                searchQuery = searchInput.value || '';
-                if (searchClear) searchClear.hidden = !searchQuery;
-                renderRosterModalList();
-            });
-        }
-        if (searchClear) {
-            searchClear.addEventListener('click', () => {
-                searchQuery = '';
-                if (searchInput) {
-                    searchInput.value = '';
-                    searchInput.focus();
-                }
-                searchClear.hidden = true;
-                renderRosterModalList();
-            });
         }
 
         const syncLiveBarSummary = () => {
