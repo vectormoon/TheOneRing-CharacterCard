@@ -2604,6 +2604,35 @@ runTest('CR-27: Mobile Valour/Wisdom drawers show progress ratios, enforce exclu
     assert(virtueLoreBtn && virtueLoreBtn.hidden === false && virtueLoreBtn.classList.contains('is-icon-toggle'), 'Selected virtue displays inline icon lore toggle');
 });
 
+runTest('CR-28: Mobile bottom nav "技艺" tab jumps to attributes section (#section_attributes)', () => {
+    const tab = createTab(createSharedStorage());
+    const { document } = tab;
+
+    const skillsNav = document.querySelector('#mobile_nav a[href="#section_attributes"]');
+    assert(skillsNav, 'Mobile nav contains link to #section_attributes');
+    assert.equal(skillsNav.dataset.section, 'section_attributes');
+    assert.equal(skillsNav.querySelector('span').textContent, '技艺', 'Link label is 技艺');
+
+    const attributesSection = document.getElementById('section_attributes');
+    assert(attributesSection, 'Attributes section has id #section_attributes');
+    assert.equal(attributesSection.classList.contains('attributes-section'), true);
+
+    let scrolledOpts = null;
+    attributesSection.scrollIntoView = (opts) => {
+        scrolledOpts = opts;
+    };
+
+    skillsNav.click();
+    assert(scrolledOpts, 'Clicking 技艺 scrolls #section_attributes into view');
+    assert.equal(scrolledOpts.block, 'start');
+    assert.equal(skillsNav.classList.contains('is-active'), true, '技艺 tab becomes active on click');
+    assert.equal(skillsNav.getAttribute('aria-current'), 'location');
+    assert.equal(document.querySelector('#mobile_nav a[data-section="section_identity"]').classList.contains('is-active'), false);
+
+    const css = fs.readFileSync(path.join(REPO_ROOT, 'assets/css/styles.css'), 'utf8');
+    assert(css.includes('#section_attributes,'), 'Mobile scroll-margin-top rule includes #section_attributes');
+});
+
 const failed = results.filter(r => !r.pass);
 console.log(`\nSummary: ${results.length - failed.length}/${results.length} test suites passed.`);
 if (failed.length > 0) process.exit(1);
