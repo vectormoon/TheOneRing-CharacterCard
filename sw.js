@@ -1,4 +1,5 @@
-const CACHE_VERSION = 'tor-sheet-v2.1.3-pwa1';
+const CACHE_VERSION = 'tor-sheet-v2.1.3-pwa2';
+const REVALIDATE_TIMEOUT_MS = 10000;
 const APP_SHELL_ASSETS = [
     './',
     './TheOneRing-CharacterCard.html',
@@ -50,8 +51,44 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-function isStaticAsset(pathname) {
-    return /\.(?:ttf|woff2?|png|svg|ico|webp)$/i.test(pathname);
+function putInCache(req, res) {
+    if (!res || !res.ok) return Promise.resolve();
+    const copy = res.clone();
+    return caches.open(CACHE_VERSION)
+        .then((cache) => cache.put(req, copy))
+        .catch(() => undefined);
+}
+
+function fallbackNavigateResponse(req) {
+    if (req.mode !== 'navigate') return Promise.resolve(undefined);
+    return caches.match('./')
+        .then((cached) => cached || caches.match('./TheOneRing-CharacterCard.html'))
+        .catch(() => undefined);
+}
+
+function findCachedResponse(req) {
+    return caches.match(req).then((exact) => {
+        if (exact) return exact;
+        if (req.mode === 'navigate') {
+            return caches.match(req, { ignoreSearch: true })
+                .then((matched) => matched || fallbackNavigateResponse(req));
+        }
+        return undefined;
+    });
+}
+
+function revalidateInBackground(req) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timerId = controller
+        ? setTimeout(() => controller.abort(), REVALIDATE_TIMEOUT_MS)
+        : null;
+
+    return fetch(req, controller ? { signal: controller.signal } : undefined)
+        .then((res) => putInCache(req, res))
+        .catch(() => undefined)
+        .finally(() => {
+            if (timerId !== null) clearTimeout(timerId);
+        });
 }
 
 self.addEventListener('fetch', (event) => {
@@ -59,44 +96,37 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET') return;
 
     const url = new URL(req.url);
-    if (url.origin !== self.location.origin) {
+    if (url.origin !== self.location.origin || url.pathname.endsWith('/sw.js')) {
         return;
     }
 
-    if (isStaticAsset(url.pathname)) {
-        event.respondWith(
-            caches.match(req).then((cached) => {
-                const networkFetch = fetch(req)
-                    .then((res) => {
-                        if (res && res.ok) {
-                            const copy = res.clone();
-                            caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
-                        }
-                        return res;
-                    })
-                    .catch(() => cached);
-                return cached || networkFetch;
-            })
-        );
-        return;
-    }
+    let resolveBackground;
+    const backgroundDone = new Promise((resolve) => {
+        resolveBackground = resolve;
+    });
+    event.waitUntil(backgroundDone);
 
-    // Network-first for HTML/CSS/JS so deploys take effect immediately while staying offline-capable
-    event.respondWith(
-        fetch(req)
-            .then((res) => {
-                if (res && res.ok) {
-                    const copy = res.clone();
-                    caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
-                }
-                return res;
-            })
-            .catch(() => caches.match(req).then((cached) => {
-                if (cached) return cached;
-                if (req.mode === 'navigate') {
-                    return caches.match('./') || caches.match('./TheOneRing-CharacterCard.html');
-                }
-                return undefined;
-            }))
-    );
+    // Stale-while-revalidate for all same-origin assets so repeat visits open
+    // immediately even on slow or interrupted networks, while refreshing in the background.
+    const responsePromise = findCachedResponse(req)
+        .catch(() => undefined)
+        .then((cached) => {
+            if (cached) {
+                revalidateInBackground(req).finally(resolveBackground);
+                return cached;
+            }
+
+            return fetch(req)
+                .then((res) => {
+                    putInCache(req, res).finally(resolveBackground);
+                    return res;
+                })
+                .catch((err) => fallbackNavigateResponse(req).then((fallback) => {
+                    resolveBackground();
+                    if (fallback) return fallback;
+                    throw err;
+                }));
+        });
+
+    event.respondWith(responsePromise);
 });
