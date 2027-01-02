@@ -397,11 +397,53 @@
         window.addEventListener('resize', updateHudVisibility, { passive: true });
     }
 
+    function setupNavKeyboardAvoidance(nav) {
+        if (typeof window.matchMedia !== 'function' || !window.matchMedia('(any-pointer: coarse)').matches) return;
+
+        const viewport = window.visualViewport;
+        const keyboardField = 'textarea, input:not([type]), input:is([type="text"], [type="number"], [type="search"], [type="email"], [type="tel"], [type="url"], [type="password"])';
+        let referenceWidth = window.innerWidth;
+        let referenceHeight = viewport?.height ?? window.innerHeight;
+
+        const syncKeyboardVisibility = () => {
+            const field = document.activeElement;
+            const editing = field?.matches(keyboardField) && !field.readOnly && !field.disabled
+                && field.getAttribute('inputmode') !== 'none';
+            const height = viewport?.height ?? window.innerHeight;
+            const unzoomed = !viewport || Math.abs(viewport.scale - 1) < 0.02;
+            if (window.innerWidth !== referenceWidth || (!editing && unzoomed)) {
+                referenceWidth = window.innerWidth;
+                referenceHeight = height;
+            }
+            const lostHeight = Math.max(window.innerHeight, referenceHeight) - height;
+            nav.classList.toggle('is-keyboard-hidden', Boolean(editing && unzoomed && lostHeight >= 96));
+        };
+
+        viewport?.addEventListener('resize', syncKeyboardVisibility, { passive: true });
+        window.addEventListener('resize', syncKeyboardVisibility, { passive: true });
+        document.addEventListener('focusin', syncKeyboardVisibility);
+        // Wait for focus to settle when moving directly from one input to another.
+        document.addEventListener('focusout', () => window.requestAnimationFrame(syncKeyboardVisibility));
+        syncKeyboardVisibility();
+    }
+
     function setupMobileNav() {
         const nav = document.getElementById('mobile_nav');
         if (!nav) return;
         const items = Array.from(nav.querySelectorAll('.mobile-nav-item[data-section]'));
         if (!items.length) return;
+        setupNavKeyboardAvoidance(nav);
+
+        const hud = document.getElementById('mobile_hud');
+        if (hud && typeof ResizeObserver === 'function') {
+            const observer = new ResizeObserver(() => {
+                const height = hud.offsetHeight;
+                const rootStyle = document.documentElement.style;
+                if (height) rootStyle.setProperty('--mobile-hud-height', `${height}px`);
+                else rootStyle.removeProperty('--mobile-hud-height');
+            });
+            observer.observe(hud);
+        }
 
         const setActive = (sectionId) => {
             items.forEach((item) => {
@@ -455,7 +497,7 @@
             }
 
             let currentId = sections[0].id;
-            const threshold = Math.min(180, viewportHeight * 0.28);
+            const threshold = Math.max((hud?.offsetHeight || 44) + 12, Math.min(180, viewportHeight * 0.28));
             for (let i = 0; i < sections.length; i += 1) {
                 const rect = sections[i].el.getBoundingClientRect();
                 if (rect.top <= threshold) {
