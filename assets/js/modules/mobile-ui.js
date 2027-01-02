@@ -261,18 +261,11 @@
 
         if (hudFlags) {
             const activeFlags = [];
-            if (weary) activeFlags.push({ short: '疲', full: '疲惫' });
-            if (miserable) activeFlags.push({ short: '痛', full: '痛苦' });
-            if (wounded) activeFlags.push({ short: '伤', full: '重伤' });
-            if (activeFlags.length > 0) {
-                hudFlags.innerHTML = activeFlags
-                    .map((flag) => `<span class="mobile-hud-flag" title="${flag.full}" aria-label="${flag.full}">${flag.short}</span>`)
-                    .join('');
-                hudFlags.hidden = false;
-            } else {
-                hudFlags.innerHTML = '';
-                hudFlags.hidden = true;
-            }
+            if (weary) activeFlags.push('疲惫');
+            if (miserable) activeFlags.push('痛苦');
+            if (wounded) activeFlags.push('重伤');
+            hudFlags.textContent = activeFlags.join(' · ');
+            hudFlags.hidden = activeFlags.length === 0;
         }
 
         syncMobileHudDrawerValues();

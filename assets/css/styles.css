@@ -3267,27 +3267,18 @@ input[type="file"] {
     }
 
     .mobile-hud-flags {
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
+        padding: 4px 6px;
+        border-radius: 4px;
+        background: rgba(158, 30, 36, 0.09);
+        color: var(--crimson-dark);
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.25;
+        white-space: nowrap;
     }
 
     .mobile-hud-flags[hidden] {
         display: none;
-    }
-
-    .mobile-hud-flag {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 19px;
-        height: 19px;
-        border-radius: 999px;
-        background: var(--crimson);
-        color: #fffaf2;
-        font-size: 10.5px;
-        font-weight: 700;
-        line-height: 1;
     }
 
     .mobile-hud-chevron {
@@ -5238,10 +5229,8 @@ input[type="file"] {
         padding-left: 5px;
     }
 
-    .mobile-hud-flag {
-        width: 17px;
-        height: 17px;
-        font-size: 9.5px;
+    .mobile-hud-flags {
+        padding-inline: 3px;
     }
 
     .masthead-rule {
